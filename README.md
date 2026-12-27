@@ -32,6 +32,41 @@ Wizerunki Piotra i Marcina przygotowano na podstawie zdjęć przekazanych przez 
 6. **Katakumby pod Rzymem** — ślady boss-indyka, przeprosiny i przebaczenie.
 7. **Bazylika** — Drzwi Północy, pasterka, Matka Kura i poświęcenie Lucyfera.
 
+## Wersja 6.0 — Wielki Świat i Rada Absurdu
+
+Świat urósł do **12 stref**: dołączają **Wioska Skrótów** (domki, rynek, ognisko festiwalu), **Jezioro Kaczek**, **Dworzec Tramwajowy** i **Ogrody Watykańskie z Kaplicą Pierogową** — opcjonalne fabularnie, połączone portalami i widoczne na mapie świata. Łączy je wątek poboczny **zaginionych piór Strażników i festiwalu przed Pasterką** (10 zadań pobocznych, dziennik pod `Tab`, śledzenie w HUD, nagrody i dialogi z wyborami wpływającymi na relacje).
+
+### Rada Absurdu 🌀
+
+Prawdziwe postacie brainrotowe z internetu to dawni strażnicy skrótów, którzy po kradzieży Ziarna Północy rozproszyli się po świecie. Każda trzyma **Fragment Skrótu** — sojusz daje fragment i stały bonus, pokonanie daje fragment i łup, ale bez bonusu, a finał to zapamięta:
+
+- **Tung Tung Tung Sahur** (Las Skrótów) — rytmiczna mini-zagadka albo walka; sojusz: +5% prędkości drużyny.
+- **Tralalero Tralala** (Jezioro Kaczek) — rekin w trampkach; wyścig albo negocjacje o buty; sojusz: ryba dla Lucyfera każdego dnia.
+- **Ballerina Cappuccina** (Supermarket) — trudniejszy Rytm kolędy albo rozmowa o sztuce; sojusz: Overdrive ładuje się szybciej.
+- **Cappuccino Assassino** (nocny pociąg) — cichy najemnik boss-indyka; przekonać (relacje z załogą), zapłacić albo pokonać. Wynik zmienia katakumby: pomoc albo pułapka.
+- **Brr Brr Patapim** (Katakumby) — leśny duch i zagadka o przebaczeniu.
+- **Bombardiro Crocodilo** (Plac św. Piotra) — opcjonalny boss przed bazyliką; uspokojenie aurą Piotra albo walka fazowa. Wpływa na trudność wejścia do bazyliki.
+
+Finał w bazylice zależy od liczby sojuszników: **0–2** trudniejszy finał ze strażniczym drobiem, **3–4** sojusznicy pojawiają się na Pasterce i pomagają (buff), **5–6** specjalne zakończenie „Rada Absurdu” z dodatkową sceną i osiągnięciem. Dziennik pokazuje wątek Rady, a mapa oznacza spotkane postacie.
+
+### Systemy 6.0
+
+- **Plecak** (`I`): przedmioty, używanie mikstur/przekąsek, sortowanie.
+- **Crafting** (`K`): przepisy przy straganie lub ognisku festiwalu (ziarno+pieróg = przekąska mocy, pióra = amulet…).
+- **Relacje z NPC**: poziomy przyjaźni, prezenty, odblokowane dialogi, zniżki u Kaczki-GPS.
+- **Poziomy drużyny i umiejętności** (`U`): XP za questy, walkę i mini-gry; drzewko: szybkość, obrażenia łyżki, serca, magnetyzm jajek.
+- **Dom Lucyfera** (`H`): meble i zabawki za jajka — wpływają na szczęście, więź, głód i energię drużyny.
+- **Kolekcje** (`O`): album drobiu, karty pocztowe ze stref, trofea.
+- **Wyzwania dzienne i tygodniowe** generowane z daty, z nagrodami.
+- **Tryb przetrwania „Noc w kurniku”**: 10 fal drobiu, ranking lokalny.
+- **Bossowie poboczni z fazami**: Królowa Gęś (Jezioro Kaczek) i Duch Lodówkowego Tramwaju (Dworzec).
+- **Festiwal w Wiosce**: girlandy, tańczący drób, mini-zabawy; pogoda i sezonowe zdarzenia.
+- **Menu kołowe** (`R`, potem `1–6`): mikstura, przekąska, umiejętność, Overdrive, głaskanie, mapa.
+- **Zapis wieloslotowy**: 3 sloty + eksport/import zapisu jako kod tekstowy (w pauzie).
+- **Dostępność**: rozmiar tekstu, redukcja wstrząsów, wysoki kontrast HUD, remapowanie klawiszy.
+- **Życie świata**: harmonogramy dzienne NPC, sklep z godzinami otwarcia, głód i zmęczenie drużyny wpływające na statystyki, drobne interakcje z rekwizytami w każdej strefie.
+- **Naprawa fabuły**: po pokonaniu boss-indyka na Pierogowym Księżycu indyk zostaje w miejscu pokonania jako niegroźny NPC („Pokonany boss-indyk”) i rozmowa `E` realizuje zadanie — działa też dla starszych zapisów.
+
 ## Wersja 5.0 — Brainrot Overdrive
 
 Wszystko z wersji 4.0 plus: **animacje ruchu** każdej postaci (cykl chodzenia/biegu, idle z charakterem — Marcin nerwowo podskakuje, Piotr stoi jak posąg — kurz, ślady kroków, dziobanie i trzepot drobiu, ogon i przeciąganie Lucyfera), **żyjący świat** (NPC wędrują i rozmawiają w dymkach, cykl dzień→zmierzch→noc z gwiazdami i latarniami, pogoda: deszcz = śliska ziemia i szybsze kaczki, wiatr, śnieg, motyle, świetliki i przelatujące ptaki), **4 mini-gry** pod `G` (wyścig z Kaczką-GPS, karmienie kur, łowienie ryb dla Lucyfera, rytm kolędy z chórem drobiu), **soczysta walka** (hit-stop, slow-motion, komiksowe „ŁUP!”, pióra, telegrafowane szarże gęsi i bossa), **dźwięk** (kroki zależne od strefy, miauczenie, gdakanie, dzwony bazyliki) oraz odjechane nowości: **Brainrot Overdrive** (`F` — drób tańczy, podwójne jajka, tęczowy ślad), **losowe zdarzenia** co ~90 s (deszcz pierogów, złota godzina jajek, inwazja kurczaków, prezent Kaczki-GPS), prezenty Lucyfera, **tryb foto** (`P`, pobieranie PNG), **New Game+** po wygranej z licznikiem i rekordem czasu oraz **3 ukryte złote pióra**. Dialogi przepisano tak, by każda postać miała własny głos: Piotr — martwy spokój („Spokojnie, znam skrót”), Marcin — panika („TO JEST TEN SKRÓT?!”), Ogórczak — ciepłe metafory ogórkowo-drobiowe, Lucyfer — stuletni strażnik i kot w jednym, Kaczka-GPS — nawigacyjny żargon, Gęś — urzędowy ton z poczuciem winy, boss-indyk — zraniona duma, Matka Kura — matczyne ciepło. Drużyna odzywa się też sama podczas chodzenia i walki.

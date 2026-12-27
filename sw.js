@@ -1,7 +1,7 @@
-const CACHE = "ogorczak-v53";
+const CACHE = "ogorczak-v6";
 const ASSETS = [
   ".", "index.html", "styles.css", "game.js", "manifest.webmanifest",
-  "assets/ogorczak-3d.png", "assets/piotr-sprite.png", "assets/marcin-sprite.png", "assets/piotr-anim.png", "assets/marcin-anim.png",
+  "assets/ogorczak-3d.png", "assets/piotr-sprite.png", "assets/marcin-sprite.png", "assets/piotr-anim.png", "assets/marcin-anim.png", "assets/brainrot-tungtung.png", "assets/brainrot-tralalero.png", "assets/brainrot-ballerina.png", "assets/brainrot-cappuccino.png", "assets/brainrot-patapim.png", "assets/brainrot-bombardiro.png",
   "assets/lucyfer.png", "assets/kura.png", "assets/kaczka.png", "assets/ges.png", "assets/indyk.png",
   "assets/bg-kurnik.jpg", "assets/bg-supermarket.jpg", "assets/bg-ksiezyc.jpg", "assets/bg-las.jpg", "assets/mapa-swiata.jpg", "assets/lodowka-tramwaj.png", "assets/portal.png", "assets/drogowskaz.png", "assets/domek-lucyfera.png", "assets/fontanna.png", "assets/stragan.png", "assets/biletomat.png", "assets/pierog.png", "assets/lucyfer-sen.png", "assets/lucyfer-jedzenie.png", "assets/lucyfer-zabawa.png", "assets/lucyfer-spacer.png",
   "assets/bg-pociag.jpg", "assets/bg-katakumby.jpg", "assets/bg-bazylika.jpg", "assets/bg-watykan.jpg",

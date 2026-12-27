@@ -11,7 +11,8 @@
 const $ = (s) => document.querySelector(s);
 const canvas = $("#game"), ctx = canvas.getContext("2d");
 const minimap = $("#minimap"), mctx = minimap.getContext("2d");
-const SAVE_KEY = "ogorczak-ziarno-polnocy-v5";
+const SAVE_KEY = "ogorczak-ziarno-polnocy-v6";
+const SLOT_KEY = (n) => `ogorczak-slot-${n}`;
 const BEST_TIME_KEY = "ogorczak-best-time";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -31,6 +32,9 @@ const IMG_SRC = {
   bgFarm: "assets/bg-kurnik.jpg", bgForest: "assets/bg-las.jpg", bgMarket: "assets/bg-supermarket.jpg",
   bgMoon: "assets/bg-ksiezyc.jpg", bgTrain: "assets/bg-pociag.jpg", bgCatacombs: "assets/bg-katakumby.jpg",
   bgSquare: "assets/bg-watykan.jpg", bgBasilica: "assets/bg-bazylika.jpg",
+  brainrotTungtung: "assets/brainrot-tungtung.png", brainrotTralalero: "assets/brainrot-tralalero.png",
+  brainrotBallerina: "assets/brainrot-ballerina.png", brainrotCappuccino: "assets/brainrot-cappuccino.png",
+  brainrotPatapim: "assets/brainrot-patapim.png", brainrotBombardiro: "assets/brainrot-bombardiro.png",
 };
 const images = {};
 for (const [key, src] of Object.entries(IMG_SRC)) {
@@ -70,66 +74,111 @@ function zoneEggs(n, seed) {
   return out;
 }
 const ZONES = [
-  { id: "farm", name: "🌅 Gospodarstwo i Kurnik", short: "Kurnik", bg: "bgFarm", ground: ["#8a6b42", "#5f7a3d"], weather: "petals", map: [16, 72],
+  { id: "farm", name: "🌅 Gospodarstwo i Kurnik", short: "Kurnik", bg: "bgFarm", ground: ["#8a6b42", "#5f7a3d"], weather: "petals", map: [14, 48],
     spawn: { x: 420, y: 760 },
     props: [P("lodowka", 1500, 430, 430, 150, "Lodówkowy tramwaj"), P("domek", 620, 560, 240, 80, "Domek Lucyfera"),
       P("drogowskaz", 1050, 700, 150, 34, "Drogowskaz skrótów"), P("stragan", 1960, 620, 300, 95, "Stragan Kaczki-GPS"),
-      P("portal", 2180, 380, 230, 70, "Portal do Lasu Skrótów")],
+      P("portal", 2180, 380, 230, 70, "Portal do Lasu Skrótów"),
+      { ...P("portal", 260, 430, 190, 60, "Portal do Wioski Skrótów"), to: "village" }],
     npcs: [NPC("lucyfer", "Lucyfer", "lucyfer", 820, 700), NPC("kaczkaGps", "Kaczka-GPS", "kaczka", 1900, 730), NPC("kogut", "Kogut Strażnik", "kura", 1250, 520)],
     enemies: [EN("kura", 1700, 880), EN("kura", 900, 920)],
     pickups: [...zoneEggs(8, 1), PK("fish", 700, 860), PK("yarn", 1150, 840), PK("note", 2050, 900)],
     portal: { x: 2180, y: 430, to: "forest", label: "Las Skrótów" } },
-  { id: "forest", name: "🌲 Las Skrótów", short: "Las", bg: "bgForest", ground: ["#3d5a34", "#24381f"], weather: "fireflies", map: [30, 52],
+  { id: "forest", name: "🌲 Las Skrótów", short: "Las", bg: "bgForest", ground: ["#3d5a34", "#24381f"], weather: "fireflies", map: [34, 38],
     spawn: { x: 300, y: 780 },
     props: [P("drogowskaz", 1200, 640, 160, 36, "Drogowskaz"), P("portal", 2180, 380, 230, 70, "Portal do Supermarketu"), P("domek", 480, 520, 220, 75, "Chatka kruka")],
-    npcs: [NPC("kruk", "Kruk Kartograf", "", 1500, 560, "🐦‍⬛"), NPC("lucyfer", "Lucyfer", "lucyfer", 700, 760)],
+    npcs: [NPC("kruk", "Kruk Kartograf", "", 1500, 560, "🐦‍⬛"), NPC("lucyfer", "Lucyfer", "lucyfer", 700, 760), NPC("tungtung", "Tung Tung Tung Sahur", "brainrotTungtung", 1050, 820, "🪵")],
     enemies: [EN("kura", 1100, 850), EN("kaczka", 1750, 800), EN("kura", 2000, 920)],
     pickups: [...zoneEggs(9, 2), PK("fish", 900, 900), PK("yarn", 1650, 880), PK("note", 350, 380), PK("golden", 2250, 900)],
     portal: { x: 2180, y: 430, to: "market", label: "Supermarket" } },
-  { id: "market", name: "🛒 Supermarket Północy", short: "Supermarket", bg: "bgMarket", ground: ["#6b6f8a", "#3d405c"], weather: "dust", map: [44, 66],
+  { id: "market", name: "🛒 Supermarket Północy", short: "Supermarket", bg: "bgMarket", ground: ["#6b6f8a", "#3d405c"], weather: "dust", map: [52, 42],
     spawn: { x: 320, y: 800 },
     props: [P("biletomat", 900, 520, 190, 60, "Biletomat"), P("stragan", 1650, 600, 320, 100, "Stragan"), P("portal", 2180, 380, 230, 70, "Portal na Księżyc")],
-    npcs: [NPC("ges", "Gęś-kontrolerka", "ges", 1350, 700), NPC("kaczkaGps", "Kaczka-GPS", "kaczka", 1580, 760)],
+    npcs: [NPC("ges", "Gęś-kontrolerka", "ges", 1350, 700), NPC("kaczkaGps", "Kaczka-GPS", "kaczka", 1580, 760), NPC("ballerina", "Ballerina Cappuccina", "brainrotBallerina", 1050, 860, "🩰")],
     enemies: [EN("kaczka", 800, 900), EN("kura", 1900, 880), EN("kaczka", 2050, 760)],
     pickups: [...zoneEggs(9, 3), PK("ticketMarcin", 620, 420), PK("fish", 1200, 920), PK("note", 2250, 880)],
     portal: { x: 2180, y: 430, to: "moon", label: "Pierogowy Księżyc" } },
-  { id: "moon", name: "🌕 Pierogowy Księżyc", short: "Księżyc", bg: "bgMoon", ground: ["#cbb894", "#8d7a5c"], weather: "stars", map: [58, 40],
+  { id: "moon", name: "🌕 Pierogowy Księżyc", short: "Księżyc", bg: "bgMoon", ground: ["#cbb894", "#8d7a5c"], weather: "stars", map: [68, 13],
     spawn: { x: 320, y: 800 },
     props: [P("pierog", 1100, 560, 380, 120, "Wielki pieróg"), P("portal", 2180, 380, 230, 70, "Portal do pociągu")],
-    npcs: [NPC("lucyfer", "Lucyfer", "lucyfer", 650, 760), NPC("indykPokonany", "Pokonany boss-indyk", "indyk", 1800, 660)],
+    npcs: [NPC("lucyfer", "Lucyfer", "lucyfer", 650, 760), NPC("indykPokonany", "Pokonany boss-indyk", "indyk", 1800, 640)],
     enemies: [EN("kura", 900, 880), EN("kaczka", 1400, 900)],
     boss: EN("indyk", 1800, 640),
     pickups: [...zoneEggs(8, 4), PK("golden", 1200, 380), PK("yarn", 700, 920), PK("note", 400, 420)],
     portal: { x: 2180, y: 430, to: "train", label: "Nocny pociąg" } },
-  { id: "train", name: "🚂 Nocny pociąg do Rzymu", short: "Pociąg", bg: "bgTrain", ground: ["#7a4a35", "#4a2c20"], weather: "snow", map: [66, 58],
+  { id: "train", name: "🚂 Nocny pociąg do Rzymu", short: "Pociąg", bg: "bgTrain", ground: ["#7a4a35", "#4a2c20"], weather: "snow", map: [90, 27],
     spawn: { x: 320, y: 800 },
     props: [P("biletomat", 1100, 540, 190, 60, "Biletomat"), P("stragan", 1750, 620, 300, 95, "Wagon restauracyjny"), P("portal", 2180, 380, 230, 70, "Portal do katakumb")],
-    npcs: [NPC("ges", "Gęś-kontrolerka", "ges", 1450, 720), NPC("konduktor", "Konduktor Kaczor", "kaczka", 950, 700)],
+    npcs: [NPC("ges", "Gęś-kontrolerka", "ges", 1450, 720), NPC("konduktor", "Konduktor Kaczor", "kaczka", 950, 700), NPC("cappuccino", "Cappuccino Assassino", "brainrotCappuccino", 1850, 820, "☕")],
     enemies: [EN("kura", 700, 900), EN("kaczka", 1950, 880)],
     pickups: [...zoneEggs(8, 5), PK("fish", 1300, 920), PK("fish", 2050, 900), PK("note", 500, 430)],
     portal: { x: 2180, y: 430, to: "catacombs", label: "Katakumby" } },
-  { id: "catacombs", name: "🕯️ Katakumby pod Rzymem", short: "Katakumby", bg: "bgCatacombs", ground: ["#6e5a44", "#3c2f22"], weather: "dust", map: [76, 70], dark: true,
+  { id: "catacombs", name: "🕯️ Katakumby pod Rzymem", short: "Katakumby", bg: "bgCatacombs", ground: ["#6e5a44", "#3c2f22"], weather: "dust", map: [72, 38], dark: true,
     spawn: { x: 320, y: 800 },
     props: [P("fontanna", 1200, 620, 320, 105, "Fontanna przebaczenia"), P("portal", 2180, 380, 230, 70, "Portal na Plac")],
-    npcs: [NPC("indykDuch", "Boss-indyk", "indyk", 1650, 680), NPC("lucyfer", "Lucyfer", "lucyfer", 700, 780)],
+    npcs: [NPC("indykDuch", "Boss-indyk", "indyk", 1650, 680), NPC("lucyfer", "Lucyfer", "lucyfer", 700, 780), NPC("patapim", "Brr Brr Patapim", "brainrotPatapim", 1050, 850, "🌳")],
     enemies: [EN("kura", 900, 900), EN("ges", 1950, 880), EN("kaczka", 600, 920)],
     pickups: [...zoneEggs(8, 6), PK("golden", 2250, 900), PK("yarn", 1400, 920), PK("note", 2050, 420)],
     portal: { x: 2180, y: 430, to: "square", label: "Plac św. Piotra" } },
-  { id: "square", name: "⛪ Plac św. Piotra", short: "Plac", bg: "bgSquare", ground: ["#8a7f72", "#574e45"], weather: "snow", map: [86, 52],
+  { id: "square", name: "⛪ Plac św. Piotra", short: "Plac", bg: "bgSquare", ground: ["#8a7f72", "#574e45"], weather: "snow", map: [80, 78],
     spawn: { x: 360, y: 820 },
-    props: [P("fontanna", 1050, 600, 340, 110, "Fontanna"), P("drogowskaz", 1650, 700, 160, 36, "Drogowskaz"), P("stragan", 2050, 640, 300, 95, "Stragan"), P("portal", 2180, 360, 240, 72, "Drzwi Bazyliki")],
-    npcs: [NPC("kaczkaGps", "Kaczka-GPS", "kaczka", 1400, 760), NPC("ges", "Gęś-kontrolerka", "ges", 1850, 780), NPC("kogut", "Kogut Chórzysta", "kura", 800, 700)],
+    props: [P("fontanna", 1050, 600, 340, 110, "Fontanna"), P("drogowskaz", 1650, 700, 160, 36, "Drogowskaz"), P("stragan", 2050, 640, 300, 95, "Stragan"), P("portal", 2180, 360, 240, 72, "Drzwi Bazyliki"),
+      { ...P("portal", 270, 430, 190, 60, "Portal do Ogrodów Watykańskich"), to: "gardens" }],
+    npcs: [NPC("kaczkaGps", "Kaczka-GPS", "kaczka", 1400, 760), NPC("ges", "Gęś-kontrolerka", "ges", 1850, 780), NPC("kogut", "Kogut Chórzysta", "kura", 800, 700), NPC("bombardiro", "Bombardiro Crocodilo", "brainrotBombardiro", 1200, 520, "🐊")],
     enemies: [EN("kura", 700, 920), EN("kaczka", 1750, 920)],
     candles: [{ x: 620, y: 520, lit: false }, { x: 1250, y: 460, lit: false }, { x: 1900, y: 520, lit: false }],
     pickups: [...zoneEggs(8, 7), PK("fish", 950, 930), PK("note", 300, 420)],
     portal: { x: 2180, y: 410, to: "basilica", label: "Bazylika" } },
-  { id: "basilica", name: "✨ Bazylika św. Piotra", short: "Bazylika", bg: "bgBasilica", ground: ["#9a8468", "#5c4a34"], weather: "gold", map: [93, 34], dark: true,
+  { id: "basilica", name: "✨ Bazylika św. Piotra", short: "Bazylika", bg: "bgBasilica", ground: ["#9a8468", "#5c4a34"], weather: "gold", map: [88, 56], dark: true,
     spawn: { x: 420, y: 840 },
     props: [P("portal", 1500, 420, 330, 95, "Drzwi Północy"), P("fontanna", 800, 640, 300, 100, "Fontanna")],
     npcs: [NPC("lucyfer", "Lucyfer", "lucyfer", 1250, 720), NPC("matkaKura", "Matka Kura", "kura", 1750, 620)],
     enemies: [],
     pickups: [...zoneEggs(5, 8), PK("golden", 2100, 880), PK("note", 500, 450)],
     portal: null },
+  { id: "village", name: "🏡 Wioska Skrótów", short: "Wioska", bg: "bgFarm", ground: ["#7d9b4e", "#4e6b34"], weather: "petals", map: [24, 20],
+    spawn: { x: 340, y: 800 },
+    props: [P("domek", 620, 520, 240, 80, "Domek sołtysa"), P("domek", 1150, 470, 220, 75, "Dom kucharki"), P("domek", 1700, 520, 230, 78, "Dom zielarki"),
+      P("stragan", 950, 700, 320, 100, "Rynek wioski"), { ...P("", 1450, 760, 120, 40, "Ognisko festiwalowe"), emoji: "🔥" },
+      { ...P("", 1450, 560, 140, 40, "Scena festiwalu"), emoji: "🎪" },
+      P("portal", 2180, 380, 230, 70, "Portal nad Jezioro Kaczek"),
+      { ...P("portal", 240, 430, 180, 58, "Portal na Gospodarstwo"), to: "farm" }],
+    npcs: [NPC("soltys", "Sołtys Kogut", "kura", 760, 700), NPC("kucharka", "Kucharka Kwoka", "kura", 1250, 640), NPC("zielarka", "Zielarka Sowa", "", 1780, 680, "🦉"), NPC("lucyfer", "Lucyfer", "lucyfer", 520, 820)],
+    enemies: [EN("kura", 1900, 900), EN("kaczka", 420, 920)],
+    pickups: [...zoneEggs(8, 11), PK("herb", 700, 900), PK("berry", 1320, 880), PK("grain", 1050, 920), PK("featherItem", 2050, 860)],
+    portal: { x: 2180, y: 430, to: "lake", label: "Jezioro Kaczek" } },
+  { id: "lake", name: "🦆 Jezioro Kaczek", short: "Jezioro", bg: "bgForest", ground: ["#4e7d8a", "#2e5566"], weather: "fireflies", map: [14, 68],
+    spawn: { x: 340, y: 800 },
+    props: [P("fontanna", 900, 580, 320, 105, "Źródło jeziora"), P("drogowskaz", 1400, 700, 160, 36, "Drogowskaz nad wodą"),
+      { ...P("", 620, 520, 150, 42, "Pomost rybaka"), emoji: "🎣" }, { ...P("", 1750, 470, 170, 46, "Gniazdo Królowej Gęsi"), emoji: "🪺" },
+      P("portal", 2180, 380, 230, 70, "Portal na Dworzec Tramwajowy"),
+      { ...P("portal", 240, 430, 180, 58, "Portal do Wioski"), to: "village" }],
+    npcs: [NPC("rybak", "Rybak Kaczor", "kaczka", 700, 720), NPC("kaczkaGps", "Kaczka-GPS", "kaczka", 1200, 820), NPC("lucyfer", "Lucyfer", "lucyfer", 500, 850), NPC("tralalero", "Tralalero Tralala", "brainrotTralalero", 1550, 760, "🦈")],
+    enemies: [EN("kaczka", 1100, 900), EN("kaczka", 1550, 860), EN("ges", 2050, 920)],
+    sideBoss: { ...EN("ges", 1850, 620), bossId: "queenGoose", bossName: "👑 Królowa Gęś" },
+    pickups: [...zoneEggs(8, 12), PK("fish", 820, 920), PK("fish", 1600, 930), PK("herb", 450, 880), PK("berry", 1300, 900), PK("golden", 2250, 880)],
+    portal: { x: 2180, y: 430, to: "depot", label: "Dworzec Tramwajowy" } },
+  { id: "depot", name: "🚋 Dworzec Tramwajowy", short: "Dworzec", bg: "bgTrain", ground: ["#6e6258", "#40382f"], weather: "dust", map: [58, 58],
+    spawn: { x: 340, y: 800 },
+    props: [P("lodowka", 1050, 460, 430, 150, "Zabytkowy lodówkowy tramwaj"), P("biletomat", 650, 620, 190, 60, "Biletomat dworcowy"),
+      P("stragan", 1600, 680, 300, 95, "Kiosk dworcowy"), { ...P("", 1900, 470, 160, 44, "Peron duchów"), emoji: "👻" },
+      P("portal", 2180, 380, 230, 70, "Portal do Wioski Skrótów"),
+      { ...P("portal", 240, 430, 180, 58, "Portal nad Jezioro"), to: "lake" }],
+    npcs: [NPC("zawiadowca", "Zawiadowczyni Gęś", "ges", 820, 740), NPC("konduktor", "Konduktor Kaczor", "kaczka", 1400, 780), NPC("mechanik", "Mechanik Kogut", "kura", 1750, 820)],
+    enemies: [EN("kura", 700, 920), EN("kaczka", 1500, 910), EN("ges", 2050, 900)],
+    sideBoss: { ...EN("indyk", 1920, 650), bossId: "tramGhost", bossName: "👻 Duch Lodówkowego Tramwaju" },
+    pickups: [...zoneEggs(8, 13), PK("grain", 900, 920), PK("twig", 1250, 900), PK("ticketItem", 520, 860), PK("featherItem", 2100, 850)],
+    portal: { x: 2180, y: 430, to: "village", label: "Wioska Skrótów" } },
+  { id: "gardens", name: "🌿 Ogrody Watykańskie", short: "Ogrody", bg: "bgSquare", ground: ["#5f8a4e", "#38542e"], weather: "petals", map: [67, 68],
+    spawn: { x: 340, y: 820 },
+    props: [P("fontanna", 950, 600, 330, 108, "Fontanna ogrodowa"), P("pierog", 1650, 520, 330, 110, "Kaplica Pierogowa"),
+      P("drogowskaz", 620, 720, 160, 36, "Drogowskaz ogrodowy"), { ...P("", 1350, 760, 150, 42, "Altana kolędników"), emoji: "🎶" },
+      P("portal", 2180, 380, 230, 70, "Portal na Plac św. Piotra"),
+      { ...P("portal", 240, 430, 180, 58, "Portal na Plac"), to: "square" }],
+    npcs: [NPC("ogrodnik", "Ogrodnik Kogut", "kura", 1100, 760), NPC("kucharka", "Kucharka Kwoka", "kura", 1750, 720), NPC("lucyfer", "Lucyfer", "lucyfer", 600, 850)],
+    enemies: [EN("kura", 800, 920), EN("kaczka", 1900, 900)],
+    pickups: [...zoneEggs(8, 14), PK("herb", 700, 900), PK("herb", 1500, 920), PK("berry", 1200, 900), PK("pierogItem", 1800, 850), PK("golden", 2250, 880)],
+    portal: { x: 2180, y: 430, to: "square", label: "Plac św. Piotra" } },
 ];
 const zoneById = (id) => ZONES.find((z) => z.id === id);
 
@@ -174,6 +223,21 @@ const ACHIEVEMENTS = [
   ["photo", "📸 Fotograf skrótów", "Zrób zdjęcie w trybie foto"],
   ["event", "🎉 Świadek cudu", "Przeżyj losowe zdarzenie"],
   ["ngplus", "🌙🌙 Północ po raz drugi", "Rozpocznij New Game+"],
+  ["sideQuest", "📓 Pomocnik wioski", "Ukończ zadanie poboczne"],
+  ["sideAll", "🏡 Bohater skrótów", "Ukończ 8 zadań pobocznych"],
+  ["craft", "⚒️ Rzemieślnik skrótów", "Wytwórz przedmiot"],
+  ["friend", "💛 Przyjaciel drobiu", "Osiągnij 3. poziom relacji z NPC"],
+  ["level5", "⭐ Drużyna na poziomie 5", "Awansuj drużynę na 5. poziom"],
+  ["home", "🛋️ Dom jak z bajki", "Kup 3 meble do domu Lucyfera"],
+  ["collector", "🗂️ Kolekcjoner", "Zbierz 6 pocztówek ze stref"],
+  ["daily", "📅 Codzienny strażnik", "Odbierz nagrodę za wyzwanie dzienne"],
+  ["survival", "🌙 Noc w kurniku", "Przetrwaj 5 fal w trybie przetrwania"],
+  ["sideBoss", "👑 Pogromca legend", "Pokonaj bossa pobocznego"],
+  ["festival", "🎪 Festiwal przed pasterką", "Ukończ wątek zaginionych piór festiwalem"],
+  ["explorer", "🧭 Odkrywca", "Odwiedź wszystkie 12 stref"],
+  ["brainrotAlly", "🌀 Przyjaciel absurdu", "Zdobądź sojusznika z Rady Absurdu"],
+  ["brainrotDefeat", "⚔️ Pogromca memów", "Pokonaj postać z Rady Absurdu"],
+  ["council", "👑 Rada Absurdu", "Zdobądź 5 sojuszników Rady Absurdu i zobacz specjalny finał"],
 ];
 const DIFF = {
   easy: { label: "Łatwy", enemySpeed: .7, enemyHp: .7, damage: 1, hearts: 5, chase: 240 },
@@ -199,7 +263,9 @@ let keys = new Set();
 let joy = { x: 0, y: 0, active: false };
 let particles = [], floaters = [];
 let staticCanvas = null, staticDirty = true, vignetteCanvas = null;
-let settings = { difficulty: "normal", quality: "high", music: true, sound: true, fps: false, shake: true };
+let settings = { difficulty: "normal", quality: "high", music: true, sound: true, fps: false, shake: true,
+  textScale: 1, highContrast: false,
+  keymap: { interact: "e", attack: "j", overdrive: "f", activities: "g", photo: "p", switchHero: "q", map: "m", inventory: "i", journal: "tab" } };
 try { Object.assign(settings, JSON.parse(localStorage.getItem("ogorczak-settings") || "{}")); } catch (_) {}
 const saveSettings = () => { try { localStorage.setItem("ogorczak-settings", JSON.stringify(settings)); } catch (_) {} };
 
@@ -227,16 +293,15 @@ function freshState() {
     mini: null, photo: false, ngPlus: 0,
     feathersFound: [], hitStop: 0, slowmoT: 0, shake: 0,
     footprints: [], ambient: [], catGiftT: 55, cluckT: 14, bannerT: 0,
+    v6: defaultV6State(),
   };
 }
 function zone() { return zoneById(state.zoneId); }
 function quest() { return QUESTS[Math.min(state.questIdx, QUESTS.length - 1)]; }
 function bondLevel() { return state.care.bond >= 80 ? 4 : state.care.bond >= 55 ? 3 : state.care.bond >= 30 ? 2 : 1; }
 
-function saveGame(silent) {
-  if (!state || state.mode === "title") return;
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({
+function serializeState() {
+  return {
       zoneId: state.zoneId, questIdx: state.questIdx, heroIdx: state.heroIdx,
       hearts: state.hearts, maxHearts: state.maxHearts, eggs: state.eggs, eggsTotal: state.eggsTotal,
       spoons: state.spoons, score: state.score, time: state.time, fish: state.fish, yarn: state.yarn,
@@ -244,14 +309,23 @@ function saveGame(silent) {
       hasSeed: state.hasSeed, hasKey: state.hasKey, care: state.care, unlocked: state.unlocked,
       notes: state.notes, candlesLit: state.candlesLit, achievements: state.achievements,
       ngPlus: state.ngPlus, feathersFound: state.feathersFound, overdriveMeter: state.overdrive.meter,
+      v6: serializeV6(), slot: state.v6.slot || 1,
       x: state.player.x, y: state.player.y,
-    }));
-    if (!silent) toast("💾 Zapisano przygodę");
-  } catch (_) {}
+  };
+}
+function saveGame(silent) {
+  if (!state || state.mode === "title") return false;
+  try {
+    const data = JSON.stringify(serializeState());
+    localStorage.setItem(SAVE_KEY, data);
+    localStorage.setItem(SLOT_KEY(state.v6.slot || 1), data);
+    if (!silent) toast(`💾 Zapisano przygodę (slot ${state.v6.slot || 1})`);
+    return true;
+  } catch (_) { return false; }
 }
 function loadSave() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem("ogorczak-ziarno-polnocy-v4");
+    const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(SLOT_KEY(1)) || localStorage.getItem("ogorczak-ziarno-polnocy-v5") || localStorage.getItem("ogorczak-ziarno-polnocy-v4");
     if (raw) return JSON.parse(raw);
     // Migracja zapisów v2/v3: nie wywalamy gry, przenosimy jajka/łyżki.
     for (const key of ["ogorczak-droga-do-watykanu-save-v2", "ogorczak-droga-do-watykanu-save-v1"]) {
@@ -275,6 +349,8 @@ function applySave(save) {
     ngPlus: save.ngPlus || 0, feathersFound: save.feathersFound || [],
   });
   state.overdrive.meter = clamp(save.overdriveMeter || 0, 0, 100);
+  state.v6 = mergeV6State(save.v6);
+  if (save.slot) state.v6.slot = save.slot;
   if (save.care) Object.assign(state.care, save.care);
   if (save.x) { state.player.x = save.x; state.player.y = save.y; }
   else { state.player.x = zone().spawn.x; state.player.y = zone().spawn.y; }
@@ -284,9 +360,11 @@ function resetZoneEntities() {
   for (const z of ZONES) {
     for (const e of z.enemies) { e.alive = true; e.x = e.homeX; e.y = e.homeY; e.hp = 0; e.chargeT = 0; e.telegraphT = 0; }
     for (const n of z.npcs) { n.x = n.homeX; n.y = n.homeY; n.tx = n.homeX; n.ty = n.homeY; n.speechT = 0; }
-    if (z.boss) { z.boss.alive = state.questIdx <= 8; z.boss.x = z.boss.homeX; z.boss.y = z.boss.homeY; z.boss.hp = 0; }
+    if (z.boss) { z.boss.alive = state.questIdx <= 8; z.boss.x = z.boss.homeX; z.boss.y = z.boss.homeY; z.boss.hp = 0; z.boss.summoned = false; }
+    if (z.sideBoss) { const bd = state.v6 && state.v6.bossesDefeated[z.sideBoss.bossId]; z.sideBoss.alive = !bd; z.sideBoss.x = z.sideBoss.homeX; z.sideBoss.y = z.sideBoss.homeY; z.sideBoss.hp = 0; z.sideBoss.summoned = false; z.sideBoss.phase2 = false; }
   }
   staticDirty = true;
+  if (typeof ensureDefeatedTurkey === "function") ensureDefeatedTurkey();
 }
 
 /* ---------- UI pomocnicze ---------- */
@@ -353,6 +431,7 @@ function nextDialog() {
   $("#dialogSpeaker").textContent = dialogCurrent.speaker;
   $("#dialogText").textContent = dialogCurrent.text;
   const img = $("#dialogPortrait");
+  img.onerror = () => { img.onerror = null; img.src = IMG_SRC.lucyfer; };
   img.src = IMG_SRC[dialogCurrent.img] || IMG_SRC.lucyfer;
   const choices = $("#dialogChoices");
   choices.innerHTML = "";
@@ -367,11 +446,13 @@ function nextDialog() {
   }
 }
 function advanceDialog() { if (dialogCurrent && !dialogCurrent.choices) nextDialog(); }
+function chooseDialog(i) { const c = dialogCurrent && dialogCurrent.choices && dialogCurrent.choices[i]; if (c && c.effect) c.effect(); nextDialog(); }
 
 /* ---------- Zadania i fabuła ---------- */
 function advanceQuest() {
   state.questIdx = Math.min(state.questIdx + 1, QUESTS.length - 1);
   addScore(250);
+  gainXp(40, "zadanie główne");
   toast(`🎯 Nowe zadanie: ${quest().title}`);
   if (settings.difficulty === "hard") unlockAchievement("hardZone");
   updateHud(true); saveGame(true);
@@ -401,6 +482,13 @@ function talkLucyfer() {
 }
 function interactProp(prop) {
   const q = state.questIdx;
+  if (prop.to) { usePortal({ to: prop.to, label: prop.label }); return; }
+  if (prop.label && prop.label.includes("Ognisko")) { openV6Panel("craft"); return; }
+  if (prop.label && prop.label.includes("Scena festiwalu")) { festivalGame(); return; }
+  if (prop.label && prop.label.includes("Altana")) { festivalGame(); return; }
+  if (prop.label && prop.label.includes("Pomost")) { startMini("fishing"); return; }
+  if (prop.label && prop.label.includes("Gniazdo")) { toast("🪺 Gniazdo Królowej Gęsi. Pióra wszędzie. Marcin: „ONA TU MIESZKA?!”"); return; }
+  if (prop.label && prop.label.includes("Peron duchów")) { toast("👻 Peron duchów. Słychać tramwaj, którego nie ma. Piotr: „Spokojnie. Duchy też znają skróty”"); return; }
   if (prop.img === "lodowka" && q === 1) {
     state.tickets += 1; state.spoons = Math.max(state.spoons, 1);
     startDialog([
@@ -421,12 +509,19 @@ function interactProp(prop) {
     state.hearts = Math.min(state.maxHearts, state.hearts + 1);
     toast("💧 Fontanna przywraca serce. Marcin: „WODA! ŻYCIE! DZIĘKUJĘ!”"); burst(prop.x, prop.y - 60, "#7fd4ff", 18); return;
   }
-  if (prop.img === "drogowskaz") { toast(`🧭 ${quest().title}`); return; }
+  if (prop.img === "drogowskaz") { toast(`🧭 ${quest().title} · Zadania poboczne: dziennik Tab`); return; }
+  if (prop.img === "pierog") { addItem("pierogItem", 1); toast("🥟 Kaplica Pierogowa częstuje pierogiem do plecaka (I)"); return; }
+  if (prop.img === "lodowka") { toast("🚋 Lodówkowy tramwaj mruczy. Kaczka-GPS: „Trasa: wszędzie. Przeliczam…”"); gainOverdrive(6); return; }
   toast(prop.label || "Nic tu nie ma. Prawie.");
 }
 function talkNpc(npc) {
   const q = state.questIdx;
+  seeSpecies(npc.id);
+  challengeProgress("talk", 1);
   if (npc.id === "lucyfer") return talkLucyfer();
+  if (npc.id === "indykPokonany") return talkDefeatedTurkey(npc);
+  if (BRAINROT[npc.id]) return brainrotTalk(npc);
+  if (sideQuestTalk(npc)) return;
   if (npc.id === "kruk" && q === 3) {
     startDialog([
       { speaker: "Kruk Kartograf", img: "kaczka", text: "Mapa skrótów? Archiwizuję ją. Dla bezpieczeństwa. Mojego. I błysku. Głównie błysku." },
@@ -454,15 +549,6 @@ function talkNpc(npc) {
     ], advanceQuest);
     return;
   }
-  if (npc.id === "indykPokonany" && q === 9) {
-    startDialog([
-      { speaker: "Boss-indyk", img: "indyk", text: "…Pamiętaliście o mnie? Sto lat strażnikiem, a potem tylko strach. Ziarno jest wasze. Łyżka też. Ja… posiedzę tu chwilę. Na pierogu." },
-      { speaker: "Ogórczak", img: "ogorczak", text: "Matka Kura nie zapomina swoich dzieci, indyku. Nawet tych, co ukradli północ. Jedź z nami pociągiem — tam jest ciepło." },
-      { speaker: "Marcin", img: "marcin", text: "On PŁACZE. Indyk płacze, ja płaczę, wszyscy płaczą! …To przez księżycowy pył. Na pewno." },
-      { speaker: "Lucyfer", img: "lucyfer", text: "Do pociągu. Ziarno trzeba dowieźć do Rzymu. Indyk… do zobaczenia w katakumbach. Mamy tam sprawę. I klucz." },
-    ], advanceQuest);
-    return;
-  }
   if (npc.id === "indykDuch" && q === 13) {
     startDialog([
       { speaker: "Boss-indyk", img: "indyk", text: "Przyszliście po klucz. I po przeprosiny, które grzęzną mi w gardle jak ziarno. Sto lat byłem strażnikiem. Potem… tylko indykiem, który się bał." },
@@ -487,11 +573,38 @@ function talkNpc(npc) {
     konduktor: "Konduktor: „Następna stacja: Rzym. A potem skrót. Proszę nie karmić północy”.",
     indykDuch: "Boss-indyk: „Dziękuję. Za przebaczenie. I za to, że ktoś jeszcze pamięta”.",
   };
-  startDialog([{ speaker: npc.name, img: npc.img || "kaczka", text: lines[npc.id] || "…" }]);
+  const rel = relationLevel(npc.id);
+  const relLine = rel >= 3 ? " (Przyjaźń poziom 3: „Dla was zawsze mam czas, drużyno”.)" : rel >= 2 ? " (Relacja rośnie — NPC uśmiecha się na wasz widok.)" : "";
+  startDialog([{ speaker: npc.name, img: npc.img || "kaczka", text: (lines[npc.id] || npcLineV6(npc.id)) + relLine,
+    choices: [
+      { label: "💬 Pogadaj chwilę (+relacja)", effect: () => addRelation(npc.id, 2) },
+      { label: "🎁 Daj prezent (ryba / włóczka / 5🥚)", effect: () => giveGift(npc) },
+      { label: "👋 Do zobaczenia", effect: () => {} },
+    ] }]);
 }
 function finale() {
   if (state.questIdx < 17) { toast("Drzwi Północy jeszcze śpią. Dokończ zadanie."); return; }
+  const allies = brainrotAllies().length;
+  if (allies <= 2 && !state.v6.finaleGuardDone) {
+    const guards = zone().enemies.filter((e) => e.finaleGuard && e.alive);
+    if (!guards.length) {
+      for (let i = 0; i < 4; i++) { const e = EN(i % 2 ? "ges" : "kura", 1150 + i * 200, 820); e.finaleGuard = true; zone().enemies.push(e); }
+      toast("🌙 Drzwi Północy są ciężkie bez Rady Absurdu — strażniczy drób broni finału! Pokonaj go, potem E na portalu.");
+      partySay(2, "STRAŻNICZE KURY W BAZYLICE. OCZYWIŚCIE. NORMALNY WIECZÓR.");
+      return;
+    }
+    toast(`🌙 Strażniczy drób jeszcze broni Drzwi (${guards.length})! Łyżka J!`);
+    return;
+  }
+  if (allies >= 3 && !state.v6.finaleBuffDone) {
+    state.v6.finaleBuffDone = true;
+    state.hearts = Math.min(state.maxHearts + 1, state.hearts + 2);
+    state.shield += 1;
+    toast("🌀 Sojusznicy Rady Absurdu pomagają na Pasterce: +2 serca, +tarcza!");
+  }
+  if (allies >= 5) unlockAchievement("council");
   startDialog([
+    ...brainrotFinaleLines(),
     { speaker: "Lucyfer 🐈‍⬛", img: "lucyfer", text: "Trzy Łyżki. Ziarno Północy. Zostaje serce Strażnika — moja złota zawieszka. Nosiłem ją sto lat. Koty nie płaczą. To kurz z bazyliki." },
     { speaker: "Marcin", img: "marcin", text: "Lucyfer… nie musisz. Serio. Znajdziemy inny sposób! Zawsze jest inny sposób!" },
     { speaker: "Lucyfer", img: "lucyfer", text: "Muszę. I chcę. Dom to nie miejsce, Marcin. Dom to drużyna. Nawet taka, która słyszy kaczki-GPS.",
@@ -518,7 +631,11 @@ function winGame() {
   burst(state.player.x, state.player.y - 80, "#ffd23f", 60);
   fanfare();
   $("#pauseTitle").textContent = "🌙 Północ uratowana!";
-  $("#pauseText").textContent = `Matka Kura wybrała nowych Strażników Skrótów. Czas: ${fmtTime(state.time)}${isRecord ? " (nowy rekord!)" : ` · Rekord: ${fmtTime(bestTime() || state.time)}`} · Wynik: ${state.score} · Więź z Lucyferem: poziom ${bondLevel()} · Notatki: ${state.notes}/8 · Złote pióra: ${state.feathersFound.length}/3${state.ngPlus ? ` · New Game+ x${state.ngPlus}` : ""}. Piotr: „Wiedziałem”. Marcin: „NIE WIEDZIAŁEŚ!”.`;
+  const councilAllies = brainrotAllies().length;
+  const ending = councilAllies >= 5 ? "👑 SPECJALNE ZAKOŃCZENIE: RADA ABSURDU — Tung Tung bębni, Tralalero tańczy w trampkach, Ballerina wiruje, Cappuccino kiwa głową, Patapim szumi, a Bombardiro płacze ze szczęścia. "
+    : councilAllies >= 3 ? `🌀 Sojusznicy Rady Absurdu (${councilAllies}/6) świętują Pasterkę z drużyną. `
+    : `🌀 Rada Absurdu pozostała rozproszona (${councilAllies}/6 sojuszników, ${brainrotFragments()}/6 Fragmentów). `;
+  $("#pauseText").textContent = ending + `Matka Kura wybrała nowych Strażników Skrótów. Czas: ${fmtTime(state.time)}${isRecord ? " (nowy rekord!)" : ` · Rekord: ${fmtTime(bestTime() || state.time)}`} · Wynik: ${state.score} · Więź z Lucyferem: poziom ${bondLevel()} · Notatki: ${state.notes}/8 · Złote pióra: ${state.feathersFound.length}/3${state.ngPlus ? ` · New Game+ x${state.ngPlus}` : ""}. Piotr: „Wiedziałem”. Marcin: „NIE WIEDZIAŁEŚ!”.`;
   $("#ngPlusButton").hidden = false;
   $("#pauseMenu").hidden = false;
   renderAchievements(); saveGame(true);
@@ -573,17 +690,31 @@ function updateCare(dt) {
 }
 
 /* ---------- Sklep ---------- */
-function openShop() { state.mode = "shop"; $("#shop").hidden = false; updateHud(true); }
+function shopOpenNow() { const h = state.v6.dayT; return h >= 6 && h < 24; }
+function shopDiscount() { return relationLevel("kaczkaGps") >= 3 ? .7 : relationLevel("kaczkaGps") >= 2 ? .85 : 1; }
+function openShop() {
+  if (!shopOpenNow() && relationLevel("kaczkaGps") < 3) { toast("🌙 Stragan zamknięty (6:00–24:00). Kaczka-GPS śpi. Przelicza sny."); return; }
+  state.mode = "shop"; $("#shop").hidden = false;
+  $("#shopInfo").textContent = `Jajka to waluta skrótów. Godziny 6:00–24:00${shopDiscount() < 1 ? ` · zniżka przyjaciela ${Math.round((1 - shopDiscount()) * 100)}%` : ""}. Kaczka nie przyjmuje kart.`;
+  updateHud(true);
+}
 function closeShop() { $("#shop").hidden = true; if (state.mode === "shop") state.mode = "playing"; }
 function buy(kind) {
-  const prices = { heart: 15, shield: 20, magnet: 25, fish: 5, yarn: 5 };
-  if (state.eggs < prices[kind]) { toast("🥚 Za mało jajek"); return; }
-  state.eggs -= prices[kind];
+  const base = { heart: 15, shield: 20, magnet: 25, fish: 5, yarn: 5, potion: 18, snack: 8, grain: 4, herb: 6, berry: 5 };
+  if (!(kind in base)) return;
+  const price = Math.max(1, Math.round(base[kind] * shopDiscount()));
+  if (state.eggs < price) { toast("🥚 Za mało jajek"); return; }
+  state.eggs -= price;
   if (kind === "heart") state.hearts = Math.min(state.maxHearts + 2, state.hearts + 1);
   if (kind === "shield") state.shield++;
   if (kind === "magnet") state.magnet = true;
   if (kind === "fish") state.fish++;
   if (kind === "yarn") state.yarn++;
+  if (kind === "potion") addItem("potion", 1, true);
+  if (kind === "snack") addItem("pierogItem", 1, true);
+  if (kind === "grain") addItem("grain", 2, true);
+  if (kind === "herb") addItem("herb", 1, true);
+  if (kind === "berry") addItem("berry", 2, true);
   unlockAchievement("shopper"); toast("🛒 Kupiono! Kaczka-GPS dziękuje."); beep(990, .12, "triangle"); updateHud(true);
 }
 
@@ -595,7 +726,13 @@ function enemyStats(kind) {
   const ng = state ? state.ngPlus : 0;
   return { hp: Math.max(1, Math.round(base[0] * d.enemyHp * (1 + ng * .45))), speed: base[1] * d.enemySpeed * (1 + ng * .12) };
 }
-function ensureEnemy(e) { if (!e.hp) { const s = enemyStats(e.kind); e.hp = s.hp; e.maxHp = s.hp; e.speed = s.speed; } }
+function ensureEnemy(e) {
+  if (!e.hp) {
+    const s = enemyStats(e.kind);
+    const mult = e.brainrotId ? 6 : e.bossId === "queenGoose" ? 7 : e.bossId === "tramGhost" ? 8 : e.survival ? 1 + (state.v6.survival ? state.v6.survival.wave * .18 : 0) : 1;
+    e.hp = Math.round(s.hp * mult); e.maxHp = e.hp; e.speed = s.speed * (e.bossId ? 1.12 : 1);
+  }
+}
 function colliders() {
   const list = [];
   for (const p of zone().props) if (p.r) list.push({ x: p.x, y: p.y - 10, r: p.r * .62 });
@@ -608,7 +745,12 @@ function movePlayer(dt) {
   const len = Math.hypot(dx, dy);
   if (len > 1) { dx /= len; dy /= len; }
   let speed = hero.speed * (p.dashT > 0 ? 2.1 : 1);
+  speed *= 1 + state.v6.skills.speed * .07;
+  if (brainrotState("tungtung").state === "ally") speed *= 1.05;
+  if (state.v6.buffT > 0) speed *= 1.22;
   if (state.care.energy < 15) speed *= .92;
+  if (state.v6.team.energy < 18) speed *= .88;
+  if (state.v6.team.hunger < 18) speed *= .93;
   const wantVx = dx * speed, wantVy = dy * speed * .82;
   if (state.weather.kind === "rain") {
     // Deszcz: śliska ziemia — drużyna lekko się ślizga i trudniej hamuje.
@@ -777,7 +919,7 @@ function attack() {
     ensureEnemy(e);
     if (Math.hypot(e.x - reach.x, (e.y - reach.y) * 1.4) < 96) {
       hit = true;
-      const dmg = state.combo >= 8 ? 2 : 1;
+      const dmg = (state.combo >= 8 ? 2 : 1) + state.v6.skills.dmg + (state.v6.buffT > 0 ? 1 : 0);
       e.hp -= dmg; e.hurt = .35;
       e.x += p.facing * (e.kind === "indyk" ? 18 : 52); // odrzut
       e.y += (Math.random() - .5) * 14;
@@ -796,6 +938,7 @@ function attack() {
 function allEnemies() {
   const list = zone().enemies.slice();
   if (zone().boss) list.push(zone().boss);
+  if (zone().sideBoss) list.push(zone().sideBoss);
   return list;
 }
 function defeatEnemy(e) {
@@ -805,15 +948,31 @@ function defeatEnemy(e) {
   state.hitStop = .055; state.slowmoT = .45; addShake(6);
   comicFloater(e.x, e.y - 150, e.kind === "indyk" ? "BOSS POKONANY!" : "DRÓB UCIEKA!");
   gainOverdrive(9);
-  if (e.kind === "indyk" && state.zoneId === "moon") {
+  seeSpecies(e.kind);
+  gainXp(e.bossId ? 120 : e.kind === "indyk" ? 60 : 12, "walka");
+  challengeProgress("defeat", 1);
+  sideProgress("defeat", e.kind, 1);
+  if (e.survival && state.v6.survival) { state.v6.survival.kills++; state.v6.survival.score += 50 + state.v6.survival.wave * 10; }
+  if (e.finaleGuard && !zone().enemies.some((x) => x.finaleGuard && x.alive && x !== e)) {
+    state.v6.finaleGuardDone = true;
+    toast("🌙 Strażniczy drób pokonany. Drzwi Północy czekają — E na portalu!");
+  }
+  if (e.brainrotId) { brainrotDefeated(e.brainrotId); }
+  else if (e.bossId) { defeatSideBoss(e); }
+  else if (e.kind === "indyk" && state.zoneId === "moon") {
     state.spoons = Math.max(state.spoons, 3); state.hasSeed = true;
     unlockAchievement("boss"); addScore(1000, e.x, e.y - 140, "BOSS POKONANY +1000");
     fanfare();
+    state.v6.defeatedTurkeyPos = { x: e.x, y: e.y };
+    ensureDefeatedTurkey();
     if (state.questIdx === 8) advanceQuest();
-    toast("🌙 Ziarno Północy i 3. Łyżka odzyskane! Indyk: „…Pamiętaliście o mnie?”");
+    toast("🌙 Ziarno Północy i 3. Łyżka odzyskane! Pokonany indyk siedzi obok — porozmawiaj z nim (E).");
   } else {
     const loot = (e.kind === "ges" ? 6 : 3) * eggMultiplier();
     state.eggs += loot; state.eggsTotal += loot;
+    challengeProgress("eggs", loot);
+    if (Math.random() < .22) { addItem("featherItem", 1); }
+    if (Math.random() < .14) { addItem("grain", 1); }
     addScore(120, e.x, e.y - 120, `+${loot}🥚`);
     cluck();
   }
@@ -832,6 +991,7 @@ function hurtPlayer(fromX) {
   burst(p.x, p.y - 70, "#ff5d8f", 18); cluck();
   p.x += (p.x < fromX ? -70 : 70);
   if (state.hearts <= 0) {
+    if (state.v6.survival) endSurvival(false);
     state.hearts = state.maxHearts;
     state.eggs = Math.max(0, state.eggs - 10);
     state.player.x = zone().spawn.x; state.player.y = zone().spawn.y;
@@ -895,7 +1055,7 @@ function updateEnemies(dt) {
 function collectPickup(pk) {
   if (pk.taken) return;
   pk.taken = true;
-  if (pk.kind === "egg") { const n = eggMultiplier(); state.eggs += n; state.eggsTotal += n; addScore(25, pk.x, pk.y - 40, `+${n}🥚`); beep(880, .06, "triangle", .03); gainOverdrive(2); }
+  if (pk.kind === "egg") { const n = eggMultiplier(); state.eggs += n; state.eggsTotal += n; addScore(25, pk.x, pk.y - 40, `+${n}🥚`); beep(880, .06, "triangle", .03); gainOverdrive(2); challengeProgress("eggs", n); }
   if (pk.kind === "golden") { const n = 10 * eggMultiplier(); state.eggs += n; state.eggsTotal += n; addScore(300, pk.x, pk.y - 50, `ZŁOTE JAJKO +${n}🥚`); fanfare(); gainOverdrive(12); }
   if (pk.kind === "pierog") { state.eggs += 5; state.eggsTotal += 5; addScore(120, pk.x, pk.y - 50, "🥟 PIERÓG +5🥚"); beep(1047, .12, "triangle", .05); gainOverdrive(5); }
   if (pk.kind === "gift") { state.fish++; state.eggs += 8; state.eggsTotal += 8; toast("🎁 Prezent od Kaczki-GPS: ryba i 8🥚"); fanfare(); }
@@ -907,6 +1067,11 @@ function collectPickup(pk) {
     if (state.notes >= 8) unlockAchievement("notes");
     addScore(200);
   }
+  if (["herb", "berry", "grain", "featherItem", "twig", "pierogItem"].includes(pk.kind)) {
+    addItem(pk.kind, 1);
+    sideProgress("collect", pk.kind, 1);
+  }
+  if (pk.kind === "ticketItem") { state.tickets++; toast("🎟️ Bilet tramwajowy do kolekcji kieszeni"); }
   if (pk.kind === "ticketMarcin") {
     state.tickets++;
     toast("🎟️ Znalazłeś bilet Marcina!");
@@ -922,17 +1087,13 @@ function updatePickups(dt) {
     if (pk.taken) continue;
     pk.phase += dt * 3;
     const d = Math.hypot(p.x - pk.x, p.y - pk.y);
-    if (state.magnet && pk.kind === "egg" && d < 260 && d > 8) {
+    const magnetR = (state.magnet ? 260 : 0) + state.v6.skills.magnet * 70 + ((state.v6.inv.amulet || 0) > 0 ? 90 : 0);
+    if (magnetR > 0 && pk.kind === "egg" && d < magnetR && d > 8) {
       pk.x += (p.x - pk.x) / d * 340 * dt;
       pk.y += (p.y - pk.y) / d * 340 * dt;
     }
     if (d < 58) collectPickup(pk);
   }
-}
-function npcVisible(npc) {
-  // Pokonany indyk pojawia się na Księżycu dopiero po walce i zostaje do rozmowy
-  if (npc.id === "indykPokonany") return state.hasSeed || state.questIdx >= 9;
-  return true;
 }
 function nearestInteract() {
   const p = state.player;
@@ -962,9 +1123,10 @@ function doInteract() {
   if (!state.interactTarget) {
     // Łatwiejszy dialog: E w pobliżu celu zadania też działa
     const q = quest();
-    if (q.zone === state.zoneId && Math.hypot(state.player.x - q.target.x, state.player.y - q.target.y) < 460) {
+    const qt = effectiveQuestTarget();
+    if (q.zone === state.zoneId && Math.hypot(state.player.x - qt.x, state.player.y - qt.y) < 460) {
       let npc = null, nd = 1e9;
-      for (const n of zone().npcs) { if (!npcVisible(n)) continue; const d = Math.hypot(n.x - q.target.x, n.y - q.target.y); if (d < nd) { nd = d; npc = n; } }
+      for (const n of zone().npcs) { if (!npcVisible(n)) continue; const d = Math.hypot(n.x - qt.x, n.y - qt.y); if (d < nd) { nd = d; npc = n; } }
       if (npc && nd < 320) return talkNpc(npc);
     }
     return;
@@ -981,7 +1143,7 @@ function doInteract() {
 }
 function portalUnlocked(to) {
   const order = ZONES.map((z) => z.id);
-  const needQuest = { forest: 2, market: 4, moon: 7, train: 10, catacombs: 12, square: 14, basilica: 16 };
+  const needQuest = { forest: 2, market: 4, moon: 7, train: 10, catacombs: 12, square: 14, basilica: 16, village: 0, lake: 2, depot: 4, gardens: 14 };
   return state.unlocked.includes(to) || state.questIdx >= (needQuest[to] ?? 99);
 }
 function usePortal(portal) {
@@ -991,11 +1153,12 @@ function usePortal(portal) {
   }
   travelTo(portal.to, true);
   // Postęp fabuły po przejściu portalu zgodnego z zadaniem
-  const advanceOn = { forest: 2, market: 4, moon: 7, train: 10, catacombs: 12, square: 14, basilica: 16 };
+  const advanceOn = { forest: 2, market: 4, moon: 7, train: 10, catacombs: 12, square: 14, basilica: 16, village: -1, lake: -1, depot: -1, gardens: -1 };
   if (state.questIdx === advanceOn[portal.to]) advanceQuest();
 }
 function travelTo(zoneId, viaPortal) {
   state.zoneId = zoneId;
+  onEnterZone(zoneId);
   if (!state.unlocked.includes(zoneId)) state.unlocked.push(zoneId);
   state.player.x = zone().spawn.x; state.player.y = zone().spawn.y;
   state.trail.length = 0;
@@ -1031,6 +1194,7 @@ const WEATHER_BY_ZONE = {
   market: ["sun", "wind"], moon: ["sun", "wind", "snow"],
   train: ["snow", "wind", "sun"], catacombs: ["sun", "wind"],
   square: ["snow", "sun", "rain"], basilica: ["sun", "sun", "wind"],
+  village: ["sun", "rain", "wind", "sun"], lake: ["rain", "sun", "wind"], depot: ["wind", "sun", "snow"], gardens: ["sun", "rain", "sun"],
 };
 const WEATHER_LABEL = { sun: "☀️ słonecznie", rain: "🌧️ deszcz (ślisko!)", wind: "💨 wiatr", snow: "❄️ śnieg" };
 const SECRET_FEATHERS = [
@@ -1047,6 +1211,13 @@ const NPC_LINES = {
   konduktor: ["Następna stacja: Rzym. A potem skrót.", "Wagon restauracyjny serwuje ziarno. Tylko ziarno.", "Proszę nie karmić północy."],
   indykDuch: ["Sto lat służby… i jeden błąd.", "Czy Matka Kura jeszcze o mnie pamięta?", "Duma boli bardziej niż łyżka."],
   matkaKura: ["Ko ko ko. (Ciepło. Bardzo ciepło.)", "Ko… ko. (Wszystkie moje dzieci wracają do domu.)"],
+  soltys: ["Festiwal przed pasterką musi się odbyć. Północ poczeka, tradycja nie.", "Zaginione pióra Strażników… ktoś je widział. Ktoś zawsze widzi."],
+  kucharka: ["Pieróg to nie danie. Pieróg to argument.", "Marcin wygląda na głodnego. Wszyscy wyglądają na głodnych."],
+  zielarka: ["Zioła leczą. Plotki też, ale wolniej.", "Sowa widzi w ciemności. I w ludziach. Zwłaszcza w ludziach."],
+  rybak: ["Ryba bierze, gdy drużyna jest cicho. Marcin, słyszałeś?", "Królowa Gęś rządzi jeziorem. I moim humorem."],
+  zawiadowca: ["Rozkład jazdy jest święty. Duch tramwaju — mniej.", "Peron trzeci nie istnieje. Proszę tam nie chodzić. Zwłaszcza nocą."],
+  mechanik: ["Tramwaj z lodówki? Normalna sprawa. Duch w środku? Też normalna.", "Klucz francuski, ziarno i cierpliwość. Tyle trzeba."],
+  ogrodnik: ["Ogrody pamiętają wszystkie pasterki. I wszystkie pierogi.", "Zioła rosną tu szybciej. Święta ziemia i dobra woda."],
 };
 const NPC_GREET = {
   lucyfer: "Idziemy. Północ nie poczeka. Znaczy — poczeka. Na tym polega problem.",
@@ -1057,6 +1228,13 @@ const NPC_GREET = {
   konduktor: "Ziarno zabezpieczone, drużyno!",
   indykDuch: "…Dziękuję, że przyszliście.",
   matkaKura: "Ko ko ko! (Dzieci! Wreszcie!)",
+  soltys: "Drużyna Lucyfera! Wioska was potrzebuje.",
+  kucharka: "Siadajcie, jedzcie. Potem ratujcie północ.",
+  zielarka: "Widzę was. I wasze zmęczenie. Zioła pomogą.",
+  rybak: "Cisza… ryba słucha. Dobrze, że jesteście.",
+  zawiadowca: "Bileciki… ach, drużyna. Peron trzeci omijajcie.",
+  mechanik: "O, drużyna! Tramwaj znowu stuka. Sam. W nocy.",
+  ogrodnik: "Witajcie w ogrodach. Uważajcie na kaplicę. I na pierogi.",
 };
 const PARTY_BANTER = [
   { who: 1, text: "Spokojnie. Znam skrót." },
@@ -1078,6 +1256,7 @@ function eggMultiplier() {
 }
 function gainOverdrive(n) {
   if (!state || state.overdrive.t > 0) return;
+  if (state.v6 && brainrotState("ballerina").state === "ally") n *= 1.5;
   const was = state.overdrive.meter;
   state.overdrive.meter = clamp(state.overdrive.meter + n, 0, 100);
   if (was < 100 && state.overdrive.meter >= 100) toast("🌈 OVERDRIVE GOTOWY — naciśnij F!");
@@ -1113,7 +1292,7 @@ function meowSound() { beepSlide(620, 980, .16, "sine", .05); setTimeout(() => b
 function bellSound() {
   [196, 294, 392].forEach((f, i) => setTimeout(() => beep(f, 1.6, "sine", .07), i * 420));
 }
-const STEP_FREQ = { farm: 130, forest: 105, market: 210, moon: 90, train: 170, catacombs: 150, square: 190, basilica: 230 };
+const STEP_FREQ = { farm: 130, forest: 105, market: 210, moon: 90, train: 170, catacombs: 150, square: 190, basilica: 230, village: 125, lake: 115, depot: 200, gardens: 120 };
 function stepSound() {
   const f = (STEP_FREQ[state.zoneId] || 140) * (0.9 + Math.random() * .25);
   beep(f, .05, "triangle", .016);
@@ -1191,8 +1370,16 @@ function updateNpcs(dt) {
   const p = state.player;
   for (const npc of zone().npcs) {
     if (!npcVisible(npc)) continue;
+    if (npc.id === "indykPokonany") {
+      npc.phase += dt * 1.2; npc.moving = false;
+      npc.speechT = Math.max(0, npc.speechT - dt);
+      if (Math.hypot(p.x - npc.x, p.y - npc.y) < 300 && npc.speechT <= 0 && state.mode === "playing") {
+        npc.speech = "…Ała. Porozmawiajmy. E. Proszę.";
+        npc.speechT = 3;
+      }
+      continue;
+    }
     npc.phase += dt * 2.4;
-    if (npc.id === "indykPokonany") { npc.moving = false; npc.speech = state.questIdx === 9 ? "…Pamiętaliście o mnie?" : ""; npc.speechT = 1; continue; }
     npc.speechT = Math.max(0, npc.speechT - dt);
     npc.greetCd = Math.max(0, npc.greetCd - dt);
     const dp = Math.hypot(p.x - npc.x, p.y - npc.y);
@@ -1216,8 +1403,9 @@ function updateNpcs(dt) {
     } else if (npc.wanderT <= 0) {
       npc.wanderT = 2.5 + Math.random() * 4;
       const r = npc.id === "lucyfer" || npc.id === "matkaKura" ? 55 : 150;
-      npc.tx = clamp(npc.homeX + (Math.random() - .5) * 2 * r, 120, ZW - 120);
-      npc.ty = clamp(npc.homeY + (Math.random() - .5) * r, 330, ZH - 80);
+      const sched = npcSchedulePoint(npc);
+      npc.tx = clamp(sched.x + (Math.random() - .5) * r, 120, ZW - 120);
+      npc.ty = clamp(sched.y + (Math.random() - .5) * r * .6, 330, ZH - 80);
       npc.pauseT = .8 + Math.random() * 2.2;
     } else {
       const dx = npc.tx - npc.x, dy = npc.ty - npc.y, d = Math.hypot(dx, dy);
@@ -1249,7 +1437,7 @@ function activateOverdrive() {
 
 /* ---------- Losowe zdarzenia ---------- */
 function triggerEvent(kind) {
-  const kinds = ["pierogi", "golden", "chicks", "duckGift"];
+  const kinds = ["pierogi", "golden", "chicks", "duckGift", "festival"];
   const k = kind || kinds[Math.floor(Math.random() * kinds.length)];
   const p = state.player;
   state.event.kind = k;
@@ -1278,6 +1466,13 @@ function triggerEvent(kind) {
       e.eventChick = true; e.hp = 1; e.maxHp = 1;
       zone().enemies.push(e);
     }
+  } else if (k === "festival") {
+    state.event.activeT = 90;
+    state.v6.festival.active = true;
+    toast("🎪 ZDARZENIE: festiwal przed pasterką! W Wiosce Skrótów gra muzyka, a drób tańczy!");
+    bigBanner("🎪 FESTIWAL PRZED PASTERKĄ 🎪", 2.2);
+    partySay(0, "Festiwal! Pierogi! Muzyka! Północ może chwilę poczekać!");
+    gainOverdrive(25);
   } else if (k === "duckGift") {
     state.event.activeT = 0;
     toast("🦆 ZDARZENIE: Kaczka-GPS zostawiła prezent! „Za 0 metrów: niespodzianka”");
@@ -1378,6 +1573,15 @@ function startMini(kind) {
 }
 function endMini(rewarded) {
   const m = state.mini;
+  if (m && rewarded) {
+    gainXp(25, "mini-gra"); challengeProgress("mini", 1); sideProgress("mini", m.kind, 1);
+    const pend = state.v6.brainrotPending;
+    if (pend && pend.mini === m.kind) {
+      state.v6.brainrotPending = null;
+      if (!pend.combo || (m.bestCombo || 0) >= pend.combo || m.hits >= 12) brainrotAlly(pend.id);
+      else toast(`🩰 Ballerina: „Rytm prawie. Combo x${pend.combo} i serce. Spróbuj jeszcze raz, drużyno.”`);
+    }
+  }
   state.mini = null;
   miniBanner("");
   $("#miniPanel").hidden = true;
@@ -1591,13 +1795,15 @@ function startNewGamePlus() {
   const keep = {
     eggs: state.eggs, eggsTotal: state.eggsTotal, bond: state.care.bond,
     achievements: state.achievements, feathersFound: state.feathersFound,
-    ngPlus: state.ngPlus + 1, score: state.score,
+    ngPlus: state.ngPlus + 1, score: state.score, v6: serializeV6(),
   };
   state = freshState();
   state.eggs = keep.eggs; state.eggsTotal = keep.eggsTotal;
   state.care.bond = keep.bond; state.achievements = keep.achievements;
   state.feathersFound = keep.feathersFound; state.ngPlus = keep.ngPlus;
   state.score = keep.score;
+  state.v6 = mergeV6State(keep.v6);
+  state.v6.survival = null;
   state.mode = "playing";
   resetZoneEntities();
   // reset pickups/candles
@@ -1672,6 +1878,1205 @@ function updateV5(dt) {
   }
   state.shake = Math.max(0, state.shake - dt * 26);
 }
+
+
+/* ================================================================
+   WERSJA 6.0 — nowe strefy, zadania poboczne, plecak, crafting,
+   relacje, poziomy, dom Lucyfera, kolekcje, wyzwania, przetrwanie,
+   bossowie poboczni, festiwal, menu kołowe, sloty zapisu, dostępność
+   ================================================================ */
+const ITEM_DEFS = {
+  grain: { name: "Ziarno", icon: "🌾", desc: "Przekąska drużyny i składnik craftingu. +głód, +Overdrive" },
+  berry: { name: "Jagody skrótów", icon: "🫐", desc: "Słodkie i podejrzanie błyszczące. +głód, +energia" },
+  herb: { name: "Zioła Lucyfera", icon: "🌿", desc: "Pachną jak las po deszczu. Składnik mikstur" },
+  pierogItem: { name: "Pieróg podróżny", icon: "🥟", desc: "Ciepły. Zawsze ciepły. +głód, +serce" },
+  potion: { name: "Mikstura północy", icon: "🧪", desc: "Błyszczy jak gwiazdy. +2 serca" },
+  snackPower: { name: "Przekąska mocy", icon: "🍯", desc: "Ziarno, pieróg i odwaga. Szybkość i obrażenia na 30 s" },
+  featherItem: { name: "Pióro Strażnika", icon: "🪶", desc: "Zaginione pióro festiwalu. Składnik amuletu i prezent" },
+  amulet: { name: "Amulet piór", icon: "🧿", desc: "Pasywnie przyciąga jajka. Użyj: +50 Overdrive" },
+  twig: { name: "Gałązka dworcowa", icon: "🪵", desc: "Pachnie pociągami i przygodą. Składnik craftingu" },
+};
+const RECIPES = [
+  { id: "snackPower", name: "Przekąska mocy", icon: "🍯", needs: { grain: 2, pierogItem: 1 }, gives: { snackPower: 1 } },
+  { id: "potion", name: "Mikstura północy", icon: "🧪", needs: { herb: 2, berry: 1 }, gives: { potion: 1 } },
+  { id: "pierogItem", name: "Pieróg podróżny", icon: "🥟", needs: { grain: 2, herb: 1 }, gives: { pierogItem: 1 } },
+  { id: "amulet", name: "Amulet piór", icon: "🧿", needs: { featherItem: 3, berry: 1 }, gives: { amulet: 1 } },
+  { id: "feast", name: "Uczta drużyny (2 przekąski)", icon: "🍯", needs: { grain: 3, berry: 2, twig: 1 }, gives: { snackPower: 2 } },
+];
+const HOME_ITEMS = [
+  { id: "rug", name: "Dywan skrótów", icon: "🧶", cost: 30, desc: "+szczęście Lucyfera" },
+  { id: "cushion", name: "Poduszka Strażnika", icon: "🛋️", cost: 45, desc: "+energia drużyny" },
+  { id: "scratcher", name: "Drapak legendy", icon: "🪵", cost: 60, desc: "+więź z Lucyferem" },
+  { id: "toyMouse", name: "Myszka-zabawka", icon: "🐭", cost: 40, desc: "+szczęście i zabawa" },
+  { id: "lamp", name: "Lampa północna", icon: "💡", cost: 80, desc: "Ciepłe światło, +szczęście" },
+  { id: "miniFridge", name: "Mini-lodówka tramwajowa", icon: "🧊", cost: 120, desc: "Przekąski zawsze pod ręką, +głód drużyny" },
+];
+const SKILL_DEFS = [
+  { id: "speed", name: "Szybkie łapki", icon: "👟", desc: "+7% prędkości drużyny / poziom" },
+  { id: "dmg", name: "Łyżka mocy", icon: "🥄", desc: "+1 obrażeń łyżki / poziom" },
+  { id: "hearts", name: "Serce Strażnika", icon: "❤️", desc: "+1 maks. serce / poziom" },
+  { id: "magnet", name: "Magnes jajek", icon: "🧲", desc: "+zasięg przyciągania jajek / poziom" },
+];
+const SIDE_QUESTS = [
+  { id: "featherVillage", title: "Zaginione pióra: wioska", giver: "soltys", zone: "village",
+    desc: "Sołtys szuka zaginionych piór Strażników na festiwal. Zacznij od Jeziora Kaczek.",
+    objective: { type: "visit", target: "lake", count: 1 }, reward: { eggs: 20, xp: 50, item: "featherItem" },
+    dialog: ["Sołtys Kogut: „Festiwal przed pasterką bez piór Strażników to jak pieróg bez farszu. Pióra zaginęły — jedno widziano nad Jeziorem Kaczek.”",
+      "Marcin: „Zaginione pióra, festiwal, północ… NORMALNY WIECZÓR!”",
+      "Piotr: „Spokojnie. Pióra znajdą się. Znam skrót nad jezioro.”"] },
+  { id: "herbsZielarka", title: "Zioła dla zielarki", giver: "zielarka", zone: "village",
+    desc: "Zbierz 3 zioła (🌿) dla Zielarki Sowy.",
+    objective: { type: "collect", target: "herb", count: 3 }, reward: { eggs: 15, xp: 45, item: "potion" },
+    dialog: ["Zielarka Sowa: „Trzy zioła, drużyno. Rosną tam, gdzie świat jest cichy. W ogrodach też. Sowa wie.”"] },
+  { id: "lakeDucks", title: "Niesforne kaczki jeziora", giver: "rybak", zone: "lake",
+    desc: "Pokonaj 3 kaczki nad Jeziorem Kaczek (łyżka J).",
+    objective: { type: "defeat", target: "kaczka", count: 3 }, reward: { eggs: 25, xp: 60, item: "featherItem" },
+    dialog: ["Rybak Kaczor: „Kaczki jeziora zwariowały. Królowa Gęś je podburza. Uspokójcie trzy, a dam wam pióro Strażnika.”"] },
+  { id: "queenGooseQuest", title: "Królowa Gęś", giver: "rybak", zone: "lake",
+    desc: "Pokonaj Królową Gęś nad jeziorem. Uważaj na szarże i przyzywane kury!",
+    objective: { type: "boss", target: "queenGoose", count: 1 }, reward: { eggs: 80, xp: 150, item: "featherItem" },
+    dialog: ["Rybak Kaczor: „Królowa Gęś ogłosiła jezioro swoim królestwem. Bilety wstępu: nasze nerwy. Pomóżcie, drużyno.”",
+      "Ogórczak: „Królowa czy nie — jezioro jest dla wszystkich. Jak ziarno.”"] },
+  { id: "depotDelivery", title: "Ziarno dla dworca", giver: "zawiadowca", zone: "depot",
+    desc: "Przynieś zawiadowczyni 2 ziarna (🌾) dla dworcowego drobiu.",
+    objective: { type: "deliver", target: "grain", count: 2 }, reward: { eggs: 20, xp: 50 },
+    dialog: ["Zawiadowczyni Gęś: „Dworcowy drób głodny, a rozkład nie czeka. Dwa ziarna, drużyno. Paragraf: serce.”"] },
+  { id: "tramGhostQuest", title: "Duch Lodówkowego Tramwaju", giver: "mechanik", zone: "depot",
+    desc: "Pokonaj Ducha Lodówkowego Tramwaju na peronie duchów. Teleportuje się!",
+    objective: { type: "boss", target: "tramGhost", count: 1 }, reward: { eggs: 90, xp: 160, item: "amulet" },
+    dialog: ["Mechanik Kogut: „W nocy tramwaj stuka sam. Duch w środku. Stary strażnik trasy, co nie umie odejść. Uwolnijcie go… łyżką, jak trzeba.”",
+      "Lucyfer: „Duchy tras są uparte. Jak koty. Szanuję.”"] },
+  { id: "gardenBerries", title: "Jagody ogrodów", giver: "ogrodnik", zone: "gardens",
+    desc: "Zbierz 3 jagody skrótów (🫐) dla ogrodnika.",
+    objective: { type: "collect", target: "berry", count: 3 }, reward: { eggs: 20, xp: 55, item: "snackPower" },
+    dialog: ["Ogrodnik Kogut: „Jagody na festiwalowy kompot. Trzy garście, drużyno. Ogrody pamiętają każdą pasterkę.”"] },
+  { id: "choirRehearsal", title: "Próba chóru drobiu", giver: "kogut", zone: "farm",
+    desc: "Ukończ mini-grę Rytm kolędy (G) dla Koguta Chórzysty.",
+    objective: { type: "mini", target: "rhythm", count: 1 }, reward: { eggs: 30, xp: 70 },
+    dialog: ["Kogut: „Chór drobiu potrzebuje próby przed pasterką! Rytm kolędy, drużyno — G i do dzieła. Grzbiety proste!”"] },
+  { id: "fishingForCat", title: "Ryba godna Strażnika", giver: "rybak", zone: "lake",
+    desc: "Ukończ mini-grę Łowienie ryb (G). Lucyfer ocenia surowo.",
+    objective: { type: "mini", target: "fishing", count: 1 }, reward: { eggs: 20, xp: 55 },
+    dialog: ["Rybak Kaczor: „Lucyfer zasługuje na rybę godną strażnika. Złówcie coś, a jezioro wam podziękuje.”"] },
+  { id: "festivalFinal", title: "Festiwal przed pasterką", giver: "soltys", zone: "village",
+    desc: "Wróć do sołtysa, gdy pokonasz Królową Gęś i Ducha Tramwaju. Czas na festiwal!",
+    objective: { type: "talk", target: "soltys", count: 1 }, reward: { eggs: 120, xp: 200, item: "amulet" },
+    requires: ["queenGooseQuest", "tramGhostQuest"],
+    dialog: ["Sołtys Kogut: „Pióra wróciły, jezioro wolne, duch tramwaju odszedł w pokoju. FESTIWAL PRZED PASTERKĄ CZAS ZACZĄĆ!”",
+      "Marcin: „FESTIWAL! PIEROGI! MUZYKA! …I północ dalej uratowana, prawda?!”",
+      "Lucyfer: „Prawda. Sto lat służby i pierwszy festiwal od dekady. Tańczcie, strażnicy.”"] },
+];
+const SPECIES = { kura: "🐔 Kura", kaczka: "🦆 Kaczka", ges: "🪿 Gęś", indyk: "🦃 Indyk", lucyfer: "🐈‍⬛ Kot Strażnik", kruk: "🐦‍⬛ Kruk", matkaKura: "🐔 Matka Kura", soltys: "🐓 Kogut sołtys", zielarka: "🦉 Sowa zielarka" };
+
+function defaultV6State() {
+  return {
+    xp: 0, level: 1, skillPoints: 0, skills: { speed: 0, dmg: 0, hearts: 0, magnet: 0 },
+    inv: { grain: 2, berry: 1 }, invSort: "name", relations: {}, side: {}, trackedSide: null, sideDone: 0,
+    home: { owned: [] }, collections: { species: {}, postcards: [], trophies: [] },
+    team: { hunger: 86, energy: 88 }, dayT: 18, buffT: 0, festival: { active: false, score: 0 }, festivalCd: 0,
+    challenge: null, survival: null, survivalBest: 0, bossesDefeated: {}, crafted: 0, gifts: 0, slot: 1,
+    defeatedTurkeyPos: null, brainrot: {}, brainrotPending: null,
+    cappuccinoCatacombsDone: false, bombardiroBasilicaDone: false, tralaleroFishDay: null, finaleGuardDone: false,
+  };
+}
+function mergeV6State(saved) {
+  const base = defaultV6State();
+  if (!saved) return base;
+  const out = { ...base, ...saved };
+  out.skills = { ...base.skills, ...(saved.skills || {}) };
+  out.inv = { ...(saved.inv || base.inv) };
+  out.relations = { ...(saved.relations || {}) };
+  out.side = { ...(saved.side || {}) };
+  out.home = { owned: [...((saved.home && saved.home.owned) || [])] };
+  out.collections = {
+    species: { ...((saved.collections && saved.collections.species) || {}) },
+    postcards: [...((saved.collections && saved.collections.postcards) || [])],
+    trophies: [...((saved.collections && saved.collections.trophies) || [])],
+  };
+  out.team = { ...base.team, ...(saved.team || {}) };
+  out.festival = { ...base.festival, ...(saved.festival || {}) };
+  out.bossesDefeated = { ...(saved.bossesDefeated || {}) };
+  out.brainrot = JSON.parse(JSON.stringify(saved.brainrot || {}));
+  out.survival = null;
+  return out;
+}
+function serializeV6() {
+  const v = state.v6;
+  return { ...v, survival: null, challenge: v.challenge ? JSON.parse(JSON.stringify(v.challenge)) : null };
+}
+
+/* ---------- XP, poziomy, umiejętności ---------- */
+function xpForLevel(level) { return 80 + (level - 1) * 60; }
+function gainXp(n, why) {
+  if (!state || !state.v6 || n <= 0) return;
+  const v = state.v6;
+  v.xp += n;
+  while (v.xp >= xpForLevel(v.level)) {
+    v.xp -= xpForLevel(v.level);
+    v.level++; v.skillPoints++;
+    state.hearts = Math.min(state.maxHearts, state.hearts + 1);
+    bigBanner(`⭐ POZIOM ${v.level} ⭐`, 1.8);
+    toast(`⭐ Drużyna awansuje na poziom ${v.level}! Punkt umiejętności: U. Piotr: „Spokojnie. Rośniemy.”`);
+    fanfare(); burst(state.player.x, state.player.y - 90, "#ffd23f", 30);
+    if (v.level >= 5) unlockAchievement("level5");
+  }
+  updateHud(true);
+}
+function buySkill(id) {
+  const v = state.v6;
+  if (v.skillPoints <= 0) { toast("⭐ Brak punktów umiejętności — zdobywaj XP"); return false; }
+  if ((v.skills[id] || 0) >= 5) { toast("⭐ Umiejętność na maks. poziomie"); return false; }
+  v.skillPoints--; v.skills[id] = (v.skills[id] || 0) + 1;
+  if (id === "hearts") { state.maxHearts++; state.hearts++; }
+  toast(`⭐ Ulepszono: ${SKILL_DEFS.find((s) => s.id === id).name} poz. ${v.skills[id]}`);
+  beep(1047, .16, "triangle", .06); updateHud(true); renderV6Panel();
+  return true;
+}
+
+/* ---------- Plecak / przedmioty ---------- */
+function addItem(id, n = 1, silent) {
+  if (!ITEM_DEFS[id]) return;
+  state.v6.inv[id] = (state.v6.inv[id] || 0) + n;
+  if (!silent) toast(`${ITEM_DEFS[id].icon} +${n} ${ITEM_DEFS[id].name} (plecak I)`);
+  updateHud(true);
+}
+function removeItem(id, n = 1) {
+  if ((state.v6.inv[id] || 0) < n) return false;
+  state.v6.inv[id] -= n;
+  if (state.v6.inv[id] <= 0) delete state.v6.inv[id];
+  return true;
+}
+function useItem(id) {
+  const v = state.v6;
+  if ((v.inv[id] || 0) <= 0) { toast("🎒 Nie masz tego przedmiotu"); return false; }
+  if (id === "herb" || id === "featherItem" || id === "twig") { toast(`${ITEM_DEFS[id].icon} To składnik craftingu (K przy straganie/ognisku) albo prezent`); return false; }
+  removeItem(id, 1);
+  if (id === "grain") { v.team.hunger = clamp(v.team.hunger + 14, 0, 100); gainOverdrive(8); toast("🌾 Drużyna podjada ziarno. Marcin: „JAK KURY. DOSŁOWNIE JAK KURY.”"); }
+  if (id === "berry") { v.team.hunger = clamp(v.team.hunger + 18, 0, 100); v.team.energy = clamp(v.team.energy + 10, 0, 100); toast("🫐 Jagody skrótów smakują jak wieczór przed pasterką."); }
+  if (id === "pierogItem") { v.team.hunger = clamp(v.team.hunger + 42, 0, 100); state.hearts = Math.min(state.maxHearts, state.hearts + 1); toast("🥟 Pieróg podróżny. Ogórczak: „Smak domu. I skrótu.”"); }
+  if (id === "potion") { state.hearts = Math.min(state.maxHearts + 2, state.hearts + 2); v.team.energy = clamp(v.team.energy + 16, 0, 100); toast("🧪 Mikstura północy błyszczy. Serca wracają."); burst(state.player.x, state.player.y - 80, "#b18cff", 22); }
+  if (id === "snackPower") { v.buffT = 30; v.team.hunger = clamp(v.team.hunger + 20, 0, 100); toast("🍯 PRZEKĄSKA MOCY! Szybkość i obrażenia w górę na 30 s!"); bigBanner("🍯 PRZEKĄSKA MOCY 🍯", 1.4); }
+  if (id === "amulet") { gainOverdrive(50); state.v6.inv.amulet = (state.v6.inv.amulet || 0) + 1; toast("🧿 Amulet piór pulsuje. Overdrive +50, magnes jajek aktywny."); }
+  beep(880, .12, "triangle", .05); updateHud(true); renderV6Panel();
+  return true;
+}
+function sortedItems() {
+  const entries = Object.entries(state.v6.inv).filter(([, n]) => n > 0);
+  if (state.v6.invSort === "count") entries.sort((a, b) => b[1] - a[1]);
+  else entries.sort((a, b) => ITEM_DEFS[a[0]].name.localeCompare(ITEM_DEFS[b[0]].name, "pl"));
+  return entries;
+}
+
+/* ---------- Crafting ---------- */
+function canCraftHere() {
+  const p = state.player;
+  return zone().props.some((prop) => (prop.img === "stragan" || (prop.label || "").includes("Ognisko")) && Math.hypot(p.x - prop.x, p.y - prop.y) < 360);
+}
+function craftItem(recipeId) {
+  const r = RECIPES.find((x) => x.id === recipeId);
+  if (!r) return false;
+  if (!canCraftHere()) { toast("⚒️ Crafting tylko przy straganie albo ognisku festiwalowym"); return false; }
+  for (const [id, n] of Object.entries(r.needs)) {
+    if ((state.v6.inv[id] || 0) < n) { toast(`⚒️ Brakuje: ${ITEM_DEFS[id].icon} ${ITEM_DEFS[id].name} x${n}`); return false; }
+  }
+  for (const [id, n] of Object.entries(r.needs)) removeItem(id, n);
+  for (const [id, n] of Object.entries(r.gives)) addItem(id, n, true);
+  state.v6.crafted++;
+  unlockAchievement("craft");
+  challengeProgress("craft", 1);
+  gainXp(15, "crafting");
+  toast(`⚒️ Wytworzono: ${r.icon} ${r.name}! Kucharka Kwoka kiwa z uznaniem.`);
+  fanfare(); updateHud(true); renderV6Panel();
+  return true;
+}
+
+/* ---------- Relacje z NPC ---------- */
+function relationPoints(id) { return state.v6.relations[id] || 0; }
+function relationLevel(id) { const p = relationPoints(id); return p >= 45 ? 3 : p >= 25 ? 2 : p >= 10 ? 1 : 0; }
+function addRelation(id, n) {
+  const before = relationLevel(id);
+  state.v6.relations[id] = clamp(relationPoints(id) + n, 0, 100);
+  const after = relationLevel(id);
+  if (after > before) {
+    toast(`💛 Relacja rośnie! Poziom ${after}${id === "kaczkaGps" ? " — zniżki w sklepie!" : ""}`);
+    if (after >= 3) unlockAchievement("friend");
+  }
+  return after;
+}
+function giveGift(npc) {
+  let what = null;
+  if (state.fish > 0) { state.fish--; what = "🐟 rybę"; }
+  else if ((state.v6.inv.featherItem || 0) > 0) { removeItem("featherItem", 1); what = "🪶 pióro Strażnika"; }
+  else if (state.yarn > 0) { state.yarn--; what = "🧶 włóczkę"; }
+  else if (state.eggs >= 5) { state.eggs -= 5; what = "5🥚"; }
+  if (!what) { toast("🎁 Nie masz prezentu (ryba, pióro, włóczka albo 5🥚)"); return false; }
+  state.v6.gifts++;
+  addRelation(npc.id, 9);
+  challengeProgress("gift", 1);
+  toast(`🎁 ${npc.name} dostaje ${what}. „Dla drużyny Lucyfera… dziękuję.”`);
+  burst(npc.x, npc.y - 90, "#ff8fb3", 16); updateHud(true);
+  return true;
+}
+function npcLineV6(id) {
+  const lines = {
+    soltys: "Sołtys Kogut: „Wioska, festiwal, pasterka. Porządek musi być. I pierogi.”",
+    kucharka: "Kucharka Kwoka: „Głodni? Wszyscy są głodni. Siadajcie.”",
+    zielarka: "Zielarka Sowa: „Zioła, cisza i dobre decyzje. Tyle trzeba.”",
+    rybak: "Rybak Kaczor: „Jezioro słucha. Królowa Gęś też. Niestety.”",
+    zawiadowca: "Zawiadowczyni Gęś: „Rozkład, bilety, serce. W tej kolejności. Prawie.”",
+    mechanik: "Mechanik Kogut: „Tramwaj stuka, duch się kręci, a ja piję herbatę. Normalny dworzec.”",
+    ogrodnik: "Ogrodnik Kogut: „Ogrody kwitną nawet przed północą. Zwłaszcza przed północą.”",
+  };
+  return lines[id] || "…";
+}
+
+/* ---------- Zadania poboczne ---------- */
+function sideState(id) { return state.v6.side[id] || { stage: "available", progress: 0 }; }
+function sideAvailable(q) {
+  if (sideState(q.id).stage !== "available") return false;
+  if (q.requires) return q.requires.every((id) => sideState(id).stage === "done");
+  return true;
+}
+function sideProgressText(q) {
+  const st = sideState(q.id);
+  if (st.stage === "done") return "ukończone ✅";
+  if (st.stage === "available") return "dostępne u: " + q.giver;
+  return `${Math.min(st.progress, q.objective.count)}/${q.objective.count}`;
+}
+function acceptSideQuest(id, silent) {
+  const q = SIDE_QUESTS.find((x) => x.id === id);
+  if (!q || !sideAvailable(q)) return false;
+  let progress = 0;
+  if (q.objective.type === "collect") progress = Math.min(state.v6.inv[q.objective.target] || 0, q.objective.count);
+  if (q.objective.type === "boss" && state.v6.bossesDefeated[q.objective.target]) progress = 1;
+  state.v6.side[id] = { stage: "active", progress };
+  state.v6.trackedSide = id;
+  if (!silent) toast(`📓 Nowe zadanie poboczne: ${q.title} (dziennik Tab)`);
+  if (progress >= q.objective.count && q.objective.type !== "talk" && q.objective.type !== "deliver") completeSideQuest(id);
+  updateHud(true);
+  return true;
+}
+function sideProgress(type, target, n = 1) {
+  if (!state || !state.v6) return;
+  for (const q of SIDE_QUESTS) {
+    const st = state.v6.side[q.id];
+    if (!st || st.stage !== "active") continue;
+    if (q.objective.type !== type || q.objective.target !== target) continue;
+    st.progress += n;
+    toast(`📓 ${q.title}: ${Math.min(st.progress, q.objective.count)}/${q.objective.count}`);
+    if (st.progress >= q.objective.count) completeSideQuest(q.id);
+  }
+  updateHud(true);
+}
+function completeSideQuest(id) {
+  const q = SIDE_QUESTS.find((x) => x.id === id);
+  const st = state.v6.side[id];
+  if (!q || !st || st.stage !== "active") return false;
+  st.stage = "done"; st.progress = q.objective.count;
+  state.v6.sideDone++;
+  if (q.reward.eggs) { state.eggs += q.reward.eggs; state.eggsTotal += q.reward.eggs; }
+  if (q.reward.item) addItem(q.reward.item, 1, true);
+  gainXp(q.reward.xp || 40, "zadanie poboczne");
+  addRelation(q.giver, 10);
+  unlockAchievement("sideQuest");
+  if (state.v6.sideDone >= 8) unlockAchievement("sideAll");
+  if (id === "festivalFinal") {
+    state.v6.festival.active = true;
+    addTrophy("🎪 Festiwal przed pasterką");
+    unlockAchievement("festival");
+    bigBanner("🎪 FESTIWAL PRZED PASTERKĄ 🎪", 2.6);
+    fanfare();
+  }
+  toast(`📓 Zadanie ukończone: ${q.title} (+${q.reward.eggs || 0}🥚${q.reward.item ? `, ${ITEM_DEFS[q.reward.item].icon} ${ITEM_DEFS[q.reward.item].name}` : ""})`);
+  if (state.v6.trackedSide === id) state.v6.trackedSide = null;
+  updateHud(true); saveGame(true);
+  return true;
+}
+function sideQuestTalk(npc) {
+  // Aktywne zadanie do oddania / rozmowy u tego NPC
+  for (const q of SIDE_QUESTS) {
+    if (q.giver !== npc.id) continue;
+    const st = sideState(q.id);
+    if (st.stage === "active" && q.objective.type === "deliver") {
+      const have = state.v6.inv[q.objective.target] || 0;
+      if (have >= q.objective.count) {
+        startDialog([{ speaker: npc.name, img: npc.img || "kura", text: `Masz ${ITEM_DEFS[q.objective.target].name} x${q.objective.count}? Wspaniale, drużyno. Wioska pamięta takie rzeczy.` }],
+          () => { removeItem(q.objective.target, q.objective.count); completeSideQuest(q.id); });
+        return true;
+      }
+      startDialog([{ speaker: npc.name, img: npc.img || "kura", text: `Jeszcze ${q.objective.count - have} x ${ITEM_DEFS[q.objective.target].name} i jesteśmy kwita. Spokojnie, bez pośpiechu.` }]);
+      return true;
+    }
+    if (st.stage === "active" && q.objective.type === "talk") {
+      startDialog(q.dialog.map((text) => ({ speaker: text.split(":")[0], img: npc.img || "kura", text })),
+        () => completeSideQuest(q.id));
+      return true;
+    }
+    if (st.stage === "active") {
+      startDialog([{ speaker: npc.name, img: npc.img || "kura", text: `${q.title}: ${q.desc} Postęp: ${sideProgressText(q)}. Wierzę w was, drużyno.` }]);
+      return true;
+    }
+  }
+  // Dostępne zadanie do przyjęcia
+  for (const q of SIDE_QUESTS) {
+    if (q.giver !== npc.id || !sideAvailable(q)) continue;
+    const lines = q.dialog.map((text) => ({ speaker: text.split(":")[0], img: npc.img || "kura", text }));
+    lines[lines.length - 1] = { ...lines[lines.length - 1], choices: [
+      { label: `📓 Przyjmij zadanie: ${q.title}`, effect: () => acceptSideQuest(q.id) },
+      { label: "🕐 Może później", effect: () => toast("📓 Zadanie czeka w dzienniku (Tab)") },
+    ] };
+    startDialog(lines);
+    return true;
+  }
+  return false;
+}
+
+/* ---------- Dom Lucyfera ---------- */
+function buyHomeItem(id) {
+  const item = HOME_ITEMS.find((x) => x.id === id);
+  if (!item) return false;
+  if (state.v6.home.owned.includes(id)) { toast("🛋️ Lucyfer już to ma. I śpi na tym."); return false; }
+  if (state.eggs < item.cost) { toast(`🥚 Brakuje jajek (${item.cost}🥚)`); return false; }
+  state.eggs -= item.cost;
+  state.v6.home.owned.push(id);
+  state.care.happy = clamp(state.care.happy + 12, 0, 100);
+  bond(4);
+  if (state.v6.home.owned.length >= 3) unlockAchievement("home");
+  toast(`${item.icon} Kupiono: ${item.name}. Lucyfer: „Akceptowalne. Bardzo akceptowalne.”`);
+  fanfare(); updateHud(true); renderV6Panel();
+  return true;
+}
+
+/* ---------- Kolekcje ---------- */
+function seeSpecies(id) {
+  const key = SPECIES[id] ? id : null;
+  if (!key || !state.v6) return;
+  if (!state.v6.collections.species[key]) {
+    state.v6.collections.species[key] = true;
+    toast(`🗂️ Album drobiu: nowy gatunek — ${SPECIES[key]} (kolekcje O)`);
+  }
+}
+function addTrophy(name) {
+  if (!state.v6.collections.trophies.includes(name)) {
+    state.v6.collections.trophies.push(name);
+    toast(`🏆 Trofeum: ${name}`);
+  }
+}
+function onEnterZone(zoneId, silent) {
+  if (!state || !state.v6) return;
+  const z = zoneById(zoneId);
+  if (z && !state.v6.collections.postcards.includes(zoneId)) {
+    state.v6.collections.postcards.push(zoneId);
+    if (!silent) toast(`📮 Pocztówka ze strefy: ${z.name} (${state.v6.collections.postcards.length}/12)`);
+    if (state.v6.collections.postcards.length >= 6) unlockAchievement("collector");
+    if (state.v6.collections.postcards.length >= 12) unlockAchievement("explorer");
+  }
+  for (const npc of (z ? z.npcs : [])) seeSpecies(npc.id);
+  sideProgress("visit", zoneId, 1);
+  challengeProgress("travel", 1);
+  ensureDefeatedTurkey();
+  brainrotOnEnterZone(zoneId);
+}
+
+/* ---------- Wyzwania dzienne/tygodniowe (seed z daty) ---------- */
+function seedHash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const CHALLENGE_POOL = [
+  { type: "eggs", label: "Zbierz jajka", targets: [15, 25, 40], icon: "🥚" },
+  { type: "defeat", label: "Pokonaj drób łyżką", targets: [3, 5, 8], icon: "🥄" },
+  { type: "mini", label: "Ukończ mini-gry", targets: [1, 2, 3], icon: "🎮" },
+  { type: "talk", label: "Rozmawiaj z NPC", targets: [3, 5, 8], icon: "💬" },
+  { type: "travel", label: "Odwiedź strefy", targets: [2, 3, 5], icon: "🗺️" },
+  { type: "craft", label: "Wytwórz przedmioty", targets: [1, 2, 3], icon: "⚒️" },
+  { type: "gift", label: "Daj prezenty NPC", targets: [1, 2, 3], icon: "🎁" },
+];
+function ensureChallenges(now = new Date()) {
+  const dayKey = now.toISOString().slice(0, 10);
+  const weekKey = `${now.getUTCFullYear()}-W${Math.ceil(((now - new Date(Date.UTC(now.getUTCFullYear(), 0, 1))) / 86400000 + 1) / 7)}`;
+  const cur = state.v6.challenge;
+  if (cur && cur.dayKey === dayKey && cur.weekKey === weekKey) return cur;
+  const pick = (seedStr, count, scale) => {
+    let seed = seedHash(seedStr);
+    const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return seed / 4294967296; };
+    const pool = [...CHALLENGE_POOL];
+    const out = [];
+    for (let i = 0; i < count && pool.length; i++) {
+      const tpl = pool.splice(Math.floor(rnd() * pool.length), 1)[0];
+      const target = tpl.targets[Math.floor(rnd() * tpl.targets.length)] * scale;
+      out.push({ type: tpl.type, label: tpl.label, icon: tpl.icon, target, reward: Math.round(target * (tpl.type === "eggs" ? 1.2 : 8)) + 10 });
+    }
+    return out;
+  };
+  state.v6.challenge = {
+    dayKey, weekKey,
+    daily: pick("daily-" + dayKey, 3, 1),
+    weekly: pick("weekly-" + weekKey, 1, 4),
+    progress: {}, claimed: {},
+  };
+  return state.v6.challenge;
+}
+function challengeProgress(type, n = 1) {
+  if (!state || !state.v6) return;
+  const ch = ensureChallenges();
+  ch.progress[type] = (ch.progress[type] || 0) + n;
+}
+function claimChallenge(kind, idx) {
+  const ch = ensureChallenges();
+  const list = kind === "weekly" ? ch.weekly : ch.daily;
+  const c = list[idx];
+  if (!c) return false;
+  const key = `${kind}-${idx}`;
+  if (ch.claimed[key]) { toast("📅 Nagroda już odebrana"); return false; }
+  if ((ch.progress[c.type] || 0) < c.target) { toast(`📅 Jeszcze nie: ${c.label} ${ch.progress[c.type] || 0}/${c.target}`); return false; }
+  ch.claimed[key] = true;
+  state.eggs += c.reward; state.eggsTotal += c.reward;
+  gainXp(kind === "weekly" ? 80 : 30, "wyzwanie");
+  if (kind === "daily") unlockAchievement("daily");
+  toast(`📅 Wyzwanie ukończone: ${c.icon} ${c.label} (+${c.reward}🥚)`);
+  fanfare(); updateHud(true); renderV6Panel();
+  return true;
+}
+
+/* ---------- Tryb przetrwania: Noc w kurniku ---------- */
+function startSurvival() {
+  if (!state || state.v6.survival) return false;
+  if (state.zoneId !== "farm") travelTo("farm", false);
+  state.mode = "playing";
+  state.v6.survival = { wave: 0, t: 0, kills: 0, score: 0, active: true };
+  bigBanner("🌙 NOC W KURNIKU 🌙", 2.2);
+  toast("🌙 Przetrwaj fale drobiu! Łyżka J, Overdrive F, przekąski z menu kołowego R.");
+  partySay(2, "NOC W KURNIKU?! TO NIE BYŁO W UMOWIE!");
+  spawnSurvivalWave();
+  return true;
+}
+function spawnSurvivalWave() {
+  const sv = state.v6.survival;
+  if (!sv) return;
+  sv.wave++;
+  if (sv.wave > 10) { endSurvival(true); return; }
+  const kinds = ["kura", "kaczka", "ges"];
+  const count = 2 + sv.wave;
+  for (let i = 0; i < count; i++) {
+    const ang = (i / count) * TAU;
+    const e = EN(kinds[i % 3], clamp(state.player.x + Math.cos(ang) * 520, 160, ZW - 160), clamp(state.player.y + Math.sin(ang) * 300, 350, ZH - 90));
+    e.survival = true;
+    zone().enemies.push(e);
+  }
+  toast(`🌙 Fala ${sv.wave}/10 — ${count} sztuk drobiu!`);
+  if (sv.wave >= 5) unlockAchievement("survival");
+  cluck();
+}
+function endSurvival(won) {
+  const sv = state.v6.survival;
+  if (!sv) return false;
+  state.v6.survival = null;
+  zone().enemies = zone().enemies.filter((e) => !e.survival);
+  miniBanner("");
+  const best = Math.max(state.v6.survivalBest || 0, sv.score);
+  state.v6.survivalBest = best;
+  try { localStorage.setItem("ogorczak-survival-best", String(best)); } catch (_) {}
+  const reward = Math.round(sv.score / 25) + (won ? 60 : 0);
+  state.eggs += reward; state.eggsTotal += reward;
+  gainXp(won ? 120 : 40, "przetrwanie");
+  if (won) addTrophy("🌙 Noc w kurniku — 10 fal");
+  toast(won ? `🏆 Przetrwałeś noc w kurniku! Wynik ${sv.score} (rekord ${best}), +${reward}🥚`
+            : `🌙 Noc w kurniku zakończona na fali ${sv.wave}. Wynik ${sv.score} (rekord ${best}), +${reward}🥚`);
+  fanfare(); updateHud(true); saveGame(true);
+  return true;
+}
+
+/* ---------- Bossowie poboczni ---------- */
+function defeatSideBoss(e) {
+  state.v6.bossesDefeated[e.bossId] = true;
+  const reward = e.bossId === "queenGoose" ? 70 : 80;
+  state.eggs += reward; state.eggsTotal += reward;
+  addItem("featherItem", 1, true);
+  addTrophy(e.bossName);
+  unlockAchievement("sideBoss");
+  sideProgress("boss", e.bossId, 1);
+  bigBanner(`${e.bossName} POKONANY!`, 2.2);
+  toast(e.bossId === "queenGoose"
+    ? "👑 Królowa Gęś abdykuje. „Jezioro… jest wasze. Bilety… niepotrzebne.” +70🥚 i pióro Strażnika"
+    : "👻 Duch tramwaju odjeżdża w pokoju. „Następna stacja: wieczność. Dziękuję, drużyno.” +80🥚 i pióro Strażnika");
+  partySay(1, "Spokojnie. Legendy też znają skróty. Wyjścia.");
+  fanfare();
+}
+function updateSideBosses(dt) {
+  const boss = zone().sideBoss;
+  if (!boss || !boss.alive) return;
+  ensureEnemy(boss);
+  const frac = boss.hp / boss.maxHp;
+  if (frac <= .66 && !boss.summoned) {
+    boss.summoned = true;
+    zone().enemies.push(EN("kura", boss.x - 170, boss.y + 70), EN("kaczka", boss.x + 170, boss.y + 70));
+    toast(`${boss.bossName} przyzywa świtę!`);
+  }
+  if (frac <= .33 && !boss.phase2) {
+    boss.phase2 = true;
+    boss.speed *= 1.35;
+    toast(`${boss.bossName} wpada w szał! Szybciej, drużyno!`);
+    addShake(6);
+  }
+  if (boss.bossId === "tramGhost") {
+    boss.teleportT = (boss.teleportT || 4) - dt;
+    if (boss.teleportT <= 0) {
+      boss.teleportT = 3.5 + Math.random() * 2;
+      burst(boss.x, boss.y - 80, "#b18cff", 20);
+      const ang = Math.random() * TAU;
+      boss.x = clamp(state.player.x + Math.cos(ang) * 340, 160, ZW - 160);
+      boss.y = clamp(state.player.y + Math.sin(ang) * 200, 350, ZH - 90);
+      burst(boss.x, boss.y - 80, "#7fd4ff", 20);
+      beepSlide(900, 300, .25, "sine", .04);
+    }
+  }
+}
+
+/* ---------- Festiwal / harmonogramy / świat 6.0 ---------- */
+function festivalGame() {
+  if (state.v6.festivalCd > 0) { toast("🎪 Chwila oddechu — festiwal też potrzebuje przerwy"); return false; }
+  state.v6.festivalCd = 18;
+  state.v6.festival.active = true;
+  state.v6.festival.score++;
+  const roll = Math.random();
+  if (roll < .4) { const n = 6 + Math.floor(Math.random() * 10); state.eggs += n; state.eggsTotal += n; toast(`🎯 Rzut ziarnem do celu! +${n}🥚. Sołtys: „Talent! Prawie jak ja za młodu!”`); }
+  else if (roll < .7) { gainOverdrive(30); toast("🎵 Kapela drobiu gra kolędę w rytmie brainrotu. Overdrive +30!"); }
+  else { bond(4); state.care.happy = clamp(state.care.happy + 14, 0, 100); toast("🐈‍⬛ Lucyfer wygrywa konkurs na najdostojniejszy ogon. Bez konkurencji."); }
+  burst(state.player.x, state.player.y - 90, "#ffd23f", 24);
+  gainXp(10, "festiwal");
+  updateHud(true);
+  return true;
+}
+function npcSchedulePoint(npc) {
+  const h = state.v6.dayT;
+  let hash = 0; for (const ch of npc.id) hash += ch.charCodeAt(0);
+  const dir = hash % 2 ? 1 : -1;
+  if (h >= 6 && h < 12) return { x: npc.homeX + dir * 190, y: npc.homeY - 50 };       // praca
+  if (h >= 12 && h < 18) return { x: npc.homeX, y: npc.homeY };                        // dom / odpoczynek
+  if (h >= 18 && h < 24) return { x: npc.homeX - dir * 170, y: npc.homeY + 70 };       // życie towarzyskie
+  return { x: npc.homeX, y: npc.homeY };                                               // noc: dom
+}
+function drawV6World(time, visible) {
+  const z = zone();
+  // Festiwalowe girlandy w wiosce
+  if (z.id === "village") {
+    const festive = state.v6.festival.active || sideState("festivalFinal").stage !== "available";
+    ctx.lineWidth = 3;
+    for (let row = 0; row < 3; row++) {
+      const y0 = 430 + row * 130;
+      ctx.strokeStyle = "rgba(255,248,231,.55)";
+      ctx.beginPath(); ctx.moveTo(300, y0);
+      ctx.quadraticCurveTo(1200, y0 + 90, 2100, y0); ctx.stroke();
+      for (let i = 0; i <= 18; i++) {
+        const t = i / 18;
+        const x = 300 + t * 1800;
+        const y = y0 + Math.sin(t * Math.PI) * 46 + Math.sin(time / 500 + i) * 3;
+        if (!visible(x, y)) continue;
+        ctx.fillStyle = `hsl(${(i * 47 + row * 80) % 360},85%,${festive ? 65 : 45}%)`;
+        ctx.beginPath(); ctx.moveTo(x - 13, y); ctx.lineTo(x + 13, y); ctx.lineTo(x, y + 30); ctx.closePath(); ctx.fill();
+      }
+    }
+    if (festive) {
+      ctx.font = "40px serif"; ctx.textAlign = "center";
+      for (let i = 0; i < 7; i++) {
+        const x = 500 + i * 230, y = 880 + Math.sin(time / 300 + i * 1.7) * 10;
+        if (visible(x, y)) ctx.fillText(["🐔", "🦆", "🪿", "🎵", "🥟", "🎈", "🐤"][i], x, y);
+      }
+    }
+  }
+  // Fale na jeziorze
+  if (z.id === "lake") {
+    ctx.strokeStyle = "rgba(190,235,255,.4)"; ctx.lineWidth = 3;
+    for (let i = 0; i < 12; i++) {
+      const x = 260 + (i * 173) % 1900, y = 640 + (i * 67) % 360;
+      if (!visible(x, y)) continue;
+      const w = 60 + Math.sin(time / 700 + i) * 16;
+      ctx.beginPath(); ctx.ellipse(x, y, w, 9, 0, 0, TAU); ctx.stroke();
+    }
+  }
+  // Kwiaty w ogrodach (deterministyczne)
+  if (z.id === "gardens") {
+    for (let i = 0; i < 90; i++) {
+      const x = (i * 263) % ZW, y = 580 + (i * 97) % 460;
+      if (!visible(x, y)) continue;
+      ctx.fillStyle = `hsl(${(i * 53) % 360},80%,68%)`;
+      ctx.beginPath(); ctx.arc(x, y, 5, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#fff3b0"; ctx.beginPath(); ctx.arc(x, y, 2, 0, TAU); ctx.fill();
+    }
+  }
+  // Meble Lucyfera przy domku na farmie
+  if (z.id === "farm" && state.v6.home.owned.length) {
+    ctx.font = "44px serif"; ctx.textAlign = "center";
+    state.v6.home.owned.forEach((id, i) => {
+      const item = HOME_ITEMS.find((x) => x.id === id);
+      if (!item) return;
+      const x = 470 + i * 86, y = 700 + (i % 2) * 36;
+      if (visible(x, y)) ctx.fillText(item.icon, x, y);
+    });
+  }
+}
+function updateV6(dt) {
+  const v = state.v6;
+  v.dayT = (v.dayT + dt / 120) % 24;
+  v.team.hunger = clamp(v.team.hunger - dt * .32, 0, 100);
+  v.team.energy = clamp(v.team.energy - dt * .26, 0, 100);
+  v.buffT = Math.max(0, v.buffT - dt);
+  v.festivalCd = Math.max(0, v.festivalCd - dt);
+  if (v.home.owned.length) {
+    state.care.happy = clamp(state.care.happy + dt * .22 * v.home.owned.length, 0, 100);
+    if (v.home.owned.includes("miniFridge")) v.team.hunger = clamp(v.team.hunger + dt * .18, 0, 100);
+    if (v.home.owned.includes("cushion")) v.team.energy = clamp(v.team.energy + dt * .14, 0, 100);
+  }
+  if (v.team.hunger < 15 && Math.random() < dt * .05) partySay(2, "JESTEM GŁODNY. PIERÓG. TERAZ. (Plecak I!)");
+  if (v.team.energy < 15 && Math.random() < dt * .05) partySay(1, "Zmęczenie. Domek, sen, spokój. W tej kolejności.");
+  updateSideBosses(dt);
+  if (v.survival) {
+    v.survival.t += dt;
+    const alive = zone().enemies.some((e) => e.survival && e.alive);
+    if (!alive && state.mode === "playing") {
+      const reward = 8 + v.survival.wave * 3;
+      state.eggs += reward; state.eggsTotal += reward;
+      toast(`🌙 Fala ${v.survival.wave} pokonana! +${reward}🥚`);
+      spawnSurvivalWave();
+    }
+  }
+}
+
+/* ---------- Panele 6.0 (dziennik / plecak / crafting / umiejętności / dom / kolekcje) ---------- */
+let v6Tab = "journal";
+function openV6Panel(tab) {
+  if (!state || state.mode === "title") return false;
+  v6Tab = tab || v6Tab;
+  state.mode = "v6";
+  $("#v6Panel").hidden = false;
+  renderV6Panel();
+  return true;
+}
+function closeV6Panel() {
+  $("#v6Panel").hidden = true;
+  if (state && state.mode === "v6") state.mode = "playing";
+}
+function toggleV6Panel(tab) {
+  if (!$("#v6Panel").hidden && v6Tab === tab) { closeV6Panel(); return false; }
+  return openV6Panel(tab);
+}
+function escHtml(t) { return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function renderV6Panel() {
+  const panel = $("#v6Panel");
+  if (!panel || panel.hidden || !state) return;
+  const v = state.v6;
+  document.querySelectorAll("[data-v6tab]").forEach((b) => b.classList.toggle("active", b.dataset.v6tab === v6Tab));
+  const titles = { journal: "📓 Dziennik zadań i wyzwań", backpack: "🎒 Plecak drużyny", craft: "⚒️ Crafting", skills: "⭐ Poziom i umiejętności", home: "🛋️ Dom Lucyfera", collections: "🗂️ Kolekcje" };
+  $("#v6Title").textContent = titles[v6Tab] || "Panel drużyny";
+  let html = "";
+  if (v6Tab === "journal") {
+    html += `<p>Zadanie główne: <b>${escHtml(quest().title)}</b>. Zadania poboczne nie blokują fabuły — rób je, kiedy chcesz.</p>`;
+    for (const q of SIDE_QUESTS) {
+      const st = sideState(q.id);
+      const locked = q.requires && !q.requires.every((id) => sideState(id).stage === "done");
+      html += `<div class="v6-row ${st.stage}">
+        <div><b>${st.stage === "done" ? "✅" : st.stage === "active" ? "📓" : locked ? "🔒" : "✨"} ${escHtml(q.title)}</b>
+        <small>${escHtml(q.desc)}<br>Strefa: ${zoneById(q.zone).short} · Postęp: ${sideProgressText(q)} · Nagroda: ${q.reward.eggs || 0}🥚, ${q.reward.xp} XP${q.reward.item ? `, ${ITEM_DEFS[q.reward.item].icon}` : ""}</small></div>
+        <div class="v6-actions">
+          ${st.stage === "available" && !locked ? `<button data-v6action="accept" data-id="${q.id}">Przyjmij</button>` : ""}
+          ${st.stage === "active" ? `<button data-v6action="track" data-id="${q.id}">${v.trackedSide === q.id ? "📌 Śledzone" : "Śledź"}</button>` : ""}
+        </div></div>`;
+    }
+    const ch = ensureChallenges();
+    html += `<h3>📅 Wyzwania dzienne (${ch.dayKey})</h3>`;
+    ch.daily.forEach((c, i) => {
+      const done = (ch.progress[c.type] || 0) >= c.target;
+      html += `<div class="v6-row"><div><b>${c.icon} ${c.label}</b><small>${Math.min(ch.progress[c.type] || 0, c.target)}/${c.target} · nagroda ${c.reward}🥚</small></div>
+        <button data-v6action="claimDaily" data-id="${i}" ${done && !ch.claimed[`daily-${i}`] ? "" : "disabled"}>${ch.claimed[`daily-${i}`] ? "Odebrane" : "Odbierz"}</button></div>`;
+    });
+    html += `<h3>🗓️ Wyzwanie tygodniowe (${ch.weekKey})</h3>`;
+    ch.weekly.forEach((c, i) => {
+      const done = (ch.progress[c.type] || 0) >= c.target;
+      html += `<div class="v6-row"><div><b>${c.icon} ${c.label}</b><small>${Math.min(ch.progress[c.type] || 0, c.target)}/${c.target} · nagroda ${c.reward}🥚</small></div>
+        <button data-v6action="claimWeekly" data-id="${i}" ${done && !ch.claimed[`weekly-${i}`] ? "" : "disabled"}>${ch.claimed[`weekly-${i}`] ? "Odebrane" : "Odbierz"}</button></div>`;
+    });
+    html += `<h3>🌀 Rada Absurdu — Fragmenty Skrótu ${brainrotFragments()}/6 · sojusznicy ${brainrotAllies().length}/6</h3>
+      <p>Dawni strażnicy skrótów rozproszyli się po kradzieży Ziarna. Sojusz daje fragment i stały bonus; pokonanie daje fragment i łup, ale finał to zapamięta. 5+ sojuszników = specjalne zakończenie.</p>`
+      + Object.entries(BRAINROT).map(([id, b]) => {
+        const st = brainrotState(id);
+        const stateLabel = { unknown: "❓ nieznany", ally: "💛 sojusznik", defeated: "⚔️ pokonany", offended: "😤 obrażony" }[st.state];
+        return `<div class="v6-row"><div><b>${b.emoji} ${b.name}</b><small>${zoneById(b.zone).short} · ${stateLabel}${st.fragment ? " · 🌀 Fragment" : ""}<br>Bonus sojuszu: ${b.bonus}</small></div></div>`;
+      }).join("");
+    const rels = Object.entries(v.relations).filter(([, p]) => p > 0);
+    html += `<h3>💛 Relacje</h3>` + (rels.length
+      ? rels.map(([id, p]) => `<div class="v6-row"><div><b>${escHtml(id)}</b><small>${"💛".repeat(relationLevel(id)) || "—"} poziom ${relationLevel(id)} (${p} pkt)${id === "kaczkaGps" && relationLevel(id) >= 2 ? " · zniżka w sklepie" : ""}</small></div></div>`).join("")
+      : `<p>Rozmawiaj z NPC i dawaj prezenty, by budować relacje.</p>`);
+  } else if (v6Tab === "backpack") {
+    html += `<p>Drużyna: 🍞 głód ${Math.round(v.team.hunger)}% · 😴 energia ${Math.round(v.team.energy)}% · 🥚 ${state.eggs} · 🐟 ${state.fish} · 🧶 ${state.yarn} · 🎟️ ${state.tickets}</p>
+      <button data-v6action="sort">Sortuj: ${v.invSort === "name" ? "nazwa" : "ilość"}</button>`;
+    const items = sortedItems();
+    html += items.length ? items.map(([id, n]) => `<div class="v6-row">
+      <div><b>${ITEM_DEFS[id].icon} ${ITEM_DEFS[id].name} x${n}</b><small>${ITEM_DEFS[id].desc}</small></div>
+      <button data-v6action="use" data-id="${id}">Użyj</button></div>`).join("")
+      : `<p>Plecak pusty. Zbieraj zioła, jagody i ziarno w świecie — nowe strefy czekają!</p>`;
+  } else if (v6Tab === "craft") {
+    html += `<p>${canCraftHere() ? "✅ Jesteś przy stacji craftingu (stragan/ognisko)." : "⚠️ Crafting działa przy straganie albo ognisku festiwalowym w Wiosce."}</p>`;
+    html += RECIPES.map((r) => {
+      const needs = Object.entries(r.needs).map(([id, n]) => `${ITEM_DEFS[id].icon} ${ITEM_DEFS[id].name} ${v.inv[id] || 0}/${n}`).join(" · ");
+      const can = canCraftHere() && Object.entries(r.needs).every(([id, n]) => (v.inv[id] || 0) >= n);
+      return `<div class="v6-row"><div><b>${r.icon} ${r.name}</b><small>Składniki: ${needs}</small></div>
+        <button data-v6action="craft" data-id="${r.id}" ${can ? "" : "disabled"}>Wytwórz</button></div>`;
+    }).join("");
+  } else if (v6Tab === "skills") {
+    html += `<p>Poziom drużyny: <b>${v.level}</b> · XP ${v.xp}/${xpForLevel(v.level)} · Punkty umiejętności: <b>${v.skillPoints}</b><br>
+      XP zdobywasz za zadania, walkę, mini-gry, crafting i wyzwania.</p>
+      <div class="xp-bar"><b style="width:${clamp(v.xp / xpForLevel(v.level) * 100, 0, 100)}%"></b></div>`;
+    html += SKILL_DEFS.map((s) => `<div class="v6-row"><div><b>${s.icon} ${s.name} poz. ${v.skills[s.id]}/5</b><small>${s.desc}</small></div>
+      <button data-v6action="skill" data-id="${s.id}" ${v.skillPoints > 0 && v.skills[s.id] < 5 ? "" : "disabled"}>+1</button></div>`).join("");
+  } else if (v6Tab === "home") {
+    html += `<p>Urządź dom Lucyfera za jajka (masz 🥚 ${state.eggs}). Meble widać przy domku na farmie i poprawiają szczęście/więź.</p>`;
+    html += HOME_ITEMS.map((item) => {
+      const owned = v.home.owned.includes(item.id);
+      return `<div class="v6-row"><div><b>${item.icon} ${item.name}</b><small>${item.desc}</small></div>
+        <button data-v6action="home" data-id="${item.id}" ${owned || state.eggs < item.cost ? "disabled" : ""}>${owned ? "Kupione ✅" : `${item.cost}🥚`}</button></div>`;
+    }).join("");
+  } else if (v6Tab === "collections") {
+    const species = Object.keys(SPECIES);
+    html += `<h3>🐔 Album drobiu (${species.filter((id) => v.collections.species[id]).length}/${species.length})</h3>
+      <div class="v6-grid">${species.map((id) => `<div class="${v.collections.species[id] ? "" : "locked"}">${v.collections.species[id] ? SPECIES[id] : "❓ Nieznany gatunek"}</div>`).join("")}</div>
+      <h3>📮 Pocztówki ze stref (${v.collections.postcards.length}/12)</h3>
+      <div class="v6-grid">${ZONES.map((z) => `<div class="${v.collections.postcards.includes(z.id) ? "" : "locked"}">${v.collections.postcards.includes(z.id) ? "📮 " + z.short : "🔒 ???"}</div>`).join("")}</div>
+      <h3>🏆 Trofea</h3>` + (v.collections.trophies.length
+        ? v.collections.trophies.map((t) => `<div class="v6-row"><div><b>${escHtml(t)}</b></div></div>`).join("")
+        : `<p>Trofea zdobędziesz za bossów pobocznych, festiwal i przetrwanie.</p>`)
+      + `<p>🌙 Rekord Nocy w kurniku: ${v.survivalBest || 0} pkt · 🪶 Złote pióra: ${state.feathersFound.length}/3 · 📓 Zadania poboczne: ${v.sideDone}/${SIDE_QUESTS.length}</p>`;
+  }
+  const content = $("#v6Content");
+  content.innerHTML = html;
+  if (content.querySelectorAll) {
+    content.querySelectorAll("[data-v6action]").forEach((b) => {
+      b.onclick = () => {
+        const a = b.dataset.v6action, id = b.dataset.id;
+        if (a === "accept") acceptSideQuest(id);
+        else if (a === "track") { state.v6.trackedSide = id; toast("📌 Śledzisz zadanie poboczne"); }
+        else if (a === "use") useItem(id);
+        else if (a === "sort") { state.v6.invSort = state.v6.invSort === "name" ? "count" : "name"; }
+        else if (a === "craft") craftItem(id);
+        else if (a === "skill") buySkill(id);
+        else if (a === "home") buyHomeItem(id);
+        else if (a === "claimDaily") claimChallenge("daily", Number(id));
+        else if (a === "claimWeekly") claimChallenge("weekly", Number(id));
+        renderV6Panel(); updateHud(true);
+      };
+    });
+  }
+}
+
+/* ---------- Menu kołowe (R) ---------- */
+function toggleRadial(force) {
+  if (!state || state.mode === "title") return false;
+  const on = force !== undefined ? force : !state.radialOpen;
+  state.radialOpen = on;
+  $("#radialMenu").hidden = !on;
+  return on;
+}
+function radialAction(idx) {
+  toggleRadial(false);
+  if (idx === 0) return useItem("potion");
+  if (idx === 1) return useItem("snackPower") || useItem("pierogItem");
+  if (idx === 2) { useAbility(); return true; }
+  if (idx === 3) return activateOverdrive();
+  if (idx === 4) { carePet(); return true; }
+  if (idx === 5) { openMap(); return true; }
+  return false;
+}
+
+/* ---------- Sloty zapisu + eksport/import kodu ---------- */
+function saveToSlot(n) {
+  state.v6.slot = n;
+  const ok = saveGame(false);
+  renderSaveSlots();
+  return ok;
+}
+function loadSlot(n) {
+  try {
+    const raw = localStorage.getItem(SLOT_KEY(n));
+    if (!raw) { toast(`💾 Slot ${n} jest pusty`); return false; }
+    const save = JSON.parse(raw);
+    applySave(save);
+    state.v6.slot = n;
+    state.mode = "playing";
+    $("#titleScreen").hidden = true; $("#hud").hidden = false; $("#pauseMenu").hidden = true;
+    ensureChallenges(); onEnterZone(state.zoneId, true); ensureDefeatedTurkey();
+    toast(`💾 Wczytano slot ${n}: ${zone().name}, zadanie „${quest().title}”`);
+    updateHud(true);
+    return true;
+  } catch (_) { toast("💾 Nie udało się wczytać slotu"); return false; }
+}
+function renderSaveSlots() {
+  for (let n = 1; n <= 3; n++) {
+    const el = document.getElementById(`slotInfo${n}`);
+    if (!el) continue;
+    try {
+      const raw = localStorage.getItem(SLOT_KEY(n));
+      if (!raw) { el.textContent = `Slot ${n}: pusty`; continue; }
+      const s = JSON.parse(raw);
+      el.textContent = `Slot ${n}: ${zoneById(s.zoneId)?.short || s.zoneId} · zadanie ${(s.questIdx || 0) + 1}/18 · 🥚 ${s.eggs || 0} · poz. ${s.v6?.level || 1}`;
+    } catch (_) { el.textContent = `Slot ${n}: uszkodzony`; }
+  }
+}
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+function b64Encode(str) {
+  const bytes = unescape(encodeURIComponent(str));
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes.charCodeAt(i), b = bytes.charCodeAt(i + 1), c = bytes.charCodeAt(i + 2);
+    out += B64[a >> 2] + B64[((a & 3) << 4) | (isNaN(b) ? 0 : b >> 4)]
+      + (isNaN(b) ? "=" : B64[((b & 15) << 2) | (isNaN(c) ? 0 : c >> 6)])
+      + (isNaN(c) ? "=" : B64[c & 63]);
+  }
+  return out;
+}
+function b64Decode(code) {
+  const clean = code.replace(/[^A-Za-z0-9+/=]/g, "");
+  let bytes = "";
+  for (let i = 0; i < clean.length; i += 4) {
+    const a = B64.indexOf(clean[i]), b = B64.indexOf(clean[i + 1]);
+    const c = clean[i + 2] === "=" ? -1 : B64.indexOf(clean[i + 2]);
+    const d = clean[i + 3] === "=" ? -1 : B64.indexOf(clean[i + 3]);
+    bytes += String.fromCharCode((a << 2) | (b >> 4));
+    if (c >= 0) bytes += String.fromCharCode(((b & 15) << 4) | (c >> 2));
+    if (d >= 0) bytes += String.fromCharCode(((c & 3) << 6) | d);
+  }
+  return decodeURIComponent(escape(bytes));
+}
+function exportSaveCode() {
+  saveGame(true);
+  return "OGORCZAK6:" + b64Encode(JSON.stringify(serializeState()));
+}
+function importSaveCode(code) {
+  try {
+    const raw = String(code || "").trim().replace(/^OGORCZAK6:/, "");
+    if (!raw) { toast("📥 Wklej najpierw kod zapisu"); return false; }
+    const save = JSON.parse(b64Decode(raw));
+    if (!save || typeof save !== "object" || !("questIdx" in save)) throw new Error("bad save");
+    applySave(save);
+    state.mode = "playing";
+    $("#titleScreen").hidden = true; $("#hud").hidden = false; $("#pauseMenu").hidden = true;
+    ensureChallenges(); onEnterZone(state.zoneId, true); ensureDefeatedTurkey();
+    saveGame(true); updateHud(true);
+    return true;
+  } catch (_) { toast("📥 Kod zapisu jest nieprawidłowy"); return false; }
+}
+
+/* ---------- Dostępność ---------- */
+function applyAccessibility() {
+  try {
+    if (document.body && document.body.classList) {
+      document.body.classList.toggle("high-contrast", !!settings.highContrast);
+    }
+    if (document.documentElement && document.documentElement.style) {
+      document.documentElement.style.fontSize = `${16 * (settings.textScale || 1)}px`;
+    }
+  } catch (_) {}
+}
+
+/* ---------- Pokonany boss-indyk zostaje jako NPC (bugfix) ---------- */
+function defeatedTurkeyNpc() {
+  const moon = zoneById("moon");
+  return moon ? moon.npcs.find((n) => n.id === "indykPokonany") : null;
+}
+function npcVisible(npc) {
+  if (npc.id === "indykPokonany") return state.questIdx >= 9 || state.hasSeed;
+  return true;
+}
+function ensureDefeatedTurkey() {
+  const npc = defeatedTurkeyNpc();
+  if (!npc) return null;
+  const moon = zoneById("moon");
+  if (state.questIdx >= 9 || state.hasSeed) {
+    if (moon.boss) moon.boss.alive = false;
+    const pos = state.v6.defeatedTurkeyPos || { x: moon.boss ? moon.boss.homeX : 1800, y: moon.boss ? moon.boss.homeY : 640 };
+    npc.x = pos.x; npc.y = pos.y; npc.homeX = pos.x; npc.homeY = pos.y;
+    npc.tx = pos.x; npc.ty = pos.y; npc.moving = false;
+  }
+  return npc;
+}
+function talkDefeatedTurkey(npc) {
+  if (state.questIdx === 9) {
+    startDialog([
+      { speaker: "Pokonany boss-indyk", img: "indyk", text: "…Ała. Łyżka. Ziarno. Północ. Wszystko mi się kręci jak pieróg na Księżycu." },
+      { speaker: "Ogórczak", img: "ogorczak", text: "Indyku, nie chcemy cię skrzywdzić. Ziarno Północy wraca do drużyny, a ty… możesz wrócić do domu." },
+      { speaker: "Boss-indyk", img: "indyk", text: "Sto lat byłem strażnikiem. Potem tylko indykiem, który się bał, że Matka Kura o nim zapomni. Wziąłem Ziarno, żeby czas stanął. Żeby nikt nie zauważył, że mnie nie ma.",
+        choices: [
+          { label: "❤️ „Matka Kura pamięta. Zawsze pamiętała”", effect: () => bond(6) },
+          { label: "🥄 „Oddaj Ziarno i jedź z nami pociągiem”", effect: () => addScore(150) },
+        ] },
+      { speaker: "Marcin", img: "marcin", text: "Czekaj. ZIARNO MAMY, ŁYŻKI MAMY, INDYK PŁACZE, A JA DALEJ NIE ROZUMIEM TEGO WTORKU!" },
+      { speaker: "Piotr", img: "piotr", text: "Spokojnie. Pociąg do Rzymu. Znam skrót. Indyk też jedzie." },
+      { speaker: "Boss-indyk", img: "indyk", text: "…Dobrze. Ziarno jest wasze. Ja poczekam w katakumbach — tam jest klucz do bazyliki. I może… przebaczenie." },
+    ], () => { state.hasSeed = true; state.spoons = Math.max(state.spoons, 3); advanceQuest(); });
+    return true;
+  }
+  startDialog([{ speaker: "Pokonany boss-indyk", img: "indyk", text: "Siedzę. Oddycham. Gwiazdki już prawie zniknęły. Katakumby, drużyno. Tam się spotkamy." }]);
+  return true;
+}
+function effectiveQuestTarget() {
+  const q = quest();
+  const talkNpcByQuest = { 0: "lucyfer", 3: "kruk", 6: "ges", 9: "indykPokonany", 11: "konduktor", 13: "indykDuch" };
+  const npcId = talkNpcByQuest[state.questIdx];
+  if (npcId) {
+    const z = zoneById(q.zone);
+    const npc = z && z.npcs.find((n) => n.id === npcId);
+    if (npc && npcVisible(npc)) return { x: npc.x, y: npc.y };
+  }
+  return q.target;
+}
+
+
+
+/* ================================================================
+   RADA ABSURDU — prawdziwe postacie brainrotowe jako dawni
+   strażnicy skrótów. Każda trzyma Fragment Skrótu; sojusz albo
+   pokonanie realnie zmienia fabułę i finał w bazylice.
+   ================================================================ */
+const BRAINROT = {
+  tungtung: { name: "Tung Tung Tung Sahur", zone: "forest", img: "brainrotTungtung", emoji: "🪵", kind: "kura",
+    bonus: "+5% prędkości drużyny (rytm skrótów)", loot: 40 },
+  tralalero: { name: "Tralalero Tralala", zone: "lake", img: "brainrotTralalero", emoji: "🦈", kind: "kaczka",
+    bonus: "ryba dla Lucyfera każdego dnia", loot: 45 },
+  ballerina: { name: "Ballerina Cappuccina", zone: "market", img: "brainrotBallerina", emoji: "🩰", kind: "kura",
+    bonus: "Overdrive ładuje się o 50% szybciej", loot: 45 },
+  cappuccino: { name: "Cappuccino Assassino", zone: "train", img: "brainrotCappuccino", emoji: "☕", kind: "ges",
+    bonus: "pomaga w katakumbach (leczenie + tarcza)", loot: 60 },
+  patapim: { name: "Brr Brr Patapim", zone: "catacombs", img: "brainrotPatapim", emoji: "🌳", kind: "indyk",
+    bonus: "+więź z Lucyferem i spokój drużyny (energia)", loot: 55 },
+  bombardiro: { name: "Bombardiro Crocodilo", zone: "square", img: "brainrotBombardiro", emoji: "🐊", kind: "indyk",
+    bonus: "bezpieczne wejście do bazyliki + tarcza", loot: 80 },
+};
+function brainrotState(id) {
+  if (!state.v6.brainrot) state.v6.brainrot = {};
+  if (!state.v6.brainrot[id]) state.v6.brainrot[id] = { state: "unknown", fragment: false };
+  return state.v6.brainrot[id];
+}
+function brainrotAllies() { return Object.keys(BRAINROT).filter((id) => brainrotState(id).state === "ally"); }
+function brainrotFragments() { return Object.keys(BRAINROT).filter((id) => brainrotState(id).fragment).length; }
+function brainrotAlly(id) {
+  const b = BRAINROT[id], st = brainrotState(id);
+  if (st.state === "ally") return false;
+  st.state = "ally"; st.fragment = true;
+  unlockAchievement("brainrotAlly");
+  addTrophy(`🌀 Fragment Skrótu: ${b.name}`);
+  gainXp(70, "Rada Absurdu");
+  toast(`🌀 ${b.name} dołącza do Rady Absurdu! Fragment Skrótu ${brainrotFragments()}/6 · Bonus: ${b.bonus}`);
+  partySay(1, "Spokojnie. Rada Absurdu wraca do gry.");
+  fanfare(); updateHud(true); saveGame(true);
+  return true;
+}
+function brainrotOffend(id) {
+  const st = brainrotState(id);
+  if (st.state === "unknown") st.state = "offended";
+  toast(`🌀 ${BRAINROT[id].name} jest obrażony. Lucyfer: „Absurd ma uczucia. Kto by pomyślał.” (Prezent może pomóc.)`);
+  updateHud(true);
+}
+function brainrotDefeated(id) {
+  const b = BRAINROT[id], st = brainrotState(id);
+  st.state = "defeated"; st.fragment = true;
+  state.eggs += b.loot; state.eggsTotal += b.loot;
+  unlockAchievement("brainrotDefeat");
+  addTrophy(`🌀 Fragment Skrótu: ${b.name}`);
+  gainXp(80, "Rada Absurdu");
+  bigBanner(`🌀 ${b.name.toUpperCase()} POKONANY 🌀`, 2.2);
+  toast(`🌀 Fragment Skrótu ${brainrotFragments()}/6 i +${b.loot}🥚 łupu. Lucyfer: „Fragment tak. Przyjaźń nie. Finał to zapamięta.”`);
+  partySay(2, "POKONALIŚMY MEM. MEM, PIOTRZE. MEM!");
+  fanfare(); updateHud(true); saveGame(true);
+}
+function brainrotFight(id) {
+  const b = BRAINROT[id];
+  const p = state.player;
+  const e = EN(b.kind, clamp(p.x + p.facing * 320, 180, ZW - 180), clamp(p.y - 60, 350, ZH - 90));
+  e.brainrotId = id; e.brainrotName = `${b.emoji} ${b.name}`;
+  zone().enemies.push(e);
+  ensureEnemy(e);
+  toast(`⚔️ ${b.name} staje do walki! Łyżka J, drużyno!`);
+  partySay(2, "ON NAPRAWDĘ ISTNIEJE?! TO JEST TEN SKRÓT?!");
+  addShake(5); cluck();
+  return e;
+}
+function brainrotTalk(npc) {
+  const id = npc.id;
+  const b = BRAINROT[id];
+  if (!b) return false;
+  const st = brainrotState(id);
+  seeSpecies("lucyfer");
+  const img = b.img;
+  if (st.state === "ally") {
+    startDialog([{ speaker: b.name, img, text: allyLine(id) },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Rada Absurdu pamięta swoich. Do zobaczenia na Pasterce, stary druhu." }]);
+    return true;
+  }
+  if (st.state === "defeated") {
+    startDialog([{ speaker: b.name, img, text: "…Fragment macie. Dumę też. Idźcie już. Północ nie poczeka. Znaczy — poczeka. Na tym polega problem." }]);
+    return true;
+  }
+  if (st.state === "offended") {
+    startDialog([{ speaker: b.name, img, text: "Obrażony. Absurd też ma godność. Prezent albo przeprosiny, drużyno." ,
+      choices: [
+        { label: "🎁 Przeproś prezentem (ryba/pióro/5🥚)", effect: () => { if (giveGift(npc)) { st.state = "unknown"; toast(`🌀 ${b.name} wybacza. Porozmawiaj jeszcze raz.`); } } },
+        { label: "⚔️ Walcz o Fragment", effect: () => brainrotFight(id) },
+        { label: "👋 Odejdź", effect: () => {} },
+      ] }]);
+    return true;
+  }
+  // Pierwsze spotkanie — dialog z wyborami i konsekwencjami
+  const intro = {
+    tungtung: [
+      { speaker: "Tung Tung Tung Sahur", img, text: "TUNG. TUNG. TUNG. Sahur. Bębnię w pień, budzę skróty. Lucyfer? Sto lat, kocie. Ziarno zginęło, więc śpię na stojąco." },
+      { speaker: "Marcin", img: "marcin", text: "TO JEST TEN Z INTERNETU. PIOTRZE. ON BĘBNI. W LESIE. O TEJ PORZE." },
+      { speaker: "Piotr", img: "piotr", text: "Spokojnie. Rytm znam. Skrót też." },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Tung Tung trzyma Fragment Skrótu. Powtórz jego rytm w Rytmie kolędy (G), a pójdzie z nami. Albo walcz. Jak zawsze: wybór należy do was.",
+        choices: [
+          { label: "🎵 Powtórz rytm (mini-gra Rytm kolędy)", effect: () => { state.v6.brainrotPending = { id, mini: "rhythm" }; startMini("rhythm"); } },
+          { label: "⚔️ Walcz o Fragment", effect: () => brainrotFight(id) },
+          { label: "😴 „Śpij dalej” (obrazi się)", effect: () => brainrotOffend(id) },
+        ] },
+    ],
+    tralalero: [
+      { speaker: "Tralalero Tralala", img, text: "Tralalero Tralala! Rekin w trampkach, król jeziora, buty mam lepsze niż wasza nawigacja. Fragment Skrótu? Wyścig albo rozmowa o butach." },
+      { speaker: "Kaczka-GPS", img: "kaczka", text: "Przeliczam trasę… on jest szybszy ode mnie. To niemożliwe. Przeliczam jeszcze raz." },
+      { speaker: "Ogórczak", img: "ogorczak", text: "Trampki masz super. Ale jezioro jest dla wszystkich, rekinie. Wyścig?",
+        choices: [
+          { label: "🦆 Wyścig z Kaczką-GPS o przyjaźń rekina", effect: () => { state.v6.brainrotPending = { id, mini: "race" }; startMini("race"); } },
+          { label: "👟 Negocjuj: oddaj 15🥚 na nowe trampki", effect: () => { if (state.eggs >= 15) { state.eggs -= 15; brainrotAlly(id); } else toast("🥚 Za mało jajek na trampki legendy"); } },
+          { label: "⚔️ Walcz o Fragment", effect: () => brainrotFight(id) },
+        ] },
+    ],
+    ballerina: [
+      { speaker: "Ballerina Cappuccina", img, text: "Ballerina Cappuccina. Tańczę między półkami, bo scena jest wszędzie, gdzie jest serce. Fragment Skrótu oddam temu, kto poczuje rytm kolędy." },
+      { speaker: "Marcin", img: "marcin", text: "ONA TAŃCZY W SUPERMARKECIE. Z FILIŻANKĄ. JAKO GŁOWĄ. NORMALNY WTOR— nie. To nie jest normalne." },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Ballerina była strażniczką rytmu północy. Trudniejsza kolęda, drużyno. G i do tańca.",
+        choices: [
+          { label: "🎵 Zatańcz Rytm kolędy (trudniej: combo!)", effect: () => { state.v6.brainrotPending = { id, mini: "rhythm", combo: 6 }; startMini("rhythm"); } },
+          { label: "💬 Rozmawiaj o sztuce (+relacja, potem taniec)", effect: () => { addRelation("ballerina", 8); toast("🩰 Ballerina: „Sztuka to skrót do serca. Teraz tańcz, drużyno — porozmawiaj jeszcze raz.”"); } },
+          { label: "⚔️ Walcz o Fragment", effect: () => brainrotFight(id) },
+        ] },
+    ],
+    cappuccino: [
+      { speaker: "Cappuccino Assassino", img, text: "…Cappuccino Assassino. Boss-indyk płaci ziarnem. Ja nie pytam. Fragment Skrótu mam. Wy macie problem." },
+      { speaker: "Marcin", img: "marcin", text: "NAJEMNIK. W POCIĄGU. Z FILIŻANKĄ. PIOTRZE, ON NAS ZNA Z MEMÓW." },
+      { speaker: "Piotr", img: "piotr", text: "Spokojnie. Każdy ma cenę. Albo sumienie." },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Przekonaj go — relacje z załogą pociągu pomogą — albo zapłać, albo walcz. Wynik zmieni katakumby, pamiętajcie.",
+        choices: [
+          { label: "💬 „Indyk żałuje. Rada wraca” (wymaga relacji z załogą)", effect: () => {
+              if (relationLevel("ges") >= 1 || relationLevel("konduktor") >= 1 || state.v6.sideDone >= 2) {
+                startDialog([{ speaker: "Cappuccino Assassino", img, text: "…Indyk żałuje. Rada wraca. Hm. Kontrakt anulowany. Fragment jest wasz. W katakumbach będę po waszej stronie." }], () => brainrotAlly(id));
+              } else { toast("☕ Cappuccino: „Słowa bez pokrycia. Zbuduj relacje z załogą albo zapłać.”"); brainrotOffend(id); }
+            } },
+          { label: "🥚 Zapłać 30🥚 za Fragment i spokój", effect: () => { if (state.eggs >= 30) { state.eggs -= 30; brainrotAlly(id); } else toast("🥚 Za mało jajek. Assassino wzrusza pianką."); } },
+          { label: "⚔️ Walcz z najemnikiem", effect: () => brainrotFight(id) },
+        ] },
+    ],
+    patapim: [
+      { speaker: "Brr Brr Patapim", img, text: "Brr brr Patapim. Las pamięta. Katakumby pamiętają. Ja pilnuję przebaczenia, bo sam kiedyś nie umiałem wybaczyć." },
+      { speaker: "Ogórczak", img: "ogorczak", text: "Patapim, my właśnie idziemy wybaczyć indykowi. To chyba dobry znak, prawda?" },
+      { speaker: "Brr Brr Patapim", img, text: "Zagadka, drużyno: co jest najkrótszym skrótem między dwoma sercami?",
+        choices: [
+          { label: "❤️ Przebaczenie", effect: () => { startDialog([{ speaker: "Brr Brr Patapim", img, text: "Brr brr. Tak. Fragment jest wasz, a ja idę z wami na Pasterkę." }], () => brainrotAlly(id)); } },
+          { label: "🥄 Łyżka Legendy", effect: () => { toast("🌳 Patapim: „Łyżka otwiera drzwi. Nie serca.” Spróbuj jeszcze raz."); } },
+          { label: "⚔️ Walcz o Fragment", effect: () => brainrotFight(id) },
+        ] },
+    ],
+    bombardiro: [
+      { speaker: "Bombardiro Crocodilo", img, text: "BOMBARDIRO CROCODILO! Latam nad placem, pilnuję bazyliki, bo indyk kazał. Fragment Skrótu mam. Wejście do bazyliki też." },
+      { speaker: "Marcin", img: "marcin", text: "KROKODYL. SAMOLOT. NAD WATYKANEM. JA JUŻ NICZEGO NIE ROZUMIEM I WSZYSTKO ROZUMIEM." },
+      { speaker: "Piotr", img: "piotr", text: "Spokojnie. Aura spokoju działa też na krokodyle. Sprawdzone. Prawie." },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Uspokój go aurą Piotra (Piotr jako lider, Shift) albo rozmową. Albo walcz — ale wejście do bazyliki będzie trudniejsze.",
+        choices: [
+          { label: "🧘 Uspokój aurą Piotra / rozmową", effect: () => {
+              if (state.heroIdx === 1 || bondLevel() >= 3) {
+                startDialog([{ speaker: "Bombardiro Crocodilo", img, text: "…Spokojnie. Spokojnie. Nikt mi tak nie mówił od stu lat. Fragment wasz. Bazylika otwarta. Lecę na Pasterkę." }], () => brainrotAlly(id));
+              } else toast("🐊 Bombardiro: „Za mało spokoju! Piotr na lidera (Q) albo silniejsza więź z Lucyferem!”");
+            } },
+          { label: "⚔️ Walcz z Bombardiro (boss placu)", effect: () => brainrotFight(id) },
+          { label: "👋 Odejdź", effect: () => {} },
+        ] },
+    ],
+  };
+  startDialog(intro[id] || [{ speaker: b.name, img, text: "…" }]);
+  return true;
+}
+function allyLine(id) {
+  return {
+    tungtung: "TUNG TUNG. Rytm trzymam. Skróty budzę. Na Pasterce bębnię najciszej, jak umiem. Czyli głośno.",
+    tralalero: "Tralalero! Trampki czyste, jezioro wolne, ryba dla Lucyfera codziennie. Tak działa przyjaźń rekina.",
+    ballerina: "Ballerina Cappuccina tańczy dalej. Rytm północy jest wasz, drużyno.",
+    cappuccino: "…Kontrakt: drużyna. Katakumby bezpieczne. Cappuccino Assassino dotrzymuje słowa.",
+    patapim: "Brr brr Patapim. Przebaczenie rośnie jak las. Idę z wami.",
+    bombardiro: "BOMBARDIRO spokojny. Bazylika otwarta. Na Pasterce latam nisko i grzecznie.",
+  }[id] || "…";
+}
+function brainrotFinaleLines() {
+  const allies = brainrotAllies();
+  const n = allies.length;
+  const lines = [];
+  if (n >= 5) {
+    lines.push({ speaker: "Rada Absurdu", img: "lucyfer", text: `Drzwi otwierają się, a za drużyną stoi Rada Absurdu: ${allies.map((id) => BRAINROT[id].name).join(", ")}. Fragmenty Skrótu świecą jak gwiazdy nad kurnikiem.` });
+    lines.push({ speaker: "Marcin", img: "marcin", text: "RADA ABSURDU NA PASTERCE. TUNG TUNG BĘBNI, REKIN W TRAMPKACH, KROKODYL PŁACZE. TO JEST NAJPIĘKNIEJSZY WTOR— WIECZÓR W MOIM ŻYCIU!" });
+    lines.push({ speaker: "Lucyfer", img: "lucyfer", text: "Sto lat czekałem, aż Rada znów stanie razem. Drużyno… dziękuję. Kot nie płacze. To kurz. Znowu." });
+  } else if (n >= 3) {
+    lines.push({ speaker: "Rada Absurdu", img: "lucyfer", text: `Sojusznicy Rady Absurdu (${allies.map((id) => BRAINROT[id].name).join(", ")}) pojawiają się na Pasterce i pomagają drużynie. Drzwi Północy otwierają się lżej.` });
+  } else {
+    lines.push({ speaker: "Lucyfer", img: "lucyfer", text: "Rada Absurdu jest rozproszona, a Drzwi Północy ciężkie. Damy radę. Musimy. Spokojnie… znaczy: ja mówię spokojnie, wy panikujcie za mnie." });
+  }
+  return lines;
+}
+function brainrotOnEnterZone(zoneId) {
+  // Cappuccino wpływa na katakumby
+  if (zoneId === "catacombs" && !state.v6.cappuccinoCatacombsDone) {
+    const st = brainrotState("cappuccino").state;
+    if (st === "ally") {
+      state.v6.cappuccinoCatacombsDone = true;
+      state.hearts = Math.min(state.maxHearts, state.hearts + 1);
+      state.shield += 1;
+      toast("☕ Cappuccino Assassino zostawił w katakumbach lekarstwo i tarczę. „Kontrakt: drużyna.” +serce, +tarcza");
+    } else if (st === "defeated" || st === "offended") {
+      state.v6.cappuccinoCatacombsDone = true;
+      for (let i = 0; i < 3; i++) zone().enemies.push(EN(i % 2 ? "ges" : "kura", 900 + i * 260, 860));
+      toast("☕ Pułapka Cappuccino! Najemnik zasadził drób w katakumbach. Marcin: „WIEDZIAŁEM, ŻE FILIŻANKA JEST PODEJRZANA!”");
+    }
+  }
+  // Bombardiro wpływa na wejście do bazyliki
+  if (zoneId === "basilica" && !state.v6.bombardiroBasilicaDone) {
+    const st = brainrotState("bombardiro").state;
+    state.v6.bombardiroBasilicaDone = true;
+    if (st === "ally") {
+      state.shield += 1;
+      toast("🐊 Bombardiro Crocodilo eskortuje drużynę do bazyliki. +tarcza. „SPOKOJNIE. WSZYSTKO SPOKOJNIE.”");
+    } else if (st !== "defeated") {
+      for (let i = 0; i < 3; i++) zone().enemies.push(EN("kura", 900 + i * 220, 880));
+      toast("🐊 Bombardiro nie jest po waszej stronie — strażnicze kury bronią bazyliki! Pokonaj je albo zaprzyjaźnij się z krokodylem na placu.");
+    }
+  }
+  // Tralalero: ryba dziennie
+  if (brainrotState("tralalero").state === "ally") {
+    const today = new Date().toISOString().slice(0, 10);
+    if (state.v6.tralaleroFishDay !== today) {
+      state.v6.tralaleroFishDay = today;
+      state.fish++;
+      toast("🦈 Tralalero Tralala przysyła rybę dla Lucyfera. Codziennie. Jak w zegarku. W trampkach.");
+    }
+  }
+}
+function drawBrainrotAllies(time, visible) {
+  if (state.zoneId !== "basilica" || state.questIdx < 16) return;
+  const allies = brainrotAllies();
+  allies.forEach((id, i) => {
+    const b = BRAINROT[id];
+    const x = 620 + i * 190, y = 930;
+    if (!visible(x, y)) return;
+    const s = depthScale(y);
+    drawShadow(x, y + 6, 40 * s);
+    const bob = Math.abs(Math.sin(time / 320 + i * 1.4)) * -8;
+    const img = images[b.img];
+    if (img && imgReady(img)) drawSpriteEx(img, x, y + bob, 150 * s, 1, 1, Math.sin(time / 400 + i) * .04);
+    else { ctx.font = `${72 * s}px serif`; ctx.textAlign = "center"; ctx.fillText(b.emoji, x, y - 40 + bob); }
+    label(x, y - 168 * s, b.name);
+  });
+}
+
 
 /* ---------- Renderowanie (bez shadowBlur) ---------- */
 function resize() {
@@ -1882,12 +3287,13 @@ function draw(time, dt) {
 
   // Znacznik celu zadania
   const q = quest();
+  const qt = effectiveQuestTarget();
   if (q.zone === state.zoneId && state.mode !== "win") {
     const pulse = 1 + Math.sin(time / 260) * .16;
     ctx.strokeStyle = "rgba(255,210,63,.9)"; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(q.target.x, q.target.y + 8, 54 * pulse, 18 * pulse, 0, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(qt.x, qt.y + 8, 54 * pulse, 18 * pulse, 0, 0, TAU); ctx.stroke();
     ctx.fillStyle = "#ffd23f"; ctx.font = "900 34px system-ui"; ctx.textAlign = "center";
-    ctx.fillText("▼", q.target.x, q.target.y - 118 + Math.sin(time / 300) * 8);
+    ctx.fillText("▼", qt.x, qt.y - 118 + Math.sin(time / 300) * 8);
   }
 
   // Obiekty sortowane po Y (głębia 2.5D) — tylko widoczne
@@ -1916,6 +3322,8 @@ function draw(time, dt) {
     else if (pk.kind === "ticketMarcin") { ctx.font = `${38 * s}px serif`; ctx.textAlign = "center"; ctx.fillText("🎟️", pk.x, pk.y + bob); }
     else if (pk.kind === "pierog") drawSprite(images.pierog, pk.x, pk.y + 16 + bob, 56 * s, 1);
     else if (pk.kind === "gift") { ctx.font = `${40 * s}px serif`; ctx.textAlign = "center"; ctx.fillText("🎁", pk.x, pk.y + bob); }
+    else if (ITEM_DEFS[pk.kind]) { ctx.font = `${34 * s}px serif`; ctx.textAlign = "center"; ctx.fillText(ITEM_DEFS[pk.kind].icon, pk.x, pk.y + bob); }
+    else if (pk.kind === "ticketItem") { ctx.font = `${36 * s}px serif`; ctx.textAlign = "center"; ctx.fillText("🎟️", pk.x, pk.y + bob); }
     else drawSprite(images[pk.kind === "golden" ? "zloteJajko" : pk.kind], pk.x, pk.y + 14 + bob, 52 * s, 1);
   }
 
@@ -1984,9 +3392,19 @@ function draw(time, dt) {
     }
   }
 
+  drawV6World(time, visible);
+  drawBrainrotAllies(time, visible);
   for (const d of drawables) {
     const o = d.o, s = depthScale(d.y);
     if (d.kind === "prop") {
+      if (o.emoji) {
+        drawShadow(o.x, o.y + 8, 44 * s);
+        const flick = o.emoji === "🔥" ? Math.sin(time / 120) * 5 : Math.sin(time / 600) * 3;
+        ctx.font = `${76 * s + flick}px serif`; ctx.textAlign = "center";
+        ctx.fillText(o.emoji, o.x, o.y + flick * .4);
+        label(o.x, o.y - 92 * s, o.label);
+        continue;
+      }
       drawShadow(o.x, o.y + 8, o.w * .34 * s);
       const glow = o.img === "portal" ? .92 + Math.sin(time / 380) * .08 : 1;
       drawSprite(images[o.img], o.x, o.y + 16, o.w * s * glow, 1);
@@ -1994,13 +3412,21 @@ function draw(time, dt) {
       const bob = o.moving ? Math.abs(Math.sin(o.phase * 2.6)) * -6 : Math.sin(time / 520 + o.phase) * 2.4;
       drawShadow(o.x, o.y + 6, 34 * s * (1 + bob / 60));
       const tilt = o.moving ? Math.sin(o.phase * 2.6) * .055 : Math.sin(time / 900 + o.phase) * .02;
-      if (o.img) drawSpriteEx(images[o.img], o.x, o.y + bob, (o.id === "indykDuch" || o.id === "indykPokonany" ? 190 : 128) * s, o.facing || 1, 1, tilt);
+      if (o.img && imgReady(images[o.img])) drawSpriteEx(images[o.img], o.x, o.y + bob, (o.id === "indykDuch" || o.id === "indykPokonany" || BRAINROT[o.id] ? 190 : 128) * s, o.facing || 1, 1, tilt);
+      else if (o.emoji) { ctx.font = `${92 * s}px serif`; ctx.textAlign = "center"; ctx.fillText(o.emoji, o.x, o.y - 36 + bob); }
+      if (o.id === "indykPokonany") {
+        ctx.font = `${26 * s}px serif`; ctx.textAlign = "center";
+        for (let i = 0; i < 3; i++) {
+          const a = time / 420 + i * TAU / 3;
+          ctx.fillText("⭐", o.x + Math.cos(a) * 44 * s, o.y - 178 * s + Math.sin(a) * 10);
+        }
+      }
       else { ctx.font = `${84 * s}px serif`; ctx.textAlign = "center"; ctx.fillText(o.emoji, o.x, o.y - 40 + bob); }
       label(o.x, o.y - 148 * s, o.name);
       if (o.speechT > 0 && o.speech) speechBubble(o.x, o.y - 168 * s, o.speech);
     } else if (d.kind === "enemy") {
       drawShadow(o.x, o.y + 6, (o.kind === "indyk" ? 74 : 42) * s);
-      const h = (o.kind === "indyk" ? 215 : o.kind === "ges" ? 132 : 112) * s;
+      const h = (o.bossId ? 255 : o.kind === "indyk" ? 215 : o.kind === "ges" ? 132 : 112) * s;
       const dancing = state.overdrive.t > 0;
       const peck = o.peckT < 0 ? Math.sin((o.peckT + .7) / .7 * Math.PI) : 0; // dziobanie
       const telegraph = o.telegraphT > 0;
@@ -2012,11 +3438,16 @@ function draw(time, dt) {
         : charging ? .2 * (o.facing || 1)
         : peck * .34 * (o.facing || 1);
       const stretchY = telegraph ? 1.14 : 1 - peck * .12;
-      drawSpriteEx(images[o.kind], o.x, o.y + wob, h, o.facing || 1, o.hurt > 0 ? .55 : 1, rot, telegraph ? 1.06 : 1, stretchY);
+      const brainImg = o.brainrotId ? images[BRAINROT[o.brainrotId].img] : null;
+      if (brainImg && imgReady(brainImg)) drawSpriteEx(brainImg, o.x, o.y + wob, 240 * s, o.facing || 1, o.hurt > 0 ? .55 : 1, rot, 1, stretchY);
+      else if (o.brainrotId) { ctx.font = `${110 * s}px serif`; ctx.textAlign = "center"; ctx.fillText(BRAINROT[o.brainrotId].emoji, o.x, o.y - 50 + wob); }
+      else drawSpriteEx(images[o.kind], o.x, o.y + wob, h, o.facing || 1, o.hurt > 0 ? .55 : 1, rot, telegraph ? 1.06 : 1, stretchY);
+      if (o.brainrotName) label(o.x, o.y - 262 * s, o.brainrotName);
       if (telegraph) { ctx.font = "900 34px system-ui"; ctx.textAlign = "center"; ctx.fillStyle = "#ff5d8f"; ctx.fillText("!", o.x, o.y - h - 30); }
       if (dancing) { ctx.font = "24px serif"; ctx.textAlign = "center"; ctx.fillText("🎵", o.x + 34 * s, o.y - h - 18 + Math.sin(time / 240 + o.phase) * 6); }
+      if (o.bossId) label(o.x, o.y - h - 34, o.bossName);
       if (o.maxHp > 1) {
-        const w = 76 * s;
+        const w = (o.bossId ? 130 : 76) * s;
         ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(o.x - w / 2, o.y - h - 16, w, 9);
         ctx.fillStyle = "#ff5d8f"; ctx.fillRect(o.x - w / 2 + 1, o.y - h - 15, (w - 2) * clamp(o.hp / o.maxHp, 0, 1), 7);
       }
@@ -2161,7 +3592,8 @@ function label(x, y, text) {
 function drawQuestArrow() {
   const q = quest();
   if (q.zone !== state.zoneId || state.mode !== "playing") return;
-  const sx = q.target.x - cam.x, sy = q.target.y - cam.y;
+  const qt = effectiveQuestTarget();
+  const sx = qt.x - cam.x, sy = qt.y - cam.y;
   if (sx > 60 && sx < view.w - 60 && sy > 60 && sy < view.h - 60) return;
   const cx = view.w / 2, cy = view.h / 2;
   const a = Math.atan2(sy - cy, sx - cx);
@@ -2187,7 +3619,8 @@ function drawMinimap(dt) {
   const q = quest();
   if (q.zone === state.zoneId) {
     mctx.fillStyle = "#ffd23f"; mctx.font = "900 13px system-ui"; mctx.textAlign = "center";
-    mctx.fillText("★", sx(q.target.x), sy(q.target.y) + 4);
+    const qt = effectiveQuestTarget();
+    mctx.fillText("★", sx(qt.x), sy(qt.y) + 4);
   }
   mctx.fillStyle = "#9fe870";
   mctx.beginPath(); mctx.arc(sx(state.player.x), sy(state.player.y), 5, 0, TAU); mctx.fill();
@@ -2211,8 +3644,9 @@ function updateHud(force) {
   setText("questTitle", quest().title);
   setText("questDesc", quest().desc);
   const q = quest();
+  const qt = effectiveQuestTarget();
   setText("questDist", q.zone === state.zoneId
-    ? `📍 ${Math.round(Math.hypot(state.player.x - q.target.x, state.player.y - q.target.y) / 10)} m`
+    ? `📍 ${Math.round(Math.hypot(state.player.x - qt.x, state.player.y - qt.y) / 10)} m`
     : `📍 Strefa: ${zoneById(q.zone).short} (mapa M)`);
   setBar("careHunger", state.care.hunger);
   setBar("careHappy", state.care.happy);
@@ -2227,22 +3661,37 @@ function updateHud(force) {
   setText("yarnCount", String(state.yarn));
   setText("ticketCount", String(state.tickets));
   setText("shieldCount", String(state.shield));
+  setText("levelInfo", `⭐ Poz. ${state.v6.level} · XP ${state.v6.xp}/${xpForLevel(state.v6.level)}${state.v6.skillPoints ? ` · pkt: ${state.v6.skillPoints}` : ""}`);
+  setText("teamInfo", `🍞 ${Math.round(state.v6.team.hunger)}% · 😴 ${Math.round(state.v6.team.energy)}%`);
+  const tracked = SIDE_QUESTS.find((q) => q.id === state.v6.trackedSide);
+  setText("sideQuestInfo", tracked && state.v6.side[tracked.id] && state.v6.side[tracked.id].stage === "active"
+    ? `📓 ${tracked.title}: ${sideProgressText(tracked)}` : "📓 Zadania poboczne: Tab");
+  if (state.v6.survival) miniBanner(`🌙 Noc w kurniku · fala ${state.v6.survival.wave} · pokonani: ${state.v6.survival.kills} · wynik: ${state.v6.survival.score}`);
   if (force) renderParty();
 }
 function renderAchievements() {
   $("#achievementsList").innerHTML = "<strong>🏆 Osiągnięcia</strong>" + ACHIEVEMENTS.map(([id, name, desc]) =>
     `<div class="${state.achievements[id] ? "" : "locked"}">${state.achievements[id] ? "✅" : "🔒"} <b>${name}</b> — ${desc}</div>`).join("");
 }
+const MAP_LABEL_UP = { basilica: true, catacombs: true, square: true };
+const MAP_ROUTE = ["farm", "forest", "market", "moon", "train", "catacombs", "square", "basilica"];
+const MAP_BRANCHES = [["farm", "village"], ["village", "lake"], ["lake", "depot"], ["depot", "market"], ["gardens", "square"]];
 function renderMap() {
-  $("#mapNodes").innerHTML = "";
+  const pts = (ids) => ids.map((id) => { const z = zoneById(id); return `${z.map[0]},${z.map[1]}`; }).join(" ");
+  $("#mapNodes").innerHTML =
+    `<svg class="map-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">` +
+    MAP_BRANCHES.map(([a, b]) => `<line x1="${zoneById(a).map[0]}" y1="${zoneById(a).map[1]}" x2="${zoneById(b).map[0]}" y2="${zoneById(b).map[1]}" class="branch" />`).join("") +
+    `<polyline points="${pts(MAP_ROUTE)}" class="main" /></svg>`;
   for (const z of ZONES) {
     const b = document.createElement("button");
     const unlocked = state.unlocked.includes(z.id) || portalUnlocked(z.id);
     b.type = "button";
     b.className = "map-node " + (z.id === state.zoneId ? "current" : unlocked ? "unlocked" : "locked");
     b.style.left = z.map[0] + "%"; b.style.top = z.map[1] + "%";
-    b.innerHTML = `${unlocked ? "✦" : "🔒"}<small>${z.short}</small>`;
-    b.title = z.name;
+    const brainHere = Object.entries(BRAINROT).filter(([, b]) => b.zone === z.id);
+    const brainMark = brainHere.some(([id]) => brainrotState(id).state !== "unknown") ? "🌀" : brainHere.length ? "❓" : "";
+    b.innerHTML = `${unlocked ? "✦" : "🔒"}${brainMark}<small class="${MAP_LABEL_UP[z.id] ? "label-up" : ""}">${z.short}</small>`;
+    b.title = z.name + (brainHere.length ? ` · Rada Absurdu: ${brainHere.map(([id, b]) => `${b.name} (${brainrotState(id).state})`).join(", ")}` : "");
     b.onclick = () => {
       if (!unlocked) { toast("🔒 Strefa jeszcze śpi. Idź za zadaniem."); return; }
       $("#worldMap").hidden = true;
@@ -2283,6 +3732,7 @@ const SCALES = {
   farm: [262, 330, 392, 523], forest: [220, 262, 330, 440], market: [294, 370, 440, 587],
   moon: [196, 247, 294, 392], train: [247, 311, 370, 494], catacombs: [175, 220, 262, 349],
   square: [262, 349, 440, 523], basilica: [262, 330, 440, 659],
+  village: [262, 330, 392, 494], lake: [220, 294, 370, 440], depot: [247, 294, 370, 440], gardens: [262, 349, 392, 587],
 };
 function musicTick() {
   if (!settings.music || !state || state.mode === "title") return;
@@ -2312,6 +3762,7 @@ function update(dt) {
     updatePickups(worldDt);
     updateCare(worldDt);
     updateV5(worldDt);
+    updateV6(worldDt);
     updateMini(worldDt);
     state.interactTarget = nearestInteract();
     const prompt = $("#interactPrompt");
@@ -2380,6 +3831,9 @@ function startGame(continueSave) {
   if (bondLevel() >= 3) state.shield = Math.max(state.shield, 1);
   initAmbient();
   rollWeather(true);
+  ensureChallenges();
+  onEnterZone(state.zoneId, true);
+  applyAccessibility();
   updateHud(true);
   toast(save?.migrated ? "💾 Przeniesiono jajka i łyżki ze starego zapisu" : `✨ ${zone().name} · ${WEATHER_LABEL[state.weather.kind]}`);
   if (!musicTimer) musicTimer = setInterval(musicTick, 460);
@@ -2393,7 +3847,7 @@ function togglePause(force) {
     $("#pauseTitle").textContent = "⏸️ Pauza";
     $("#ngPlusButton").hidden = state.mode !== "win" && !state.finished;
     $("#pauseText").textContent = `Czas: ${fmtTime(state.time)} · Wynik: ${state.score} · Zadanie: ${quest().title}`;
-    renderAchievements(); syncSettingsUi();
+    renderAchievements(); syncSettingsUi(); renderSaveSlots();
   } else if (state.mode === "paused") state.mode = "playing";
 }
 function syncSettingsUi() {
@@ -2405,36 +3859,65 @@ function syncSettingsUi() {
   $("#shakeToggle").checked = settings.shake !== false;
   $("#fps").hidden = !settings.fps;
   $("#musicButton").textContent = settings.music ? "🎵" : "🔇";
+  const ts = $("#textScaleSeg");
+  if (ts && ts.querySelectorAll) ts.querySelectorAll("button").forEach((b) => b.classList.toggle("active", Number(b.dataset.scale) === (settings.textScale || 1)));
+  const hc = $("#contrastToggle"); if (hc) hc.checked = !!settings.highContrast;
+  const rs = $("#reduceShakeToggle"); if (rs) rs.checked = settings.shake === false;
+  document.querySelectorAll("[data-remap]").forEach((b) => {
+    const a = b.dataset.remap;
+    b.textContent = `${a}: ${((settings.keymap || {})[a] || "?").toUpperCase()}`;
+  });
+  applyAccessibility();
   $("#soundButton").textContent = settings.sound ? "🔊" : "🔇";
 }
 
 /* ---------- Wejście ---------- */
+let remapAction = null;
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
-  if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key)) event.preventDefault();
+  if (["arrowleft", "arrowright", "arrowup", "arrowdown", " ", "tab"].includes(key)) event.preventDefault();
+  if (remapAction) {
+    settings.keymap = settings.keymap || {};
+    settings.keymap[remapAction] = key;
+    toast(`⌨️ Klawisz „${remapAction}” = ${key.toUpperCase()}`);
+    remapAction = null; saveSettings(); syncSettingsUi();
+    return;
+  }
+  const km = settings.keymap || {};
+  const isKey = (action, fallback) => key === (km[action] || fallback);
   if (!event.repeat && state) {
     if (state.mini && state.mini.kind === "rhythm" && key.startsWith("arrow")) miniAction(key);
     else if (state.mini && state.mini.kind === "fishing" && key === " ") miniAction("space");
     else if (state.mini && state.mini.kind === "feed" && key === "g") throwGrain();
-    else if (key === "e" || key === "enter") doInteract();
-    else if (key === "j") attack();
-    else if (key === "f") activateOverdrive();
-    else if (key === "g") { if ($("#activities").hidden) openActivities(); else closeActivities(); }
-    else if (key === "p") togglePhoto();
-    else if (key === "q") switchHero();
+    else if (isKey("interact", "e") || key === "enter") doInteract();
+    else if (isKey("attack", "j")) attack();
+    else if (isKey("overdrive", "f")) activateOverdrive();
+    else if (isKey("activities", "g")) { if ($("#activities").hidden) openActivities(); else closeActivities(); }
+    else if (isKey("photo", "p")) togglePhoto();
+    else if (isKey("switchHero", "q")) switchHero();
+    else if (isKey("inventory", "i")) toggleV6Panel("backpack");
+    else if (isKey("journal", "tab")) toggleV6Panel("journal");
+    else if (key === "u") toggleV6Panel("skills");
+    else if (key === "o") toggleV6Panel("collections");
+    else if (key === "h") toggleV6Panel("home");
+    else if (key === "k") toggleV6Panel("craft");
+    else if (key === "r") toggleRadial();
+    else if (state.radialOpen && ["1", "2", "3", "4", "5", "6"].includes(key)) radialAction(Number(key) - 1);
     else if (key === "shift" || key === "x") useAbility();
     else if (key === "v") careFeed();
     else if (key === "c") carePet();
     else if (key === "b") carePlay();
     else if (key === "n") careSleep(false);
     else if (key === "l") toast(`🐈‍⬛ Lucyfer: „${quest().title}. ${quest().desc}”`);
-    else if (key === "m") { if ($("#worldMap").hidden) openMap(); else closeMap(); }
+    else if (isKey("map", "m")) { if ($("#worldMap").hidden) openMap(); else closeMap(); }
     else if (key === "escape") {
       if (state.photo) togglePhoto(false);
       else if (state.mini) cancelMini();
       else if (!$("#activities").hidden) closeActivities();
       else if (!$("#worldMap").hidden) closeMap();
       else if (!$("#shop").hidden) closeShop();
+      else if (!$("#v6Panel").hidden) closeV6Panel();
+      else if (state.radialOpen) toggleRadial(false);
       else togglePause();
     }
   }
@@ -2522,6 +4005,30 @@ $("#touchAttack").onclick = attack;
 $("#touchPet").onclick = carePet;
 $("#touchSwitch").onclick = switchHero;
 
+/* Przyciski 6.0 */
+$("#journalButton").onclick = () => toggleV6Panel("journal");
+$("#backpackButton").onclick = () => toggleV6Panel("backpack");
+$("#v6Close").onclick = closeV6Panel;
+document.querySelectorAll("[data-v6tab]").forEach((b) => { b.onclick = () => openV6Panel(b.dataset.v6tab); });
+document.querySelectorAll("[data-radial]").forEach((b) => { b.onclick = () => radialAction(Number(b.dataset.radial)); });
+$("#survivalButton").onclick = () => { closeActivities(); startSurvival(); };
+document.querySelectorAll("#textScaleSeg button").forEach((b) => {
+  b.onclick = () => { settings.textScale = Number(b.dataset.scale); saveSettings(); syncSettingsUi(); };
+});
+$("#contrastToggle").onchange = (e) => { settings.highContrast = e.target.checked; saveSettings(); syncSettingsUi(); };
+$("#reduceShakeToggle").onchange = (e) => { settings.shake = !e.target.checked; saveSettings(); syncSettingsUi(); };
+document.querySelectorAll("[data-remap]").forEach((b) => {
+  b.onclick = () => { remapAction = b.dataset.remap; toast(`⌨️ Naciśnij nowy klawisz dla: ${remapAction}`); };
+});
+[1, 2, 3].forEach((n) => {
+  const saveBtn = document.getElementById(`slotSave${n}`);
+  const loadBtn = document.getElementById(`slotLoad${n}`);
+  if (saveBtn) saveBtn.onclick = () => saveToSlot(n);
+  if (loadBtn) loadBtn.onclick = () => loadSlot(n);
+});
+$("#exportSaveButton").onclick = () => { $("#saveCode").value = exportSaveCode(); toast("📋 Kod zapisu gotowy — skopiuj go w bezpieczne miejsce"); };
+$("#importSaveButton").onclick = () => { if (importSaveCode($("#saveCode").value)) toast("📥 Zapis wczytany z kodu"); };
+
 /* ---------- Inicjalizacja ---------- */
 state = freshState();
 state.mode = "title";
@@ -2541,4 +4048,15 @@ window.__game = {
   activateOverdrive, gainOverdrive, startMini, miniAction, cancelMini, throwGrain,
   triggerEvent, togglePhoto, downloadPhoto, startNewGamePlus, bestTime,
   openActivities, closeActivities, rollWeather, catGift, SECRET_FEATHERS, draw,
+  // wersja 6.0
+  SIDE_QUESTS, ITEM_DEFS, RECIPES, HOME_ITEMS, gainXp, addItem, useItem, craftItem, canCraftHere,
+  addRelation, relationLevel, giveGift, acceptSideQuest, sideProgress, completeSideQuest, sideQuestTalk,
+  buyHomeItem, openV6Panel, closeV6Panel, toggleV6Panel, toggleRadial, radialAction,
+  ensureChallenges, challengeProgress, claimChallenge, startSurvival, endSurvival,
+  buySkill, shopDiscount, saveToSlot, loadSlot, exportSaveCode, importSaveCode, ensureEnemy, talkNpc,
+  get dialogCurrent() { return dialogCurrent; }, nextDialog, chooseDialog,
+  saveToSlot, loadSlot, exportSaveCode, importSaveCode, applyAccessibility, festivalGame,
+  npcSchedulePoint, shopOpenNow, shopDiscount, seeSpecies, onEnterZone, updateV6,
+  defeatedTurkeyNpc, ensureDefeatedTurkey, talkDefeatedTurkey, effectiveQuestTarget, npcVisible,
+  BRAINROT, brainrotState, brainrotAllies, brainrotFragments, brainrotAlly, brainrotFight, brainrotTalk, brainrotFinaleLines,
 };

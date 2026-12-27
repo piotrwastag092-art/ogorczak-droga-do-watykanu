@@ -182,3 +182,43 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .photo-actions{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto}
 body.photo-mode #hud{visibility:hidden}
 @media (max-width:700px){.mini-banner{top:70px;font-size:.85rem}#rhythmLanes{height:260px}}
+
+/* ---------- Wersja 6.0 ---------- */
+.v6-wallet{font-size:.82rem;flex-wrap:wrap}
+#sideQuestInfo{display:block;margin-top:4px;color:#9fe870;font-weight:800;font-size:.82rem}
+.v6-panel{width:min(760px,calc(100vw - 24px))}
+.v6-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.v6-tabs button{padding:8px 12px;border-radius:999px}
+.v6-tabs button.active{background:var(--gold);color:#2a1a00}
+#v6Content{display:grid;gap:8px;max-height:52dvh;overflow:auto;padding-right:4px}
+#v6Content h3{margin:10px 0 2px;color:var(--gold)}
+.v6-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.v6-row small{display:block;color:var(--muted);line-height:1.4;margin-top:2px}
+.v6-row.done{opacity:.65}
+.v6-actions{display:flex;gap:6px;flex-shrink:0}
+.v6-row button{padding:8px 12px;white-space:nowrap}
+.v6-row button:disabled{opacity:.45;cursor:not-allowed}
+.v6-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.v6-grid div{padding:10px;border-radius:12px;background:rgba(255,255,255,.06);font-weight:800}
+.v6-grid div.locked{opacity:.45}
+.xp-bar{height:12px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.xp-bar b{display:block;height:100%;background:linear-gradient(90deg,#9fe870,#ffd23f);transition:width .3s}
+#radialMenu{position:absolute;left:50%;top:50%;width:300px;height:300px;transform:translate(-50%,-50%);z-index:11;pointer-events:none}
+#radialMenu button{position:absolute;left:50%;top:50%;width:86px;height:86px;border-radius:50%;display:grid;place-items:center;font-size:1.7rem;background:var(--glass2);pointer-events:auto;
+  transform:translate(-50%,-50%) rotate(var(--a)) translate(118px) rotate(calc(-1 * var(--a)))}
+#radialMenu button small{font-size:.62rem;font-weight:900}
+.radial-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(8,10,26,.8);border:2px solid var(--gold);font-weight:1000;color:var(--gold)}
+.remap-grid{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.remap-grid button{padding:7px 10px;font-size:.82rem}
+.save-slots{display:grid;gap:8px}
+.save-slots textarea{width:100%;border-radius:12px;background:rgba(0,0,0,.4);color:var(--ink);border:1px solid var(--border);padding:10px;font:600 .8rem ui-monospace,monospace}
+body.high-contrast .glass{background:rgba(0,0,0,.94);border-color:#ffd23f;color:#fff}
+body.high-contrast{--muted:#ffffff;--ink:#ffffff}
+body.high-contrast button{background:#111;border-color:#ffd23f;color:#fff}
+@media (max-width:700px){#radialMenu{width:250px;height:250px}#radialMenu button{width:72px;height:72px;transform:translate(-50%,-50%) rotate(var(--a)) translate(96px) rotate(calc(-1 * var(--a)))}}
+
+/* Mapa: trasa fabuły + etykiety góra/dół */
+.map-route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.map-route polyline.main{fill:none;stroke:#ffd23f;stroke-width:.55;stroke-linejoin:round;stroke-linecap:round;opacity:.85;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
+.map-route line.branch{stroke:#9fe870;stroke-width:.4;stroke-dasharray:1.6 1.2;opacity:.75}
+.map-node small.label-up{top:auto;bottom:46px}
