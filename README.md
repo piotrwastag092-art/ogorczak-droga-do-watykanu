@@ -13,9 +13,15 @@ Raz na sto lat, dokładnie o północy pasterki, Matka Kura wybiera nowych **Str
 > Marcin: „To nie jest skrót”.  
 > Kaczka-GPS: „Przeliczam trasę… Watykan. To zupełny przypadek”.
 
-## Wersja 8.2 — filmy setek i kwestie indywidualnymi głosami
+## Wersja 8.3 — dynamiczna muzyka i animacje walki
+- Muzyka w tle reaguje na grę: w eksploracji magiczny walc celesty w tonacji strefy (jak muzyka mapy, lżejszy), a gdy wróg jest agresywny/blisko albo trwa walka z bossem/Radą Absurdu, płynnie wchodzi motyw walki z bębnami i basem i schodzi po walce.
+- Postacie Rady Absurdu walczą charakterystycznymi ruchami: Tung Tung zamachuje się kijem i stuka falą, Tralalero podskakuje w trampkach i wypada z gryzieniem, Ballerina wykonuje pirouette z wirującym espresso, Cappuccino dashuje/teleportuje się z cięciem katan, Patapim drży, przywołuje korzenie i zimną mgłę, Bombardiro nurkuje i zrzuca jaja-bomby.
+- Drób (kury, kaczki, gęsi, indyk) w trakcie walki bije skrzydłami: trzepotanie, podskoki i pióra, najsilniej przy szarży i ataku specjalnym.
+- Setki w poprzedniej kinowej formie (bez wideo), kwestie czystymi indywidualnymi głosami bez szumu w trakcie mowy.
 
-Setki to teraz **prawdziwe filmy** (`assets/setki/*.mp4`, wyciszone, zapętlone, z plakatem-portretem jako fallbackiem): każda postać porusza się w swoim stylu — Tung stuka i kołysze się sztywno, Tralalero podskakuje, Ballerina kołysze się jak w pirouette, Cappuccino dashuje, Patapim buja się jak drzewo, Bombardiro faluje w locie, indyk kiwa głową, gęsi kołyszą szyją, duch tramwaju dryfuje w mgle.
+## Wersja 8.2 — kwestie indywidualnymi głosami
+
+Setki zostają w **poprzedniej kinowej wersji** (letterbox, ruch kamery, światło, pył, napisy filmowe) — bez filmów MP4.
 
 Wszystkie **kwestie mówione** postaci z setkami są nagrane ich indywidualnymi głosami (`assets/voices/lines/`, 43 pliki) i grają z plików zamiast syntezy TTS — w dialogach Rady (powitanie, sojusznik, pokonany, obrażony), setkach indyka, gęsi, królowej i tramwaju. **Ballerina ma żeński głos** (chant i kwestie). Drób zaczyna scenę od swojego odgłosu: indyk gulgocze, gęsi gęgają, duch tramwaju dzwoni dzwonkiem. Chant sygnaturowy gra raz na początku setki/pierwszego spotkania, nie przed każdą kwestią; gdy pliku brakuje, gra wraca do TTS.
 
@@ -23,13 +29,13 @@ Wszystkie **kwestie mówione** postaci z setkami są nagrane ich indywidualnymi 
 
 Każda z dziesięciu postaci z filmową sceną ma **sygnaturowy głos** w stylu internetowych brainrotów: oryginalnie wygenerowany włoski, teatralny chant nazwy (np. „Ballerina Cappuccina! Mi mi mi…”, rytmiczne „Tung tung tung sahur!”, alarmowe „Bombardiro Crocodilo!”, drżące „Brr brr Patapim”), przetworzony wysokością tonu i echem pod charakter postaci. Pliki leżą w `assets/voices/` i działają też offline (cache PWA).
 
-Chant słychać: przy **pierwszym spotkaniu** z postacią Rady Absurdu, na **początku filmowej sceny** pokonanej postaci (dopiero potem polska kwestia TTS), przy **mocy sojusznika `X`** oraz po kliknięciu **🔊 na karcie postaci w kodeksie** (`O`). Profile polskich kwestii dopasowano do oryginałów — Ballerina mówi głębokim męskim tonem (komiczny kontrast jak w memie), Tung nisko i rytmicznie, Tralalero śpiewnie, Cappuccino szeptem, Patapim bardzo nisko i drżąco, Bombardiro głośno i szybko. Ustawienia dźwięku i przycisk 🔊/🔇 w scenie wyciszają też chanty; zamykanie sceny/dialogu i ukrycie karty je zatrzymuje.
+Chant słychać: przy **pierwszym spotkaniu** z postacią Rady Absurdu, na **początku filmowej sceny** pokonanej postaci (dopiero potem polska kwestia TTS), przy **mocy sojusznika `X`** oraz po kliknięciu **🔊 na karcie postaci w kodeksie** (`O`). Profile polskich kwestii dopasowano do oryginałów — Ballerina mówi żeńskim głosem, Tung nisko i rytmicznie, Tralalero śpiewnie, Cappuccino szeptem, Patapim bardzo nisko i drżąco, Bombardiro głośno i szybko. Ustawienia dźwięku i przycisk 🔊/🔇 w scenie wyciszają też chanty; zamykanie sceny/dialogu i ukrycie karty je zatrzymuje.
 
 ## Wersja 8.0 — filmowe sceny, moce i osobowości Rady Absurdu
 
 Pokonane postacie nie są już podpisane jak telewizyjna setka. Ich sceny wyglądają jak **film**: wsuwany letterbox, powolny ruch kamery z zoomem i panem, przesuwające się światło, pył w promieniach, delikatne oddychanie postaci, winieta oraz napisy z imieniem i rolą jak w creditsach. Wybory dialogowe nadal działają w scenie.
 
-Każda postać ma **własny głos** syntezowany w przeglądarce (`speechSynthesis`, polski głos `pl-PL`, jeśli jest dostępny) z osobną wysokością i tempem: Tung Tung niski i rytmiczny, Tralalero śpiewny, Ballerina głębokim męskim tonem jak w oryginale, Cappuccino niski szept, Patapim bardzo niski i drżący, Bombardiro głośny i szybki, a boss-indyk, Gęś-kontrolerka, Królowa Gęś i Duch Tramwaju mają własne ustawienia. Przycisk 🔊/🔇 w scenie oraz ustawienie w pauzie wyciszają głos; mowa zatrzymuje się przy przejściu dalej i zamknięciu sceny. Bez obsługi TTS gra działa normalnie z napisami.
+Każda postać ma **własny głos** syntezowany w przeglądarce (`speechSynthesis`, polski głos `pl-PL`, jeśli jest dostępny) z osobną wysokością i tempem: Tung Tung niski i rytmiczny, Tralalero śpiewny, Ballerina żeńskim głosem, Cappuccino niski szept, Patapim bardzo niski i drżący, Bombardiro głośny i szybki, a boss-indyk, Gęś-kontrolerka, Królowa Gęś i Duch Tramwaju mają własne ustawienia. Przycisk 🔊/🔇 w scenie oraz ustawienie w pauzie wyciszają głos; mowa zatrzymuje się przy przejściu dalej i zamknięciu sceny. Bez obsługi TTS gra działa normalnie z napisami.
 
 ### Osobowości, ruch i moce
 
