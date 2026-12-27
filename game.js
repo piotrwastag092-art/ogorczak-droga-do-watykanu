@@ -245,14 +245,14 @@ const DIFF = {
   hard: { label: "Hardkor", enemySpeed: 1.35, enemyHp: 1.6, damage: 2, hearts: 3, chase: 430 },
 };
 const NOTES = [
-  "🪶 Notatka Lucyfera: „Skrót to obietnica, że istnieje krótsza droga do domu”.",
-  "🪶 Notatka Lucyfera: „Kruk nie kradnie map. On je archiwizuje. Tak twierdzi”.",
-  "🪶 Notatka Lucyfera: „Gęś liczy bilety, bo boi się liczyć lata”.",
-  "🪶 Notatka Lucyfera: „Indyk co noc patrzy na Ziemię. Tęskni za kurnikiem”.",
-  "🪶 Notatka Lucyfera: „Pociąg do Rzymu zawsze spóźnia się o jeden skrót”.",
-  "🪶 Notatka Lucyfera: „Przebaczenie to też skrót. Najkrótszy”.",
-  "🪶 Notatka Lucyfera: „Plac św. Piotra. Prawie północ. Prawie dom”.",
-  "🪶 Notatka Lucyfera: „Jeśli to czytasz — dziękuję, że doszliśmy razem”.",
+  "🪶 Notatka Lucyfera: „Skrót to obietnica, że istnieje krótsza droga do domu. Idźcie nią razem, drużyno”.",
+  "🪶 Notatka Lucyfera: „Kruk trzyma mapę skrótów w archiwum. Nie kradnie map — archiwizuje je. Tak twierdzi. Odbierzcie ją, bo bez niej nie traficie na Księżyc”.",
+  "🪶 Notatka Lucyfera: „Gęś-kontrolerka przepuściła indyka bez biletu i od stu lat liczy bilety, żeby nie liczyć lat. Bądźcie dla niej łagodni — ma drugą Łyżkę”.",
+  "🪶 Notatka Lucyfera: „Indyk co noc patrzy z Księżyca na Ziemię. Tęskni za kurnikiem, choć nigdy się do tego nie przyzna. Pamiętajcie o tym w walce”.",
+  "🪶 Notatka Lucyfera: „Pociąg do Rzymu zawsze spóźnia się o jeden skrót, więc Ziarno wieźcie przy sobie. W katakumbach czeka klucz”.",
+  "🪶 Notatka Lucyfera: „Przebaczenie to też skrót. Najkrótszy. Przyda się przy indyku i przy Patapimie”.",
+  "🪶 Notatka Lucyfera: „Plac św. Piotra. Prawie północ, prawie dom. Została bazylika i Drzwi — trzymajcie się razem”.",
+  "🪶 Notatka Lucyfera: „Jeśli to czytasz, drużyno, to znaczy, że doszliśmy razem aż tutaj. Dziękuję. Teraz otwórzmy Drzwi Północy”.",
 ];
 
 /* ---------- Stan gry ---------- */
@@ -511,16 +511,16 @@ function talkLucyfer() {
   const q = state.questIdx;
   if (q === 0) {
     startDialog([
-      { speaker: "Lucyfer 🐈‍⬛", img: "lucyfer", text: "Jestem Lucyfer. Najstarszy Strażnik Skrótów. Sto lat służby, dziewięć żyć, zero urlopu. Tak, kot. Nie, nie tłumaczę się." },
-      { speaker: "Lucyfer", img: "lucyfer", text: "Boss-indyk ukradł Ziarno Północy. Były strażnik. Bał się, że po stu latach Matka Kura o nim zapomni — więc zatrzymał czas. Dramatyczne. Kocie by to nie było." },
-      { speaker: "Piotr", img: "piotr", text: "Wiedziałem. Sen o skrócie. To byłeś ty. Spokojnie, znam skrót." },
-      { speaker: "Lucyfer", img: "lucyfer", text: "Zasada jest prosta: strażnik nie otwiera własnych Drzwi. Dlatego wybieram was. Ogórczak ma serce, Piotr spokój, a Marcin słyszy kaczki-GPS. Dar. Albo klątwa. Zobaczymy.",
+      { speaker: "Lucyfer 🐈‍⬛", img: "lucyfer", text: "Nazywam się Lucyfer i od stu lat jestem Strażnikiem Skrótów — tych dróg, którymi północ przychodzi na Pasterkę. Tak, jestem kotem. Nie, to nie jest najdziwniejsza rzecz, jaka was dziś spotka." },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Problem jest konkretny: boss-indyk, dawny strażnik, ukradł Ziarno Północy, bo bał się, że Matka Kura po stu latach o nim zapomni. Bez Ziarna północ nie nadejdzie, a Pasterka się nie zacznie. Czas stoi — dosłownie." },
+      { speaker: "Piotr", img: "piotr", text: "Wiedziałem. Ten sen o skrócie przez kurnik — to byłeś ty. Spokojnie, znam skrót." },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Sam nie mogę odzyskać Ziarna: strażnik nie otwiera własnych Drzwi Północy, tak działa zasada od stu lat. Dlatego wybrałem was. Ogórczak ma serce, Piotr spokój, a Marcin jako jedyny rozumie Kaczkę-GPS. To dar. Albo klątwa. Sprawdzimy po drodze.",
         choices: [
           { label: "🐈‍⬛ „Idziemy. Północ sama się nie uratuje”", effect: () => bond(6) },
-          { label: "🥚 „A co z tego będziemy mieć?”", effect: () => { state.eggs += 10; toast("+10🥚 Lucyfer: „Płacę z góry. Kot, ale uczciwy”"); } },
+          { label: "🥚 „A co z tego będziemy mieć?”", effect: () => { state.eggs += 10; toast("+10🥚 Lucyfer: „Płacę z góry, bo drużyna na głodniaka północy nie uratuje. Kot, ale uczciwy”"); } },
         ] },
-      { speaker: "Marcin", img: "marcin", text: "KOT MÓWI. Tramwaj jest LODÓWKĄ. A ja mam ratować CZAS?! Normalny wtorek, nie ma co!" },
-      { speaker: "Lucyfer", img: "lucyfer", text: "Odbierzcie bilet i pierwszą Łyżkę Legendy z tramwaju. Będę waszym cieniem. I karmcie mnie czasem — strażnicy też głodnieją. Zwłaszcza stuletni." },
+      { speaker: "Marcin", img: "marcin", text: "KOT MÓWI. Tramwaj jest LODÓWKĄ. A my mamy ratować CZAS, bo indyk ukradł północ?! …Dobra. Dobra! Tylko mówcie mi wszystko powoli i po kolei!" },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Plan na start: w lodówkowym tramwaju czeka wasz bilet i pierwsza z trzech Łyżek Legendy — bez nich Drzwi Północy się nie otworzą. Idźcie do tramwaju i odbierzcie je klawiszem E. Ja idę za wami. I karmcie mnie czasem: stuletni strażnicy też głodnieją." },
     ], advanceQuest);
   } else {
     startDialog([{ speaker: "Lucyfer 🐈‍⬛", img: "lucyfer", text: `Cel: ${quest().title}. ${quest().desc}` }]);
@@ -533,13 +533,13 @@ function interactProp(prop) {
   if (prop.label && prop.label.includes("Scena festiwalu")) { festivalGame(); return; }
   if (prop.label && prop.label.includes("Altana")) { festivalGame(); return; }
   if (prop.label && prop.label.includes("Pomost")) { startMini("fishing"); return; }
-  if (prop.label && prop.label.includes("Gniazdo")) { toast("🪺 Gniazdo Królowej Gęsi. Pióra wszędzie. Marcin: „ONA TU MIESZKA?!”"); return; }
-  if (prop.label && prop.label.includes("Peron duchów")) { toast("👻 Peron duchów. Słychać tramwaj, którego nie ma. Piotr: „Spokojnie. Duchy też znają skróty”"); return; }
+  if (prop.label && prop.label.includes("Gniazdo")) { toast("🪺 Gniazdo Królowej Gęsi — ona rządzi jeziorem. Marcin: „ONA TU MIESZKA?! I MY MAMY TU PRZEJŚĆ?!”"); return; }
+  if (prop.label && prop.label.includes("Peron duchów")) { toast("👻 Peron duchów — słychać tramwaj, którego nie ma. Piotr: „Spokojnie. Duch też chce dojechać do domu”"); return; }
   if (prop.img === "lodowka" && q === 1) {
     state.tickets += 1; state.spoons = Math.max(state.spoons, 1);
     startDialog([
-      { speaker: "Kaczka-GPS", img: "kaczka", text: "Przeliczam trasę… kurnik, las, supermarket, Księżyc, pociąg, katakumby, Watykan. Za 200 metrów skręć w absurd. To zupełny przypadek." },
-      { speaker: "Ogórczak", img: "ogorczak", text: "Bilet jest! Łyżka też! Jedziemy jak ogórki do słoika — razem i bez paniki!" },
+      { speaker: "Kaczka-GPS", img: "kaczka", text: "Przeliczam trasę do Ziarna: kurnik, Las Skrótów, supermarket, Pierogowy Księżyc, pociąg do Rzymu, katakumby i Watykan. Za 200 metrów skręć w absurd. To, że trasa kończy się na Pasterce, to zupełny przypadek." },
+      { speaker: "Ogórczak", img: "ogorczak", text: "Mamy bilet i pierwszą Łyżkę! Czyli plan działa: idziemy za trasą Kaczki, zbieramy resztę Łyżek i odzyskujemy Ziarno. Razem, jak ogórki do słoika — ciasno, ale bez paniki!" },
     ], advanceQuest);
     fanfare(); return;
   }
@@ -553,11 +553,11 @@ function interactProp(prop) {
   if (prop.img === "portal" && state.zoneId === "basilica") { finale(); return; }
   if (prop.img === "fontanna") {
     state.hearts = Math.min(state.maxHearts, state.hearts + 1);
-    toast("💧 Fontanna przywraca serce. Marcin: „WODA! ŻYCIE! DZIĘKUJĘ!”"); burst(prop.x, prop.y - 60, "#7fd4ff", 18); return;
+    toast("💧 Fontanna przywraca serce. Marcin: „WODA! ŻYCIE! Teraz mogę dalej ratować północ!”"); burst(prop.x, prop.y - 60, "#7fd4ff", 18); return;
   }
   if (prop.img === "drogowskaz") { toast(`🧭 ${quest().title} · Zadania poboczne: dziennik Tab`); return; }
   if (prop.img === "pierog") { addItem("pierogItem", 1); toast("🥟 Kaplica Pierogowa częstuje pierogiem do plecaka (I)"); return; }
-  if (prop.img === "lodowka") { toast("🚋 Lodówkowy tramwaj mruczy. Kaczka-GPS: „Trasa: wszędzie. Przeliczam…”"); gainOverdrive(6); return; }
+  if (prop.img === "lodowka") { toast("🚋 Lodówkowy tramwaj mruczy. Kaczka-GPS: „Trasa do Ziarna przeliczona. Następny przystanek: absurd”"); gainOverdrive(6); return; }
   toast(prop.label || "Nic tu nie ma. Prawie.");
 }
 function talkNpc(npc) {
@@ -570,9 +570,9 @@ function talkNpc(npc) {
   if (sideQuestTalk(npc)) return;
   if (npc.id === "kruk" && q === 3) {
     startDialog([
-      { speaker: "Kruk Kartograf", img: "kaczka", text: "Mapa skrótów? Archiwizuję ją. Dla bezpieczeństwa. Mojego. I błysku. Głównie błysku." },
-      { speaker: "Marcin", img: "marcin", text: "Bez mapy północ NIE NADEJDZIE! Będziesz archiwistą wieczoru! NA ZAWSZE! …Przepraszam, poniosło mnie." },
-      { speaker: "Kruk Kartograf", img: "kaczka", text: "…Dobrze. Ale Lucyfer ma mi oddać błyszczącą zawieszkę. Kiedyś. Zapisałem w archiwum. Pod „długi”.",
+      { speaker: "Kruk Kartograf", img: "kaczka", text: "Mapa skrótów? Tak, mam ją. Schowałem ją do archiwum, bo indyk kazał mi ją ukryć, a błyszczące rzeczy i tak zawsze lądują u mnie. Bez mapy nie traficie na Księżyc, wiem. Dlatego rozmawiamy." },
+      { speaker: "Marcin", img: "marcin", text: "Rozumiesz, co to znaczy?! Bez mapy nie dojdziemy do indyka, północ NIE NADEJDZIE i będziesz archiwistą jednego wieczoru! NA ZAWSZE! …Przepraszam. Poniosło mnie. Ale mapa naprawdę jest nam potrzebna." },
+      { speaker: "Kruk Kartograf", img: "kaczka", text: "…Dobrze, oddam mapę. Indyk płacił mi błyskotkami za milczenie, ale wieczność bez północy brzmi nudno nawet dla archiwisty. Powiedzcie Lucyferowi, że nadal jest mi winien błyszczącą zawieszkę. Zapisałem to pod „długi”.",
         choices: [
           { label: "🗺️ „Umowa stoi”", effect: () => bond(4) },
           { label: "🥚 Daj krukowi 10 jajek", effect: () => { if (state.eggs >= 10) state.eggs -= 10; addScore(150); } },
@@ -582,42 +582,42 @@ function talkNpc(npc) {
   }
   if (npc.id === "ges" && state.zoneId === "market" && q === 6) {
     startDialog([
-      { speaker: "Gęś-kontrolerka", img: "ges", text: "Bileciki do kontroli. Paragraf trzeci… …To wy. Drużyna Lucyfera. Bileciki. Proszę. Spokojnie." },
-      { speaker: "Piotr", img: "piotr", text: "Mamy bilet Marcina. Pretensji nie mamy. Sto lat to długo. Spokojnie." },
-      { speaker: "Gęś-kontrolerka", img: "ges", setka: "ges", text: "Przepuściłam indyka bez biletu, bo płakał. Urzędowo: błąd. Po ludzku… po gęsiu: serce. Od tej pory liczę bilety, żeby nie liczyć lat. Weźcie drugą Łyżkę. I powodzenia, drużyno." },
+      { speaker: "Gęś-kontrolerka", img: "ges", text: "Bileciki do kontroli, paragraf trzeci… Chwila. To wy — drużyna Lucyfera, ta od skrótu. Pokażcie bilet z tramwaju, a przepuszczę was dalej i powiem, gdzie jest druga Łyżka." },
+      { speaker: "Piotr", img: "piotr", text: "Bilet mamy. Pretensji nie mamy. Spokojnie, gęsiu — wiemy, że sto lat kontroli to długo." },
+      { speaker: "Gęś-kontrolerka", img: "ges", setka: "ges", text: "Muszę wam coś wyznać, bo to moja wina, że indyk uciekł z Ziarnem: przepuściłam go bez biletu, bo płakał. Urzędowo to błąd. Po gęsiu — serce. Od stu lat liczę bilety, żeby nie liczyć lat. Weźcie drugą Łyżkę Legendy i idźcie na Księżyc. Naprawcie to, co ja zepsułam." },
     ], () => { state.spoons = Math.max(state.spoons, 2); fanfare(); advanceQuest(); });
     return;
   }
   if (npc.id === "konduktor" && q === 11) {
     startDialog([
-      { speaker: "Konduktor Kaczor", img: "kaczka", text: "Ziarno Północy w wagonie?! Zabezpieczam przedział! Gęś, ty pilnujesz drzwi! Kaczor, ty… też jesteś kaczką. Pilnuj siebie." },
-      { speaker: "Gęś-kontrolerka", img: "ges", text: "Tym razem nikt nie przejdzie bez biletu. Nawet północ. Zwłaszcza północ. Bileciki do kontroli, wieczności." },
+      { speaker: "Konduktor Kaczor", img: "kaczka", text: "Macie Ziarno Północy w moim pociągu?! Dobrze, to znaczy, że plan działa: wieziemy je do Rzymu, a ja zabezpieczam przedział. Gęś, pilnujesz drzwi. Kaczor… ty też jesteś kaczką, więc pilnuj siebie." },
+      { speaker: "Gęś-kontrolerka", img: "ges", text: "Tym razem nikt nie przejdzie bez biletu — indyk już raz mnie oszukał łzami. Nawet północ pokaże bilecik. Zwłaszcza północ. Do Rzymu dojedziecie bezpiecznie, drużyno." },
     ], advanceQuest);
     return;
   }
   if (npc.id === "indykDuch" && q === 13) {
     startDialog([
-      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "Przyszliście po klucz. I po przeprosiny, które grzęzną mi w gardle jak ziarno. Sto lat byłem strażnikiem. Potem… tylko indykiem, który się bał." },
-      { speaker: "Ogórczak", img: "ogorczak", text: "Matka Kura nie zapomina swoich dzieci. Nawet tych, co zbłądzili na Księżyc i ukradli północ. Wracaj do kurnika, indyku. Tam jest ciepło.",
+      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "Przyszliście po klucz do bazyliki. Jest u mnie, tak jak obiecałem na Księżycu. I przepraszam — za Ziarno, za zatrzymaną północ, za wszystko. Sto lat byłem strażnikiem, a potem zostałem tylko indykiem, który bał się zapomnienia." },
+      { speaker: "Ogórczak", img: "ogorczak", text: "Indyku, Matka Kura nie zapomina swoich dzieci — nawet tych, które zbłądziły na Księżyc i ukradły północ ze strachu. Oddaj nam klucz, a po Pasterce wracaj do kurnika. Tam jest ciepło i ktoś na ciebie czeka.",
         choices: [
           { label: "❤️ „Wybaczamy. Wracaj do domu”", effect: () => bond(8) },
           { label: "🥄 „Klucz. I obiecaj: zero kradzieży czasu”", effect: () => addScore(200) },
         ] },
-      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "Klucz do bazyliki jest wasz. A ja… wracam do kurnika. Może ktoś jeszcze pamięta moje imię. Może Matka Kura." },
+      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "Klucz jest wasz. Idźcie na Plac św. Piotra i otwórzcie bazylikę przed północą. A ja wracam do kurnika — może ktoś jeszcze pamięta moje imię. Może Matka Kura." },
     ], () => { state.hasKey = true; toast("🗝️ Klucz do bazyliki"); advanceQuest(); });
     return;
   }
   if (npc.id === "matkaKura") {
-    startDialog([{ speaker: "Matka Kura", img: "kura", text: "Ko ko ko, ko. (Tłumaczenie Lucyfera: „Moje dzieci. Drzwi Północy czekają, a ja czekam z nimi”.)" }]);
+    startDialog([{ speaker: "Matka Kura", img: "kura", text: "Ko ko ko, ko. (Lucyfer tłumaczy: „Moje dzieci, Drzwi Północy czekają w bazylice — a ja czekam razem z nimi. Idźcie, już prawie północ”.)" }]);
     return;
   }
   const lines = {
-    kaczkaGps: "Kaczka-GPS: „Przeliczam trasę… Watykan. Nadal zupełny przypadek. Za 0 metrów: sklep. Polecam jajka”.",
-    kogut: "Kogut: „Pianie o północy? Przy pasterce? Czasy się zmieniają, drużyno. Grzbiety proste!”",
-    ges: "Gęś-kontrolerka: „Bilet ważny do północy. Łyżka też. Serce — bezterminowo. To nie regulamin. To ja”.",
-    kruk: "Kruk: „Archiwum zamknięte. Mapa już wasza. Błyskotki nadal moje”.",
-    konduktor: "Konduktor: „Następna stacja: Rzym. A potem skrót. Proszę nie karmić północy”.",
-    indykDuch: "Boss-indyk: „Dziękuję. Za przebaczenie. I za to, że ktoś jeszcze pamięta”.",
+    kaczkaGps: "Kaczka-GPS: „Trasa do Watykanu przeliczona i aktualna. Za 0 metrów: mój sklep — kupcie jajka, rybę dla Lucyfera i ruszajcie dalej za Ziarnem”.",
+    kogut: "Kogut: „Czekam z pianiem do północy, bo dopiero wtedy zaczyna się Pasterka. Jak odzyskacie Ziarno, zapieję tak, że usłyszy mnie cały Watykan. Grzbiety proste, drużyno!”",
+    ges: "Gęś-kontrolerka: „Wasz bilet jest ważny do północy, tak jak Łyżki Legendy. Idźcie dalej za Ziarnem — a ja dopilnuję, żeby indyk już nikogo nie oszukał. Serce mam bezterminowo. To nie regulamin. To ja”.",
+    kruk: "Kruk: „Mapa skrótów jest już wasza, więc traficie na Księżyc bez błądzenia. Archiwum zamykam, błyskotki zostają moje — a wy ratujcie północ”.",
+    konduktor: "Konduktor: „Następna stacja: Rzym, potem katakumby i klucz do bazyliki. Ziarno wieziemy bezpiecznie. Proszę nie karmić północy przed czasem”.",
+    indykDuch: "Boss-indyk: „Klucz macie, więc idźcie otworzyć bazylikę. Dziękuję za przebaczenie — i za to, że ktoś jeszcze pamięta moje imię”.",
   };
   const rel = relationLevel(npc.id);
   const relLine = rel >= 3 ? " (Przyjaźń poziom 3: „Dla was zawsze mam czas, drużyno”.)" : rel >= 2 ? " (Relacja rośnie — NPC uśmiecha się na wasz widok.)" : "";
@@ -636,7 +636,7 @@ function finale() {
     if (!guards.length) {
       for (let i = 0; i < 4; i++) { const e = EN(i % 2 ? "ges" : "kura", 1150 + i * 200, 820); e.finaleGuard = true; zone().enemies.push(e); }
       toast("🌙 Drzwi Północy są ciężkie bez Rady Absurdu — strażniczy drób broni finału! Pokonaj go, potem E na portalu.");
-      partySay(2, "STRAŻNICZE KURY W BAZYLICE. OCZYWIŚCIE. NORMALNY WIECZÓR.");
+      partySay(2, "STRAŻNICZE KURY BRONIĄ DRZWI! ŁYŻKI W DŁOŃ, DRUŻYNO!");
       return;
     }
     toast(`🌙 Strażniczy drób jeszcze broni Drzwi (${guards.length})! Łyżka J!`);
@@ -651,17 +651,17 @@ function finale() {
   if (allies >= 5) unlockAchievement("council");
   startDialog([
     ...brainrotFinaleLines(),
-    { speaker: "Lucyfer 🐈‍⬛", img: "lucyfer", text: "Trzy Łyżki. Ziarno Północy. Zostaje serce Strażnika — moja złota zawieszka. Nosiłem ją sto lat. Koty nie płaczą. To kurz z bazyliki." },
-    { speaker: "Marcin", img: "marcin", text: "Lucyfer… nie musisz. Serio. Znajdziemy inny sposób! Zawsze jest inny sposób!" },
-    { speaker: "Lucyfer", img: "lucyfer", text: "Muszę. I chcę. Dom to nie miejsce, Marcin. Dom to drużyna. Nawet taka, która słyszy kaczki-GPS.",
+    { speaker: "Lucyfer 🐈‍⬛", img: "lucyfer", text: "Mamy wszystko, czego potrzebują Drzwi: trzy Łyżki i Ziarno Północy. Zostaje ostatni element — serce Strażnika, moja złota zawieszka, którą nosiłem sto lat. Oddaję ją dobrowolnie. Koty nie płaczą. To kurz z bazyliki." },
+    { speaker: "Marcin", img: "marcin", text: "Lucyfer, nie musisz oddawać zawieszki! Serio! Znajdziemy inny sposób otwarcia Drzwi! Zawsze jest inny sposób, prawda?! …Prawda?" },
+    { speaker: "Lucyfer", img: "lucyfer", text: "Muszę — i chcę. Zawieszka otwiera Drzwi tylko oddana z własnej woli, a ja wolę północ z wami niż sto lat samotnej służby. Dom to nie miejsce, Marcin. Dom to drużyna. Nawet taka, która słyszy kaczki-GPS.",
       choices: [
         { label: "🌙 „Otwieramy Drzwi Północy”", effect: () => bond(10) },
         { label: "🐾 Pogłaszcz Lucyfera jeszcze raz", effect: () => { bond(10); state.care.happy = 100; } },
       ] },
-    { speaker: "Matka Kura", img: "kura", text: "Ko ko ko! Ko! (Zegar bije północ. Pasterka się zaczyna. Moje dzieci wróciły do domu.)" },
+    { speaker: "Matka Kura", img: "kura", text: "Ko ko ko! Ko! (Zegar bije północ, Pasterka się zaczyna, a Matka Kura mówi: „Moje dzieci wróciły do domu. Wszystkie. Nawet indyk”.)" },
     { speaker: "Piotr", img: "piotr", text: "Wiedziałem." },
     { speaker: "Marcin", img: "marcin", text: "NIE WIEDZIAŁEŚ!" },
-    { speaker: "Lucyfer", img: "lucyfer", text: "Wiedział. Tylko trochę. Nowi Strażnicy Skrótów: Ogórczak, Piotr i Marcin. A ja zostaję. Ktoś musi was karmić rybą. Znaczy… wy mnie. Strażnicy też głodnieją." },
+    { speaker: "Lucyfer", img: "lucyfer", text: "Wiedział. Tylko trochę — jak każdy, kto zna skrót. Ogłaszam więc oficjalnie: nowi Strażnicy Skrótów to Ogórczak, Piotr i Marcin. A ja zostaję z wami. Ktoś musi was pilnować. I karmić mnie rybą. Strażnicy też głodnieją." },
   ], winGame);
 }
 function bestTime() {
@@ -695,7 +695,7 @@ function careFeed() {
   state.fish--; state.care.hunger = clamp(state.care.hunger + 42, 0, 100);
   state.care.happy = clamp(state.care.happy + 8, 0, 100); bond(5);
   carePose("lucyferJedzenie", 2.4); unlockAchievement("feedCat");
-  toast("🐟 Lucyfer je. Godnie. „Akceptowalne. Bardzo akceptowalne”"); beep(660, .12, "sine"); updateHud(true);
+  toast("🐟 Lucyfer je rybę. „Akceptowalne. Bardzo akceptowalne. Strażnik ma siły na dalszą drogę”"); beep(660, .12, "sine"); updateHud(true);
 }
 function carePet() {
   state.care.happy = clamp(state.care.happy + 16, 0, 100); bond(4);
@@ -707,7 +707,7 @@ function carePlay() {
   if (state.yarn <= 0) { toast("🧶 Brak włóczki — kup w sklepie"); return; }
   state.yarn--; state.care.happy = clamp(state.care.happy + 30, 0, 100);
   state.care.energy = clamp(state.care.energy - 12, 0, 100); bond(6);
-  carePose("lucyferZabawa", 2.6); toast("🧶 Lucyfer poluje na włóczkę. „Skrót pokonany. Włóczka też”"); updateHud(true);
+  carePose("lucyferZabawa", 2.6); toast("🧶 Lucyfer poluje na włóczkę. „Włóczka pokonana. Teraz możemy wracać do ratowania północy”"); updateHud(true);
 }
 function careSleep(atHome) {
   state.care.energy = 100; state.care.hunger = clamp(state.care.hunger - 10, 0, 100); bond(3);
@@ -724,9 +724,9 @@ function updateCare(dt) {
   c.poseT = Math.max(0, c.poseT - dt);
   c.warnT -= dt;
   if (c.warnT <= 0 && state.mode === "playing") {
-    if (c.hunger < 25) { toast("🐈‍⬛ Lucyfer: „Strażnik głodny. Ryba. Klawisz V. Godnie, ale szybko”"); c.warnT = 45; }
-    else if (c.happy < 25) { toast("🐈‍⬛ Lucyfer domaga się głaskania (C). „To nie prośba. To dekret”"); c.warnT = 45; }
-    else if (c.energy < 20) { toast("🐈‍⬛ Lucyfer ziewa. „Sto lat służby. Jedna drzemka. N”"); c.warnT = 45; }
+    if (c.hunger < 25) { toast("🐈‍⬛ Lucyfer: „Jestem głodny, drużyno. Ryba, klawisz V — godnie, ale szybko, bo północ czeka”"); c.warnT = 45; }
+    else if (c.happy < 25) { toast("🐈‍⬛ Lucyfer domaga się głaskania (C). „Strażnik też potrzebuje czułości. To dekret, nie prośba”"); c.warnT = 45; }
+    else if (c.energy < 20) { toast("🐈‍⬛ Lucyfer ziewa. „Sto lat służby robi swoje. Drzemka, klawisz N, a potem dalej za Ziarnem”"); c.warnT = 45; }
   }
   if (bondLevel() >= 2) { // Lucyfer zbiera pobliskie jajka
     for (const pk of zone().pickups) {
@@ -951,8 +951,8 @@ function useAbility() {
   if (state.mode !== "playing" || p.abilityCd > 0) return;
   const hero = HEROES[state.heroIdx];
   if (hero.id === "ogorczak") { p.dashT = .32; p.abilityCd = 1.6; burst(p.x, p.y - 40, "#9fe870", 14); }
-  if (hero.id === "piotr") { p.freezeT = 3; p.abilityCd = 8; toast("🧘 Piotr: „Spokojnie”. Drób zamiera. Nawet gęś. Zwłaszcza gęś."); burst(p.x, p.y - 60, "#aee7ff", 22); }
-  if (hero.id === "marcin") { p.dashT = .55; p.abilityCd = 2.6; toast("😱 Marcin: „AAAAA! TO JEST TEN SKRÓT?!” (technika sprintu)"); burst(p.x, p.y - 40, "#7fb2ff", 16); }
+  if (hero.id === "piotr") { p.freezeT = 3; p.abilityCd = 8; toast("🧘 Piotr: „Spokojnie”. Aura działa — drób zamiera i drużyna może przejść dalej."); burst(p.x, p.y - 60, "#aee7ff", 22); }
+  if (hero.id === "marcin") { p.dashT = .55; p.abilityCd = 2.6; toast("😱 Marcin sprintuje z paniki: „AAAAA! TO JEST TEN SKRÓT?!” — i to działa."); burst(p.x, p.y - 40, "#7fb2ff", 16); }
   beep(920, .1, "sine");
 }
 function attack() {
@@ -1043,7 +1043,7 @@ function hurtPlayer(fromX) {
     state.hearts = state.maxHearts;
     state.eggs = Math.max(0, state.eggs - 10);
     state.player.x = zone().spawn.x; state.player.y = zone().spawn.y;
-    toast("💫 Drużyna budzi się przy wejściu. Piotr: „Spokojnie. Jeszcze raz”. Marcin: „JESZCZE RAZ?!”");
+    toast("💫 Drużyna budzi się przy wejściu do strefy. Piotr: „Spokojnie, próbujemy jeszcze raz”. Marcin: „JESZCZE RAZ?! …Dobra, dla północy!”");
     bond(2);
   }
   updateHud(true);
@@ -1251,50 +1251,50 @@ const SECRET_FEATHERS = [
   { id: "feather-catacombs", zone: "catacombs", x: 2280, y: 340 },
 ];
 const NPC_LINES = {
-  lucyfer: ["Strażnik obserwuje. I ocenia.", "Sto lat służby. Zero podwyżek. Jedna ryba by pomogła.", "Skrót istnieje. Zawsze istnieje."],
-  kaczkaGps: ["Przeliczam trasę…", "Za 200 metrów skręć w absurd.", "Wykryto objazd przez kurnik. Zalecam.", "Cel po lewej. Albo prawej. Przeliczam."],
-  kogut: ["Pianie o północy? Przy pasterce? Czasy się zmieniają.", "Grzbiet prosty, dziób w górę. Tak się stoi na warcie.", "Ktoś widział moje ziarno? Było tu. Przed chwilą."],
-  kruk: ["Archiwizuję. Wszystko. Nawet tę rozmowę.", "Błyskotka? Gdzie? …Fałszywy alarm.", "Mapa była moja. Znaczy: archiwalna."],
-  ges: ["Bileciki do kontroli.", "Regulamin, paragraf trzeci: drób też ma zasady.", "…Czasem śni mi się ten jeden bilet. Ten jeden."],
-  konduktor: ["Następna stacja: Rzym. A potem skrót.", "Wagon restauracyjny serwuje ziarno. Tylko ziarno.", "Proszę nie karmić północy."],
-  indykDuch: ["Sto lat służby… i jeden błąd.", "Czy Matka Kura jeszcze o mnie pamięta?", "Duma boli bardziej niż łyżka."],
-  matkaKura: ["Ko ko ko. (Ciepło. Bardzo ciepło.)", "Ko… ko. (Wszystkie moje dzieci wracają do domu.)"],
-  soltys: ["Festiwal przed pasterką musi się odbyć. Północ poczeka, tradycja nie.", "Zaginione pióra Strażników… ktoś je widział. Ktoś zawsze widzi."],
-  kucharka: ["Pieróg to nie danie. Pieróg to argument.", "Marcin wygląda na głodnego. Wszyscy wyglądają na głodnych."],
-  zielarka: ["Zioła leczą. Plotki też, ale wolniej.", "Sowa widzi w ciemności. I w ludziach. Zwłaszcza w ludziach."],
-  rybak: ["Ryba bierze, gdy drużyna jest cicho. Marcin, słyszałeś?", "Królowa Gęś rządzi jeziorem. I moim humorem."],
-  zawiadowca: ["Rozkład jazdy jest święty. Duch tramwaju — mniej.", "Peron trzeci nie istnieje. Proszę tam nie chodzić. Zwłaszcza nocą."],
-  mechanik: ["Tramwaj z lodówki? Normalna sprawa. Duch w środku? Też normalna.", "Klucz francuski, ziarno i cierpliwość. Tyle trzeba."],
-  ogrodnik: ["Ogrody pamiętają wszystkie pasterki. I wszystkie pierogi.", "Zioła rosną tu szybciej. Święta ziemia i dobra woda."],
+  lucyfer: ["Obserwuję drużynę. I oceniam. Na razie: dobrze.", "Sto lat służby i ani jednej podwyżki. Jedna ryba by pomogła.", "Skrót istnieje. Zawsze istnieje. Trzeba tylko iść razem."],
+  kaczkaGps: ["Przeliczam trasę do Ziarna…", "Za 200 metrów skręć w absurd, potem prosto do Watykanu.", "Wykryto objazd przez kurnik. Zalecam — jest krótszy.", "Cel jest blisko. Przeliczam, żebyście nie minęli północy."],
+  kogut: ["Pieję dopiero o północy, na Pasterkę. Czasy się zmieniają.", "Grzbiet prosty, dziób w górę — tak się stoi na warcie przed świętem.", "Ktoś widział moje ziarno? Było tu przed chwilą, przy kurniku."],
+  kruk: ["Archiwizuję wszystko. Nawet tę rozmowę. Dla historii.", "Błyskotka? Gdzie? …Fałszywy alarm, wracam do archiwum.", "Mapa skrótów była archiwalna. Teraz jest wasza — używajcie jej mądrze."],
+  ges: ["Bileciki do kontroli, drużyno. Wasze są ważne do północy.", "Regulamin, paragraf trzeci: drób też ma zasady, ale serce jest ważniejsze.", "…Czasem śni mi się ten jeden bilet. Ten, którego indyk nie miał."],
+  konduktor: ["Następna stacja: Rzym. Potem katakumby i klucz.", "W wagonie restauracyjnym serwujemy ziarno. Tylko ziarno, ale świeże.", "Proszę nie karmić północy przed czasem — Ziarno wieziemy do bazyliki."],
+  indykDuch: ["Sto lat służby… i jeden błąd, który zatrzymał czas.", "Czy Matka Kura jeszcze o mnie pamięta? Drużyna mówi, że tak.", "Duma boli bardziej niż Łyżka. Ale przebaczenie leczy."],
+  matkaKura: ["Ko ko ko. (Ciepło, dzieci. Bardzo ciepło.)", "Ko… ko. (Wszystkie moje dzieci wracają do domu na Pasterkę.)"],
+  soltys: ["Festiwal przed Pasterką musi się odbyć, ale najpierw północ musi nadejść.", "Zaginione pióra Strażników ktoś widział. Ktoś zawsze widzi — zapytajcie we wiosce."],
+  kucharka: ["Pieróg to nie danie, pieróg to argument. Siadajcie i jedzcie.", "Marcin wygląda na głodnego. Wszyscy wyglądacie na głodnych, drużyno."],
+  zielarka: ["Zioła leczą ciało, a przebaczenie — resztę. Oba się przydadzą.", "Sowa widzi w ciemności i w ludziach. W was widzę zmęczenie i dobre serca."],
+  rybak: ["Ryba bierze, gdy drużyna jest cicha. Marcin, słyszałeś?", "Królowa Gęś rządzi jeziorem i moim humorem. Uważajcie na nią."],
+  zawiadowca: ["Rozkład jazdy jest święty. Duch tramwaju — mniej, więc go omijajcie.", "Peron duchów nie istnieje w rozkładzie. Proszę tam nie chodzić nocą."],
+  mechanik: ["Tramwaj z lodówki to normalna sprawa. Duch w środku też, niestety.", "Klucz francuski, ziarno i cierpliwość — tyle trzeba na tym dworcu."],
+  ogrodnik: ["Ogrody pamiętają wszystkie Pasterki. I wszystkie pierogi z kaplicy.", "Zioła rosną tu szybciej — święta ziemia i dobra woda z fontanny."],
 };
 const NPC_GREET = {
-  lucyfer: "Idziemy. Północ nie poczeka. Znaczy — poczeka. Na tym polega problem.",
-  kaczkaGps: "Przeliczam trasę… Watykan. Nadal zupełny przypadek.",
-  kogut: "Drużyna! Grzbiety proste!",
-  kruk: "Archiwum zamknięte. Ale wy… wy możecie.",
-  ges: "Bileciki… ach, to wy. Przechodźcie. Z sercem.",
-  konduktor: "Ziarno zabezpieczone, drużyno!",
-  indykDuch: "…Dziękuję, że przyszliście.",
-  matkaKura: "Ko ko ko! (Dzieci! Wreszcie!)",
-  soltys: "Drużyna Lucyfera! Wioska was potrzebuje.",
-  kucharka: "Siadajcie, jedzcie. Potem ratujcie północ.",
-  zielarka: "Widzę was. I wasze zmęczenie. Zioła pomogą.",
-  rybak: "Cisza… ryba słucha. Dobrze, że jesteście.",
-  zawiadowca: "Bileciki… ach, drużyna. Peron trzeci omijajcie.",
-  mechanik: "O, drużyna! Tramwaj znowu stuka. Sam. W nocy.",
-  ogrodnik: "Witajcie w ogrodach. Uważajcie na kaplicę. I na pierogi.",
+  lucyfer: "Idziemy dalej za Ziarnem, drużyno. Północ poczeka — na tym polega problem, więc nie zwlekajmy.",
+  kaczkaGps: "Trasa aktualna: prosto za Ziarnem, kierunek Watykan. To zupełny przypadek.",
+  kogut: "Drużyna Lucyfera! Grzbiety proste — północ sama się nie uratuje!",
+  kruk: "Archiwum zamknięte, ale wy możecie wejść. Mapa już wasza.",
+  ges: "Bileciki… ach, to wy, drużyno. Przechodźcie — wasz bilet jest ważny do północy.",
+  konduktor: "Ziarno zabezpieczone w przedziale, drużyno. Jedziemy do Rzymu!",
+  indykDuch: "…Dziękuję, że przyszliście po klucz. I że nie przyszliście po zemstę.",
+  matkaKura: "Ko ko ko! (Dzieci! Wreszcie jesteście — Drzwi Północy czekają!)",
+  soltys: "Drużyna Lucyfera! Wioska szykuje festiwal i potrzebuje waszej pomocy.",
+  kucharka: "Siadajcie i jedzcie, drużyno. Najpierw obiad, potem ratowanie północy.",
+  zielarka: "Widzę was i wasze zmęczenie. Zioła pomogą wam dojść do bazyliki.",
+  rybak: "Cisza… ryba słucha. Dobrze, że jesteście — Lucyfer znowu będzie głodny.",
+  zawiadowca: "Bileciki… ach, to drużyna Lucyfera. Pociąg do Rzymu czeka, peron duchów omijajcie.",
+  mechanik: "O, drużyna! Duch tramwaju znowu stuka nocą. Może wy go uspokoicie.",
+  ogrodnik: "Witajcie w ogrodach watykańskich. Bazylika jest blisko — uważajcie na kaplicę. I na pierogi.",
 };
 const PARTY_BANTER = [
   { who: 1, text: "Spokojnie. Znam skrót." },
   { who: 2, text: "TO JEST TEN SKRÓT?!" },
-  { who: 0, text: "Idziemy jak kury do ziarna. Razem!" },
+  { who: 0, text: "Idziemy po Ziarno jak kury do ziarna. Razem!" },
   { who: 1, text: "Wiedziałem." },
   { who: 2, text: "NIE WIEDZIAŁEŚ!" },
-  { who: 0, text: "Ogórek się nie poddaje. Ogórek rośnie." },
-  { who: 2, text: "Czy ten kot właśnie nas ocenia?!" },
-  { who: 1, text: "Tak. I ma rację." },
-  { who: 0, text: "Północ jest jak jajko. Trzeba ją wysiedzieć." },
-  { who: 2, text: "Ja tylko chciałem normalny wtorek!" },
+  { who: 0, text: "Ogórek się nie poddaje. Ogórek rośnie — aż do Watykanu." },
+  { who: 2, text: "Czy Lucyfer właśnie nas ocenia?! Za co tym razem?!" },
+  { who: 1, text: "Tak. I ma rację. Idziemy dalej." },
+  { who: 0, text: "Północ jest jak jajko: trzeba ją wysiedzieć, a nie ukraść." },
+  { who: 2, text: "Ja tylko chciałem normalny wtorek, a ratuję północ z kotem!" },
 ];
 let banterT = 26, banterBubble = null;
 
@@ -1365,9 +1365,9 @@ function rollWeather(silent) {
   state.weather.t = 42 + Math.random() * 34;
   if (changed && !silent && state.mode === "playing") {
     toast(`🌦️ Pogoda: ${WEATHER_LABEL[next]}`);
-    if (next === "rain") partySay(2, "DESZCZ! Moja bluza! Moja godność!");
-    if (next === "wind") partySay(1, "Wiatr. Skrót też wieje. Spokojnie.");
-    if (next === "snow") partySay(0, "Śnieg! Jak pierze z nieba!");
+    if (next === "rain") partySay(2, "DESZCZ! Ślisko jak na lodzie — uważajcie, drużyno!");
+    if (next === "wind") partySay(1, "Wiatr wieje, ale nas nie zniesie. Spokojnie, idziemy dalej.");
+    if (next === "snow") partySay(0, "Śnieg jak pierze z nieba! Północ jest coraz bliżej!");
   }
 }
 function initAmbient() {
@@ -1393,7 +1393,7 @@ function updateAmbient(dt) {
         a.t = 7 + Math.random() * 8;
         if (Math.hypot(a.x - p.x, a.y - p.y) < 620 && Math.random() < .6) {
           state.cat.wx = a.x - p.x; state.cat.wy = a.y - p.y; state.cat.wanderT = 1.6; state.cat.sitT = 0;
-          if (Math.random() < .4) partySay(2, "Lucyfer poluje na motyla. Strażnik. Sto lat. Motyl.");
+          if (Math.random() < .4) partySay(2, "Lucyfer poluje na motyla. Sto lat służby, a motyl wygrywa?!");
         }
       }
     } else if (a.kind === "firefly") {
@@ -1422,7 +1422,7 @@ function updateNpcs(dt) {
       npc.phase += dt * 1.2; npc.moving = false;
       npc.speechT = Math.max(0, npc.speechT - dt);
       if (Math.hypot(p.x - npc.x, p.y - npc.y) < 300 && npc.speechT <= 0 && state.mode === "playing") {
-        npc.speech = "…Ała. Porozmawiajmy. E. Proszę.";
+        npc.speech = "…Ała. Wygrałyście. Porozmawiajmy — klawisz E, proszę.";
         npc.speechT = 3;
       }
       continue;
@@ -1474,8 +1474,8 @@ function activateOverdrive() {
   state.overdrive.t = 8;
   unlockAchievement("overdrive");
   bigBanner("🌈 BRAINROT OVERDRIVE 🌈", 2.4);
-  partySay(2, "CO SIĘ DZIEJE?! DRÓB TAŃCZY!");
-  setTimeout(() => partySay(1, "Spokojnie. To tylko overdrive."), 2600);
+  partySay(2, "OVERDRIVE! DRÓB TAŃCZY I NIE ATAKUJE — ZBIERAJCIE JAJKA!");
+  setTimeout(() => partySay(1, "Spokojnie. Overdrive mija, wracamy do zadania."), 2600);
   fanfare(); addShake(7);
   burst(state.player.x, state.player.y - 80, "#ff5d8f", 26);
   burst(state.player.x, state.player.y - 80, "#7fd4ff", 26);
@@ -1495,7 +1495,7 @@ function triggerEvent(kind) {
     state.event.activeT = 0;
     toast("🥟 ZDARZENIE: deszcz pierogów! Zbieraj, zanim wystygną!");
     bigBanner("🥟 DESZCZ PIEROGÓW 🥟", 2);
-    partySay(0, "Pierogi z nieba! Księżyc nas pamięta!");
+    partySay(0, "Deszcz pierogów! Księżyc pamięta drużynę — zbierajmy!");
     for (let i = 0; i < 10; i++) {
       zone().pickups.push(PK("pierog", clamp(p.x + (Math.random() - .5) * 900, 140, ZW - 140), clamp(p.y + (Math.random() - .5) * 420, 340, ZH - 90)));
     }
@@ -1503,12 +1503,12 @@ function triggerEvent(kind) {
     state.event.activeT = 30;
     toast("🌟 ZDARZENIE: złota godzina jajek — podwójne jajka przez 30 s!");
     bigBanner("🌟 ZŁOTA GODZINA JAJEK 🌟", 2);
-    partySay(2, "JAJKA! WSZĘDZIE JAJKA! …To dobrze, prawda?!");
+    partySay(2, "ZŁOTA GODZINA JAJEK! ZBIERAĆ, ZANIM MINIE!");
   } else if (k === "chicks") {
     state.event.activeT = 0;
     toast("🐤 ZDARZENIE: inwazja kurczaków! Pokonaj falę, zgarnij nagrodę!");
     bigBanner("🐤 INWAZJA KURCZAKÓW 🐤", 2);
-    partySay(1, "Kurczaki. Spokojnie. Łyżka w dłoń.");
+    partySay(1, "Inwazja kurczaków. Spokojnie — Łyżka w dłoń, klawisz J.");
     for (let i = 0; i < 6; i++) {
       const e = EN("kura", clamp(p.x + (i - 2.5) * 150, 160, ZW - 160), clamp(p.y - 260 + (i % 2) * 90, 340, ZH - 90));
       e.eventChick = true; e.hp = 1; e.maxHp = 1;
@@ -1519,12 +1519,12 @@ function triggerEvent(kind) {
     state.v6.festival.active = true;
     toast("🎪 ZDARZENIE: festiwal przed pasterką! W Wiosce Skrótów gra muzyka, a drób tańczy!");
     bigBanner("🎪 FESTIWAL PRZED PASTERKĄ 🎪", 2.2);
-    partySay(0, "Festiwal! Pierogi! Muzyka! Północ może chwilę poczekać!");
+    partySay(0, "Festiwal we wiosce! Pierogi i muzyka — a potem dalej na Pasterkę!");
     gainOverdrive(25);
   } else if (k === "duckGift") {
     state.event.activeT = 0;
-    toast("🦆 ZDARZENIE: Kaczka-GPS zostawiła prezent! „Za 0 metrów: niespodzianka”");
-    partySay(2, "Kaczka zostawiła prezent. NAWIGACJA MA SERCE!");
+    toast("🦆 ZDARZENIE: Kaczka-GPS zostawiła prezent! „Za 0 metrów: niespodzianka dla drużyny”");
+    partySay(2, "Kaczka-GPS zostawiła nam prezent! NAWIGACJA MA SERCE!");
     zone().pickups.push(PK("gift", clamp(p.x + 160, 140, ZW - 140), clamp(p.y + 40, 340, ZH - 90)));
     cluck();
   }
@@ -1535,12 +1535,12 @@ function triggerEvent(kind) {
 /* ---------- Prezenty Lucyfera ---------- */
 function catGift() {
   const roll = Math.random();
-  if (roll < .45) { state.fish++; toast("🐈‍⬛ Lucyfer przyniósł rybę. „Strażnicy też karmią. Czasem”"); }
+  if (roll < .45) { state.fish++; toast("🐈‍⬛ Lucyfer przyniósł rybę. „Drużyna też musi jeść. Strażnik pamięta”"); }
   else if (roll < .8) { state.eggs += 6; state.eggsTotal += 6; toast("🐈‍⬛ Lucyfer przyniósł 6🥚. Skąd? Nie pytaj strażnika."); }
-  else { state.yarn++; toast("🐈‍⬛ Lucyfer przyniósł włóczkę. „To nie prezent. To wyzwanie”"); }
+  else { state.yarn++; toast("🐈‍⬛ Lucyfer przyniósł włóczkę. „To nie prezent, to zaproszenie do zabawy. Klawisz B”"); }
   bond(3); meowSound();
   burst(lucyferPos.x, lucyferPos.y - 60, "#ffd23f", 16);
-  partySay(0, "Lucyfer nas kocha. Po kociemu, ale kocha.");
+  partySay(0, "Lucyfer przynosi nam prezenty. Po kociemu, ale to miłość.");
   updateHud(true);
 }
 
@@ -1552,7 +1552,7 @@ function updateSecrets() {
     if (Math.hypot(p.x - f.x, p.y - f.y) < 64) {
       state.feathersFound.push(f.id);
       addScore(500, f.x, f.y - 70, "🪶 ZŁOTE PIÓRO +500");
-      toast(`🪶 Ukryte złote pióro ${state.feathersFound.length}/3! Lucyfer: „Znalazłeś. Nieźle, strażniku”`);
+      toast(`🪶 Ukryte złote pióro ${state.feathersFound.length}/3! Lucyfer: „Znalazłeś pióro Strażników. Nieźle, drużyno”`);
       fanfare(); gainOverdrive(20);
       if (state.feathersFound.length >= 3) unlockAchievement("feathers");
       updateHud(true); saveGame(true);
@@ -1589,15 +1589,15 @@ function startMini(kind) {
     }
     state.mini = { kind, t: 0, limit: 50, idx: 0, pts, comments: 0 };
     state.mode = "playing";
-    toast("🦆 Kaczka-GPS: „Wyścig! Przeliczam trasę… biegnij za znacznikami!”");
-    partySay(2, "Wyścig z nawigacją. TO SIĘ NIE MOŻE UDAĆ!");
+    toast("🦆 Kaczka-GPS: „Wyścig! Biegnijcie za znacznikami po kolei, a Tralalero odda Fragment!”");
+    partySay(2, "Wyścig o Fragment! BIEGNIEMY ZA ZNACZNIKAMI, DRUŻYNO!");
   } else if (kind === "feed") {
     const hens = [];
     for (let i = 0; i < 9; i++) hens.push({ x: clamp(p.x + (Math.random() - .5) * 700, 160, ZW - 160), y: clamp(p.y + (Math.random() - .5) * 380, 350, ZH - 90), phase: Math.random() * TAU, fedCd: 0, facing: 1 });
     state.mini = { kind, t: 0, limit: 32, hens, grains: [], fed: 0, throws: 0 };
     state.mode = "playing";
     toast("🌾 Karmienie kur: rzucaj ziarno klawiszem G albo klikiem!");
-    partySay(0, "Kury! Ziarno! Szczęście!");
+    partySay(0, "Karmimy kury ziarnem — szczęśliwe kury, szczęśliwa drużyna!");
   } else if (kind === "fishing") {
     state.mini = { kind, t: 0, pos: 0, dir: 1, speed: 68, attempts: 3, caught: 0 };
     state.mode = "mini";
@@ -1639,7 +1639,7 @@ function endMini(rewarded) {
 }
 function cancelMini() {
   if (!state.mini) return false;
-  toast("🎮 Mini-gra przerwana. Kaczka-GPS: „Trasa anulowana. Bez urazy”");
+  toast("🎮 Mini-gra przerwana. Kaczka-GPS: „Trasa anulowana, wracamy do zadania. Bez urazy”");
   endMini(false);
   return true;
 }
@@ -1673,7 +1673,7 @@ function miniAction(input) {
       const eggs = m.caught * 6;
       state.eggs += eggs; state.eggsTotal += eggs;
       toast(`🎣 Koniec łowienia: ${m.caught} ryb i +${eggs}🥚 od zachwyconej Kaczki-GPS`);
-      if (m.caught >= 2) partySay(1, "Wiedziałem. Ryby lubią spokój.");
+      if (m.caught >= 2) partySay(1, "Wiedziałem. Ryby dla Lucyfera lubią spokój i cierpliwość.");
       endMini(true);
     }
     return true;
@@ -1724,10 +1724,10 @@ function updateMini(dt) {
       state.eggs += reward; state.eggsTotal += reward;
       unlockAchievement("race"); addScore(400);
       toast(`🏆 Wyścig ukończony w ${m.t.toFixed(1)} s! Nagroda +${reward}🥚. Kaczka-GPS: „Trasa przeliczona. Jesteś szybszy niż absurd”`);
-      partySay(2, "WYGRALIŚMY Z NAWIGACJĄ?!");
+      partySay(2, "WYGRALIŚMY WYŚCIG! FRAGMENT JEST NASZ?!");
       endMini(true);
     } else if (m.t >= m.limit) {
-      toast("🦆 Kaczka-GPS: „Czas minął. Przeliczam… porażkę. Spróbuj jeszcze raz”");
+      toast("🦆 Kaczka-GPS: „Czas minął, drużyno. Przeliczam trasę od nowa — spróbujcie jeszcze raz”");
       endMini(false);
     }
   } else if (m.kind === "feed") {
@@ -1764,7 +1764,7 @@ function updateMini(dt) {
       if (m.fed >= 10) unlockAchievement("feedHens");
       bond(m.fed >= 10 ? 5 : 2);
       toast(`🌾 Koniec karmienia: ${m.fed} kur nakarmionych, +${reward}🥚. Matka Kura byłaby dumna.`);
-      partySay(0, "Kury szczęśliwe, ja szczęśliwy. Prosta matematyka.");
+      partySay(0, "Kury nakarmione i szczęśliwe. Prosta matematyka drużyny.");
       endMini(true);
     }
   } else if (m.kind === "fishing") {
@@ -1805,7 +1805,7 @@ function updateMini(dt) {
       state.eggs += reward; state.eggsTotal += reward;
       bond(m.bestCombo >= 8 ? 6 : 3);
       toast(`🎵 Kolęda skończona: ${m.hits}/${m.total} trafień, najlepsze combo x${m.bestCombo}, +${reward}🥚. Chór drobiu kłania się.`);
-      partySay(2, "ŚPIEWAŁEM Z KURAMI. I BYŁO PIĘKNIE.");
+      partySay(2, "ŚPIEWAŁEM KOLĘDĘ Z KURAMI. I RYTM SIĘ ZGADZAŁ!");
       endMini(true);
     }
   }
@@ -1820,7 +1820,7 @@ function togglePhoto(force) {
   if (document.body && document.body.classList) document.body.classList.toggle("photo-mode", on);
   if (on) {
     if (state.mode === "playing") state.mode = "photo";
-    partySay(2, "Zdjęcie! Czy wyglądam jak strażnik?!");
+    partySay(2, "Tryb foto! Czy wyglądam jak Strażnik Skrótów?!");
   } else if (state.mode === "photo") state.mode = "playing";
   return on;
 }
@@ -1898,8 +1898,8 @@ function updateV5(dt) {
   if (banterBubble) { banterBubble.t -= dt; if (banterBubble.t <= 0) banterBubble = null; }
   if (banterT <= 0) {
     banterT = 30 + Math.random() * 26;
-    if (state.hearts <= 1) partySay(2, "MAŁO SERC! MAŁO SERC! FONTANNA, GDZIE JEST FONTANNA?!");
-    else if (state.care.hunger < 25) partySay(1, "Lucyfer głodny. Ryba. Spokojnie, ale szybko.");
+    if (state.hearts <= 1) partySay(2, "MAŁO SERC! FONTANNA ALBO SKLEP, SZYBKO, DRUŻYNO!");
+    else if (state.care.hunger < 25) partySay(1, "Lucyfer jest głodny. Ryba, klawisz V. Spokojnie, ale szybko.");
     else {
       const line = PARTY_BANTER[Math.floor(Math.random() * PARTY_BANTER.length)];
       partySay(line.who, line.text);
@@ -2099,9 +2099,9 @@ function useItem(id) {
   if ((v.inv[id] || 0) <= 0) { toast("🎒 Nie masz tego przedmiotu"); return false; }
   if (id === "herb" || id === "featherItem" || id === "twig") { toast(`${ITEM_DEFS[id].icon} To składnik craftingu (K przy straganie/ognisku) albo prezent`); return false; }
   removeItem(id, 1);
-  if (id === "grain") { v.team.hunger = clamp(v.team.hunger + 14, 0, 100); gainOverdrive(8); toast("🌾 Drużyna podjada ziarno. Marcin: „JAK KURY. DOSŁOWNIE JAK KURY.”"); }
+  if (id === "grain") { v.team.hunger = clamp(v.team.hunger + 14, 0, 100); gainOverdrive(8); toast("🌾 Drużyna podjada ziarno i odzyskuje siły. Marcin: „JEMY JAK KURY. DLA PÓŁNOCY.”"); }
   if (id === "berry") { v.team.hunger = clamp(v.team.hunger + 18, 0, 100); v.team.energy = clamp(v.team.energy + 10, 0, 100); toast("🫐 Jagody skrótów smakują jak wieczór przed pasterką."); }
-  if (id === "pierogItem") { v.team.hunger = clamp(v.team.hunger + 42, 0, 100); state.hearts = Math.min(state.maxHearts, state.hearts + 1); toast("🥟 Pieróg podróżny. Ogórczak: „Smak domu. I skrótu.”"); }
+  if (id === "pierogItem") { v.team.hunger = clamp(v.team.hunger + 42, 0, 100); state.hearts = Math.min(state.maxHearts, state.hearts + 1); toast("🥟 Pieróg podróżny przywraca siły. Ogórczak: „Smak domu. Teraz dojdziemy do bazyliki”"); }
   if (id === "potion") { state.hearts = Math.min(state.maxHearts + 2, state.hearts + 2); v.team.energy = clamp(v.team.energy + 16, 0, 100); toast("🧪 Mikstura północy błyszczy. Serca wracają."); burst(state.player.x, state.player.y - 80, "#b18cff", 22); }
   if (id === "snackPower") { v.buffT = 30; v.team.hunger = clamp(v.team.hunger + 20, 0, 100); toast("🍯 PRZEKĄSKA MOCY! Szybkość i obrażenia w górę na 30 s!"); bigBanner("🍯 PRZEKĄSKA MOCY 🍯", 1.4); }
   if (id === "amulet") { gainOverdrive(50); state.v6.inv.amulet = (state.v6.inv.amulet || 0) + 1; toast("🧿 Amulet piór pulsuje. Overdrive +50, magnes jajek aktywny."); }
@@ -2161,19 +2161,19 @@ function giveGift(npc) {
   state.v6.gifts++;
   addRelation(npc.id, 9);
   challengeProgress("gift", 1);
-  toast(`🎁 ${npc.name} dostaje ${what}. „Dla drużyny Lucyfera… dziękuję.”`);
+  toast(`🎁 ${npc.name} dostaje ${what}. „Dziękuję, drużyno Lucyfera. Relacja rośnie, a północ jest bliżej”`);
   burst(npc.x, npc.y - 90, "#ff8fb3", 16); updateHud(true);
   return true;
 }
 function npcLineV6(id) {
   const lines = {
-    soltys: "Sołtys Kogut: „Wioska, festiwal, pasterka. Porządek musi być. I pierogi.”",
-    kucharka: "Kucharka Kwoka: „Głodni? Wszyscy są głodni. Siadajcie.”",
-    zielarka: "Zielarka Sowa: „Zioła, cisza i dobre decyzje. Tyle trzeba.”",
-    rybak: "Rybak Kaczor: „Jezioro słucha. Królowa Gęś też. Niestety.”",
-    zawiadowca: "Zawiadowczyni Gęś: „Rozkład, bilety, serce. W tej kolejności. Prawie.”",
-    mechanik: "Mechanik Kogut: „Tramwaj stuka, duch się kręci, a ja piję herbatę. Normalny dworzec.”",
-    ogrodnik: "Ogrodnik Kogut: „Ogrody kwitną nawet przed północą. Zwłaszcza przed północą.”",
+    soltys: "Sołtys Kogut: „Wioska szykuje festiwal przed Pasterką, ale bez północy nie ma święta. Pomóżcie nam w zadaniach pobocznych, a wioska pomoże wam. Porządek musi być. I pierogi”.",
+    kucharka: "Kucharka Kwoka: „Siadajcie i jedzcie, drużyno — głodny strażnik nie uratuje północy. Jak będziecie syci, ruszajcie dalej za Ziarnem”.",
+    zielarka: "Zielarka Sowa: „Widzę wasze zmęczenie, drużyno. Zioła przywrócą siły, a dobre decyzje — na przykład przebaczenie indykowi — otworzą resztę drogi”.",
+    rybak: "Rybak Kaczor: „Łowię tu ryby dla Lucyfera, ale Królowa Gęś rządzi jeziorem i nie lubi gości. Uważajcie na nią, jeśli chcecie przejść dalej”.",
+    zawiadowca: "Zawiadowczyni Gęś: „Pociąg do Rzymu odjeżdża z tego dworca, drużyno. Rozkład, bilety i serce — w tej kolejności. Prawie. Peron duchów omijajcie”.",
+    mechanik: "Mechanik Kogut: „Stary tramwaj stuka nocą, bo jego duch nie może odjechać w spokoju. Jeśli go pokonacie, peron będzie bezpieczny. A ja wracam do herbaty”.",
+    ogrodnik: "Ogrodnik Kogut: „Ogrody Watykańskie kwitną nawet przed północą, drużyno. Odpocznijcie przy fontannie, a potem idźcie do bazyliki — Pasterka jest już blisko”.",
   };
   return lines[id] || "…";
 }
@@ -2248,11 +2248,11 @@ function sideQuestTalk(npc) {
     if (st.stage === "active" && q.objective.type === "deliver") {
       const have = state.v6.inv[q.objective.target] || 0;
       if (have >= q.objective.count) {
-        startDialog([{ speaker: npc.name, img: npc.img || "kura", text: `Masz ${ITEM_DEFS[q.objective.target].name} x${q.objective.count}? Wspaniale, drużyno. Wioska pamięta takie rzeczy.` }],
+        startDialog([{ speaker: npc.name, img: npc.img || "kura", text: `Przynieśliście ${ITEM_DEFS[q.objective.target].name} x${q.objective.count}? Wspaniale, drużyno — zadanie wykonane, a wioska pamięta takie rzeczy przed Pasterką.` }],
           () => { removeItem(q.objective.target, q.objective.count); completeSideQuest(q.id); });
         return true;
       }
-      startDialog([{ speaker: npc.name, img: npc.img || "kura", text: `Jeszcze ${q.objective.count - have} x ${ITEM_DEFS[q.objective.target].name} i jesteśmy kwita. Spokojnie, bez pośpiechu.` }]);
+      startDialog([{ speaker: npc.name, img: npc.img || "kura", text: `Brakuje jeszcze ${q.objective.count - have} x ${ITEM_DEFS[q.objective.target].name} do ukończenia zadania. Spokojnie, bez pośpiechu — północ poczeka. Na tym polega problem.` }]);
       return true;
     }
     if (st.stage === "active" && q.objective.type === "talk") {
@@ -2261,7 +2261,7 @@ function sideQuestTalk(npc) {
       return true;
     }
     if (st.stage === "active") {
-      startDialog([{ speaker: npc.name, img: npc.img || "kura", text: `${q.title}: ${q.desc} Postęp: ${sideProgressText(q)}. Wierzę w was, drużyno.` }]);
+      startDialog([{ speaker: npc.name, img: npc.img || "kura", text: `Zadanie poboczne „${q.title}”: ${q.desc} Postęp: ${sideProgressText(q)}. Jak skończycie, wróćcie do mnie po nagrodę. Wierzę w was, drużyno.` }]);
       return true;
     }
   }
@@ -2290,7 +2290,7 @@ function buyHomeItem(id) {
   state.care.happy = clamp(state.care.happy + 12, 0, 100);
   bond(4);
   if (state.v6.home.owned.length >= 3) unlockAchievement("home");
-  toast(`${item.icon} Kupiono: ${item.name}. Lucyfer: „Akceptowalne. Bardzo akceptowalne.”`);
+  toast(`${item.icon} Kupiono: ${item.name}. Lucyfer: „Dobry zakup. Przyda się w drodze do bazyliki”`);
   fanfare(); updateHud(true); renderV6Panel();
   return true;
 }
@@ -2392,7 +2392,7 @@ function startSurvival() {
   state.v6.survival = { wave: 0, t: 0, kills: 0, score: 0, active: true };
   bigBanner("🌙 NOC W KURNIKU 🌙", 2.2);
   toast("🌙 Przetrwaj fale drobiu! Łyżka J, Overdrive F, przekąski z menu kołowego R.");
-  partySay(2, "NOC W KURNIKU?! TO NIE BYŁO W UMOWIE!");
+  partySay(2, "NOC W KURNIKU, 10 FAL DROBIU?! ŁYŻKI W DŁOŃ!");
   spawnSurvivalWave();
   return true;
 }
@@ -2445,13 +2445,13 @@ function defeatSideBoss(e) {
   toast(e.bossId === "queenGoose"
     ? "👑 Królowa Gęś abdykuje. „Jezioro… jest wasze. Bilety… niepotrzebne.” +70🥚 i pióro Strażnika"
     : "👻 Duch tramwaju odjeżdża w pokoju. „Następna stacja: wieczność. Dziękuję, drużyno.” +80🥚 i pióro Strażnika");
-  partySay(1, "Spokojnie. Legendy też znają skróty. Wyjścia.");
+  partySay(1, "Spokojnie. Legenda pokonana, droga dalej wolna.");
   fanfare();
   const queen = e.bossId === "queenGoose";
   setTimeout(() => { if (state.mode === "playing") startDialog([{
     speaker: queen ? "Królowa Gęś" : "Duch Lodówkowego Tramwaju", img: queen ? "ges" : "lodowka",
     setka: queen ? "krolowa" : "tramwaj",
-    text: queen ? "Abdykuję. Jezioro jest wasze, drużyno. Korona ciąży bardziej niż porażka. Dbajcie o kaczki. I o bilety. Zwłaszcza o bilety."
+    text: queen ? "Abdykuję, drużyno — pokonałyście mnie uczciwie, więc Jezioro Kaczek jest wolne i możecie płynąć dalej za Ziarnem. Dbajcie o kaczki. Korona ciąży bardziej niż porażka, ale jakoś to przeżyję."
                 : "Następna stacja: wieczność. Sto lat jeździłem skrótami, których nikt nie pamiętał. Wy pamiętaliście. Dziękuję, drużyno.",
   }]); }, 1400);
 }
@@ -2580,8 +2580,8 @@ function updateV6(dt) {
     if (v.home.owned.includes("miniFridge")) v.team.hunger = clamp(v.team.hunger + dt * .18, 0, 100);
     if (v.home.owned.includes("cushion")) v.team.energy = clamp(v.team.energy + dt * .14, 0, 100);
   }
-  if (v.team.hunger < 15 && Math.random() < dt * .05) partySay(2, "JESTEM GŁODNY. PIERÓG. TERAZ. (Plecak I!)");
-  if (v.team.energy < 15 && Math.random() < dt * .05) partySay(1, "Zmęczenie. Domek, sen, spokój. W tej kolejności.");
+  if (v.team.hunger < 15 && Math.random() < dt * .05) partySay(2, "JESTEM GŁODNY! PIERÓG Z PLECAKA, KLAWISZ I, TERAZ!");
+  if (v.team.energy < 15 && Math.random() < dt * .05) partySay(1, "Jesteśmy zmęczeni. Odpoczynek, sen i dopiero potem dalej.");
   updateSideBosses(dt);
   if (v.survival) {
     v.survival.t += dt;
@@ -2853,20 +2853,20 @@ function ensureDefeatedTurkey() {
 function talkDefeatedTurkey(npc) {
   if (state.questIdx === 9) {
     startDialog([
-      { speaker: "Pokonany boss-indyk", img: "indyk", setka: "indyk", text: "…Ała. Łyżka. Ziarno. Północ. Wszystko mi się kręci jak pieróg na Księżycu." },
-      { speaker: "Ogórczak", img: "ogorczak", text: "Indyku, nie chcemy cię skrzywdzić. Ziarno Północy wraca do drużyny, a ty… możesz wrócić do domu." },
-      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "Sto lat byłem strażnikiem. Potem tylko indykiem, który się bał, że Matka Kura o nim zapomni. Wziąłem Ziarno, żeby czas stanął. Żeby nikt nie zauważył, że mnie nie ma.",
+      { speaker: "Pokonany boss-indyk", img: "indyk", setka: "indyk", text: "…Ała. Dobra, wygrałyście, drużyno — Łyżka była szybsza niż moja duma. Ziarno Północy jest wasze. Tylko posłuchajcie, dlaczego je wziąłem, zanim pójdziecie dalej." },
+      { speaker: "Ogórczak", img: "ogorczak", text: "Indyku, nie przyszliśmy cię skrzywdzić, tylko odzyskać Ziarno, żeby północ mogła nadejść. Powiedz nam, co się stało — a potem możesz wrócić do domu." },
+      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "Sto lat byłem strażnikiem, a potem Rada się rozpadła i zostałem sam na tym pierogowym Księżycu. Bałem się, że Matka Kura o mnie zapomniała, więc ukradłem Ziarno i zatrzymałem czas — żeby nikt nie zauważył, że mnie nie ma. Głupie. Wiem.",
         choices: [
           { label: "❤️ „Matka Kura pamięta. Zawsze pamiętała”", effect: () => bond(6) },
           { label: "🥄 „Oddaj Ziarno i jedź z nami pociągiem”", effect: () => addScore(150) },
         ] },
-      { speaker: "Marcin", img: "marcin", text: "Czekaj. ZIARNO MAMY, ŁYŻKI MAMY, INDYK PŁACZE, A JA DALEJ NIE ROZUMIEM TEGO WTORKU!" },
-      { speaker: "Piotr", img: "piotr", text: "Spokojnie. Pociąg do Rzymu. Znam skrót. Indyk też jedzie." },
-      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "…Dobrze. Ziarno jest wasze. Ja poczekam w katakumbach — tam jest klucz do bazyliki. I może… przebaczenie." },
+      { speaker: "Marcin", img: "marcin", text: "Czekaj, podsumujmy, bo muszę to usłyszeć na głos: ZIARNO MAMY, INDYK PRZEPROSZA, A TERAZ JEDZIEMY POCIĄGIEM DO RZYMU?! …Dobra. Rozumiem plan. Nadal panikuję, ale rozumiem!" },
+      { speaker: "Piotr", img: "piotr", text: "Spokojnie. Ziarno jedzie z nami pociągiem do Rzymu, potem katakumby i klucz. Znam skrót. Indyk też jedzie — zasłużył na drugą szansę." },
+      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "…Dobrze. Ziarno jest wasze, a ja poczekam na was w katakumbach pod Rzymem z kluczem do bazyliki. Bez klucza nie wejdziecie na Pasterkę. I może tam znajdę też przebaczenie." },
     ], () => { state.hasSeed = true; state.spoons = Math.max(state.spoons, 3); advanceQuest(); });
     return true;
   }
-  startDialog([{ speaker: "Pokonany boss-indyk", img: "indyk", setka: "indyk", text: "Siedzę. Oddycham. Gwiazdki już prawie zniknęły. Katakumby, drużyno. Tam się spotkamy." }]);
+  startDialog([{ speaker: "Pokonany boss-indyk", img: "indyk", setka: "indyk", text: "Siedzę, oddycham, gwiazdki po Łyżce już prawie zniknęły. Wy jedźcie pociągiem do Rzymu, a ja poczekam w katakumbach z kluczem. Tam się spotkamy, drużyno." }]);
   return true;
 }
 function effectiveQuestTarget() {
@@ -2917,14 +2917,14 @@ function brainrotAlly(id) {
   addTrophy(`🌀 Fragment Skrótu: ${b.name}`);
   gainXp(70, "Rada Absurdu");
   toast(`🌀 ${b.name} dołącza do Rady Absurdu! Fragment Skrótu ${brainrotFragments()}/6 · Bonus: ${b.bonus}`);
-  partySay(1, "Spokojnie. Rada Absurdu wraca do gry.");
+  partySay(1, "Spokojnie. Kolejny sojusznik Rady — finał będzie łatwiejszy.");
   fanfare(); updateHud(true); saveGame(true);
   return true;
 }
 function brainrotOffend(id) {
   const st = brainrotState(id);
   if (st.state === "unknown") st.state = "offended";
-  toast(`🌀 ${BRAINROT[id].name} jest obrażony. Lucyfer: „Absurd ma uczucia. Kto by pomyślał.” (Prezent może pomóc.)`);
+  toast(`🌀 ${BRAINROT[id].name} jest obrażony i nie odda Fragmentu. Lucyfer: „Absurd ma uczucia. Prezent może pomóc”`);
   updateHud(true);
 }
 function brainrotDefeated(id) {
@@ -2935,11 +2935,11 @@ function brainrotDefeated(id) {
   addTrophy(`🌀 Fragment Skrótu: ${b.name}`);
   gainXp(80, "Rada Absurdu");
   bigBanner(`🌀 ${b.name.toUpperCase()} POKONANY 🌀`, 2.2);
-  toast(`🌀 Fragment Skrótu ${brainrotFragments()}/6 i +${b.loot}🥚 łupu. Lucyfer: „Fragment tak. Przyjaźń nie. Finał to zapamięta.”`);
-  partySay(2, "POKONALIŚMY MEM. MEM, PIOTRZE. MEM!");
+  toast(`🌀 Fragment Skrótu ${brainrotFragments()}/6 i +${b.loot}🥚 łupu. Lucyfer: „Fragment mamy, sojusznika nie — finał w bazylice będzie trudniejszy”`);
+  partySay(2, "POKONALIŚMY POSTAĆ Z RADY! FRAGMENT MAMY, SOJUSZNIKA NIE!");
   fanfare(); updateHud(true); saveGame(true);
   setTimeout(() => { if (state.mode === "playing") startDialog([{ speaker: b.name, img: b.img, setka: id,
-    text: "…Fragment macie. Dumę też. Ale zapamiętajcie: Rada Absurdu nie zapomina. Ani tych, co walczą, ani tych, co słuchają." }]); }, 1400);
+    text: "…Fragment macie, bo wygrałyście. Ale zapamiętajcie na finał: Rada Absurdu nie zapomina — ani tych, co walczą, ani tych, co słuchają. Na Pasterce mnie nie będzie." }]); }, 1400);
 }
 function brainrotFight(id) {
   const b = BRAINROT[id];
@@ -2949,7 +2949,7 @@ function brainrotFight(id) {
   zone().enemies.push(e);
   ensureEnemy(e);
   toast(`⚔️ ${b.name} staje do walki! Łyżka J, drużyno!`);
-  partySay(2, "ON NAPRAWDĘ ISTNIEJE?! TO JEST TEN SKRÓT?!");
+  partySay(2, "ON NAPRAWDĘ ISTNIEJE I WALCZY O FRAGMENT?! ŁYŻKA J!");
   addShake(5); cluck();
   return e;
 }
@@ -2962,15 +2962,15 @@ function brainrotTalk(npc) {
   const img = b.img;
   if (st.state === "ally") {
     startDialog([{ speaker: b.name, img, text: allyLine(id) },
-      { speaker: "Lucyfer", img: "lucyfer", text: "Rada Absurdu pamięta swoich. Do zobaczenia na Pasterce, stary druhu." }]);
+      { speaker: "Lucyfer", img: "lucyfer", text: "Fragment mamy, sojusznika też — Rada Absurdu znów rośnie w siłę, a to ułatwi finał w bazylice. Do zobaczenia na Pasterce, stary druhu." }]);
     return true;
   }
   if (st.state === "defeated") {
-    startDialog([{ speaker: b.name, img, setka: id, text: "…Fragment macie. Dumę też. Idźcie już. Północ nie poczeka. Znaczy — poczeka. Na tym polega problem." }]);
+    startDialog([{ speaker: b.name, img, setka: id, text: "…Fragment Skrótu macie, bo wygrałyście walkę. Sojusznikiem nie będę, więc na Pasterce radźcie sobie sami. Idźcie już — północ sama się nie uratuje." }]);
     return true;
   }
   if (st.state === "offended") {
-    startDialog([{ speaker: b.name, img, text: "Obrażony. Absurd też ma godność. Prezent albo przeprosiny, drużyno." ,
+    startDialog([{ speaker: b.name, img, text: "Jestem obrażony i mam ku temu powody, drużyno. Fragmentu nie oddam, dopóki nie przeprosicie prezentem — albo nie wygracie go w walce. Wybór należy do was." ,
       choices: [
         { label: "🎁 Przeproś prezentem (ryba/pióro/5🥚)", effect: () => { if (giveGift(npc)) { st.state = "unknown"; toast(`🌀 ${b.name} wybacza. Porozmawiaj jeszcze raz.`); } } },
         { label: "⚔️ Walcz o Fragment", effect: () => brainrotFight(id) },
@@ -2981,10 +2981,10 @@ function brainrotTalk(npc) {
   // Pierwsze spotkanie — dialog z wyborami i konsekwencjami
   const intro = {
     tungtung: [
-      { speaker: "Tung Tung Tung Sahur", img, text: "TUNG. TUNG. TUNG. Sahur. Bębnię w pień, budzę skróty. Lucyfer? Sto lat, kocie. Ziarno zginęło, więc śpię na stojąco." },
-      { speaker: "Marcin", img: "marcin", text: "TO JEST TEN Z INTERNETU. PIOTRZE. ON BĘBNI. W LESIE. O TEJ PORZE." },
-      { speaker: "Piotr", img: "piotr", text: "Spokojnie. Rytm znam. Skrót też." },
-      { speaker: "Lucyfer", img: "lucyfer", text: "Tung Tung trzyma Fragment Skrótu. Powtórz jego rytm w Rytmie kolędy (G), a pójdzie z nami. Albo walcz. Jak zawsze: wybór należy do was.",
+      { speaker: "Tung Tung Tung Sahur", img, text: "TUNG. TUNG. TUNG. Sahur! Jestem Tung Tung, dawny strażnik rytmu — bębnię w pień, żeby budzić skróty. Lucyfer? Sto lat, kocie! Słyszałem, że indyk ukradł Ziarno. Mój Fragment Skrótu oddam tylko komuś, kto powtórzy mój rytm." },
+      { speaker: "Marcin", img: "marcin", text: "TO JEST TEN Z INTERNETU. PIOTRZE, ON NAPRAWDĘ BĘBNI W LESIE O TEJ PORZE. I MAMY POWTÓRZYĆ JEGO RYTM, ŻEBY DOSTAĆ FRAGMENT?!" },
+      { speaker: "Piotr", img: "piotr", text: "Spokojnie. Rytm to też skrót, tylko w czasie. Powtórzymy go." },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Wyjaśnię zasady: Tung Tung odda Fragment i dołączy do Rady, jeśli powtórzycie jego rytm w mini-grze Rytm kolędy (klawisz G). Możecie też walczyć o Fragment, ale wtedy sojusznika nie będzie. Wybór należy do was.",
         choices: [
           { label: "🎵 Powtórz rytm (mini-gra Rytm kolędy)", effect: () => { state.v6.brainrotPending = { id, mini: "rhythm" }; startMini("rhythm"); } },
           { label: "⚔️ Walcz o Fragment", effect: () => brainrotFight(id) },
@@ -2992,9 +2992,9 @@ function brainrotTalk(npc) {
         ] },
     ],
     tralalero: [
-      { speaker: "Tralalero Tralala", img, text: "Tralalero Tralala! Rekin w trampkach, król jeziora, buty mam lepsze niż wasza nawigacja. Fragment Skrótu? Wyścig albo rozmowa o butach." },
-      { speaker: "Kaczka-GPS", img: "kaczka", text: "Przeliczam trasę… on jest szybszy ode mnie. To niemożliwe. Przeliczam jeszcze raz." },
-      { speaker: "Ogórczak", img: "ogorczak", text: "Trampki masz super. Ale jezioro jest dla wszystkich, rekinie. Wyścig?",
+      { speaker: "Tralalero Tralala", img, text: "Tralalero Tralala! Rekin w trampkach, król tego jeziora. Wiem, po co przyszłyście: po mój Fragment Skrótu. Oddam go i dołączę do Rady, jeśli wygracie ze mną wyścig — albo kupicie mi nowe trampki za 15 jajek. Buty to sprawa honoru." },
+      { speaker: "Kaczka-GPS", img: "kaczka", text: "Przeliczam trasę wyścigu… On jest szybszy ode mnie. Rekin. W trampkach. To niemożliwe, przeliczam jeszcze raz. …Nadal szybszy. Powodzenia, drużyno." },
+      { speaker: "Ogórczak", img: "ogorczak", text: "Trampki masz super, rekinie, ale jezioro jest dla wszystkich — kaczek też. Fragment pomoże nam uratować północ, więc ścigajmy się uczciwie. Wyścig?",
         choices: [
           { label: "🦆 Wyścig z Kaczką-GPS o przyjaźń rekina", effect: () => { state.v6.brainrotPending = { id, mini: "race" }; startMini("race"); } },
           { label: "👟 Negocjuj: oddaj 15🥚 na nowe trampki", effect: () => { if (state.eggs >= 15) { state.eggs -= 15; brainrotAlly(id); } else toast("🥚 Za mało jajek na trampki legendy"); } },
@@ -3002,50 +3002,50 @@ function brainrotTalk(npc) {
         ] },
     ],
     ballerina: [
-      { speaker: "Ballerina Cappuccina", img, text: "Ballerina Cappuccina. Tańczę między półkami, bo scena jest wszędzie, gdzie jest serce. Fragment Skrótu oddam temu, kto poczuje rytm kolędy." },
-      { speaker: "Marcin", img: "marcin", text: "ONA TAŃCZY W SUPERMARKECIE. Z FILIŻANKĄ. JAKO GŁOWĄ. NORMALNY WTOR— nie. To nie jest normalne." },
-      { speaker: "Lucyfer", img: "lucyfer", text: "Ballerina była strażniczką rytmu północy. Trudniejsza kolęda, drużyno. G i do tańca.",
+      { speaker: "Ballerina Cappuccina", img, text: "Ballerina Cappuccina, dawna strażniczka rytmu północy. Tańczę w supermarkecie, bo scena jest wszędzie, gdzie jest serce. Mój Fragment Skrótu oddam drużynie, która udowodni, że czuje rytm kolędy — trudniejszej niż zwykle." },
+      { speaker: "Marcin", img: "marcin", text: "ONA TAŃCZY W SUPERMARKECIE. Z FILIŻANKĄ JAKO GŁOWĄ. I MAMY ZATAŃCZYĆ KOLĘDĘ, ŻEBY DOSTAĆ FRAGMENT. …Dobra, przynajmniej plan jest jasny. Panikuję rytmicznie." },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Ballerina pilnowała rytmu, w którym północ wchodzi na Pasterkę, więc jej próba to trudniejsza kolęda. Klawisz G, drużyno — i do tańca. Fragment i sojuszniczka są tego warte.",
         choices: [
           { label: "🎵 Zatańcz Rytm kolędy (trudniej: combo!)", effect: () => { state.v6.brainrotPending = { id, mini: "rhythm", combo: 6 }; startMini("rhythm"); } },
-          { label: "💬 Rozmawiaj o sztuce (+relacja, potem taniec)", effect: () => { addRelation("ballerina", 8); toast("🩰 Ballerina: „Sztuka to skrót do serca. Teraz tańcz, drużyno — porozmawiaj jeszcze raz.”"); } },
+          { label: "💬 Rozmawiaj o sztuce (+relacja, potem taniec)", effect: () => { addRelation("ballerina", 8); toast("🩰 Ballerina: „Rozmowa o sztuce was zbliżyła. Teraz porozmawiajcie jeszcze raz i zatańczcie kolędę o Fragment”"); } },
           { label: "⚔️ Walcz o Fragment", effect: () => brainrotFight(id) },
         ] },
     ],
     cappuccino: [
-      { speaker: "Cappuccino Assassino", img, text: "…Cappuccino Assassino. Boss-indyk płaci ziarnem. Ja nie pytam. Fragment Skrótu mam. Wy macie problem." },
-      { speaker: "Marcin", img: "marcin", text: "NAJEMNIK. W POCIĄGU. Z FILIŻANKĄ. PIOTRZE, ON NAS ZNA Z MEMÓW." },
-      { speaker: "Piotr", img: "piotr", text: "Spokojnie. Każdy ma cenę. Albo sumienie." },
-      { speaker: "Lucyfer", img: "lucyfer", text: "Przekonaj go — relacje z załogą pociągu pomogą — albo zapłać, albo walcz. Wynik zmieni katakumby, pamiętajcie.",
+      { speaker: "Cappuccino Assassino", img, text: "…Cappuccino Assassino. Indyk wynajął mnie ziarnem, żebym zatrzymał was w pociągu, zanim dowieziecie Ziarno do Rzymu. Fragment Skrótu też mam. Możecie mnie przekonać, zapłacić 30 jajek albo walczyć — ale decyzja zmieni to, co czeka was w katakumbach." },
+      { speaker: "Marcin", img: "marcin", text: "NAJEMNIK. W POCIĄGU. Z FILIŻANKĄ JAKO GŁOWĄ. PIOTRZE, ON NAS ZNA Z MEMÓW I CHCE NAS ZATRZYMAĆ PRZED RZYMEM!" },
+      { speaker: "Piotr", img: "piotr", text: "Spokojnie. Najemnicy mają cenę albo sumienie. Sprawdzimy, co ma ten." },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Trzy drogi, drużyno: przekonajcie go, że indyk żałuje i Rada wraca — wtedy pomoże w katakumbach. Zapłaćcie 30 jajek, a odejdzie. Albo walczcie, a w katakumbach zastawi pułapkę. Wybierajcie mądrze.",
         choices: [
           { label: "💬 „Indyk żałuje. Rada wraca” (wymaga relacji z załogą)", effect: () => {
               if (relationLevel("ges") >= 1 || relationLevel("konduktor") >= 1 || state.v6.sideDone >= 2) {
-                startDialog([{ speaker: "Cappuccino Assassino", img, text: "…Indyk żałuje. Rada wraca. Hm. Kontrakt anulowany. Fragment jest wasz. W katakumbach będę po waszej stronie." }], () => brainrotAlly(id));
-              } else { toast("☕ Cappuccino: „Słowa bez pokrycia. Zbuduj relacje z załogą albo zapłać.”"); brainrotOffend(id); }
+                startDialog([{ speaker: "Cappuccino Assassino", img, text: "…Indyk żałuje, Rada wraca, a wy macie Ziarno. Kontrakt z indykiem anulowany — nie pracuję dla przegranej sprawy. Fragment jest wasz, a w katakumbach zostawię wam leczenie i tarczę zamiast pułapki." }], () => brainrotAlly(id));
+              } else { toast("☕ Cappuccino: „Nie wierzę wam jeszcze. Zbudujcie relacje z załogą pociągu albo zapłaćcie 30 jajek”"); brainrotOffend(id); }
             } },
           { label: "🥚 Zapłać 30🥚 za Fragment i spokój", effect: () => { if (state.eggs >= 30) { state.eggs -= 30; brainrotAlly(id); } else toast("🥚 Za mało jajek. Assassino wzrusza pianką."); } },
           { label: "⚔️ Walcz z najemnikiem", effect: () => brainrotFight(id) },
         ] },
     ],
     patapim: [
-      { speaker: "Brr Brr Patapim", img, text: "Brr brr Patapim. Las pamięta. Katakumby pamiętają. Ja pilnuję przebaczenia, bo sam kiedyś nie umiałem wybaczyć." },
-      { speaker: "Ogórczak", img: "ogorczak", text: "Patapim, my właśnie idziemy wybaczyć indykowi. To chyba dobry znak, prawda?" },
-      { speaker: "Brr Brr Patapim", img, text: "Zagadka, drużyno: co jest najkrótszym skrótem między dwoma sercami?",
+      { speaker: "Brr Brr Patapim", img, text: "Brr brr Patapim. Pilnuję katakumb i przebaczenia, bo sam kiedyś nie umiałem wybaczyć Radzie, że się rozpadła. Wiem, że idziecie po klucz do indyka. Mój Fragment oddam, jeśli rozwiążecie zagadkę o przebaczeniu." },
+      { speaker: "Ogórczak", img: "ogorczak", text: "Patapim, my właśnie idziemy do indyka po klucz i chcemy mu wybaczyć, zamiast się mścić. To chyba dobry znak, prawda? Zadaj zagadkę, spróbujemy." },
+      { speaker: "Brr Brr Patapim", img, text: "Zagadka, drużyno, i słuchajcie uważnie, bo od niej zależy Fragment: co jest najkrótszym skrótem między dwoma sercami?",
         choices: [
-          { label: "❤️ Przebaczenie", effect: () => { startDialog([{ speaker: "Brr Brr Patapim", img, text: "Brr brr. Tak. Fragment jest wasz, a ja idę z wami na Pasterkę." }], () => brainrotAlly(id)); } },
-          { label: "🥄 Łyżka Legendy", effect: () => { toast("🌳 Patapim: „Łyżka otwiera drzwi. Nie serca.” Spróbuj jeszcze raz."); } },
+          { label: "❤️ Przebaczenie", effect: () => { startDialog([{ speaker: "Brr Brr Patapim", img, text: "Brr brr. Tak — przebaczenie. Skoro umiecie wybaczyć indykowi, Fragment jest wasz, a ja idę z wami na Pasterkę jako sojusznik Rady." }], () => brainrotAlly(id)); } },
+          { label: "🥄 Łyżka Legendy", effect: () => { toast("🌳 Patapim: „Łyżka otwiera drzwi, nie serca. Pomyślcie o przebaczeniu i spróbujcie jeszcze raz”"); } },
           { label: "⚔️ Walcz o Fragment", effect: () => brainrotFight(id) },
         ] },
     ],
     bombardiro: [
-      { speaker: "Bombardiro Crocodilo", img, text: "BOMBARDIRO CROCODILO! Latam nad placem, pilnuję bazyliki, bo indyk kazał. Fragment Skrótu mam. Wejście do bazyliki też." },
-      { speaker: "Marcin", img: "marcin", text: "KROKODYL. SAMOLOT. NAD WATYKANEM. JA JUŻ NICZEGO NIE ROZUMIEM I WSZYSTKO ROZUMIEM." },
-      { speaker: "Piotr", img: "piotr", text: "Spokojnie. Aura spokoju działa też na krokodyle. Sprawdzone. Prawie." },
-      { speaker: "Lucyfer", img: "lucyfer", text: "Uspokój go aurą Piotra (Piotr jako lider, Shift) albo rozmową. Albo walcz — ale wejście do bazyliki będzie trudniejsze.",
+      { speaker: "Bombardiro Crocodilo", img, text: "BOMBARDIRO CROCODILO! Indyk kazał mi pilnować wejścia do bazyliki, więc latam nad placem i nikogo nie wpuszczam. Mam też Fragment Skrótu. Uspokójcie mnie albo walczcie — ale bez mojej zgody wejście będzie trudniejsze." },
+      { speaker: "Marcin", img: "marcin", text: "KROKODYL. SAMOLOT. NAD WATYKANEM. PILNUJE BAZYLIKI DLA INDYKA. …Dobra, rozumiem plan: uspokoić krokodyla albo walczyć. Nadal panikuję, ale plan rozumiem!" },
+      { speaker: "Piotr", img: "piotr", text: "Spokojnie. Moja aura spokoju działa na drób, gęsi i kontrolerów. Na krokodyle-samoloty też powinna. Sprawdzone. Prawie." },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Bombardiro jest zmęczony stuletnią wartą, więc uspokójcie go aurą Piotra — Piotr jako lider, klawisz Shift — albo rozmową, a otworzy bazylikę i odda Fragment. Walka też działa, ale przy wejściu czekają wtedy strażnicze kury.",
         choices: [
           { label: "🧘 Uspokój aurą Piotra / rozmową", effect: () => {
               if (state.heroIdx === 1 || bondLevel() >= 3) {
-                startDialog([{ speaker: "Bombardiro Crocodilo", img, text: "…Spokojnie. Spokojnie. Nikt mi tak nie mówił od stu lat. Fragment wasz. Bazylika otwarta. Lecę na Pasterkę." }], () => brainrotAlly(id));
-              } else toast("🐊 Bombardiro: „Za mało spokoju! Piotr na lidera (Q) albo silniejsza więź z Lucyferem!”");
+                startDialog([{ speaker: "Bombardiro Crocodilo", img, text: "…Spokojnie. Spokojnie. Nikt mi tak nie mówił od stu lat — wszyscy tylko kazali latać i pilnować. Fragment jest wasz, bazylika otwarta, a ja lecę na Pasterkę jako sojusznik, nie strażnik." }], () => brainrotAlly(id));
+              } else toast("🐊 Bombardiro: „Za mało spokoju! Ustawcie Piotra na lidera (Q) albo wzmocnijcie więź z Lucyferem i wróćcie”");
             } },
           { label: "⚔️ Walcz z Bombardiro (boss placu)", effect: () => brainrotFight(id) },
           { label: "👋 Odejdź", effect: () => {} },
@@ -3057,12 +3057,12 @@ function brainrotTalk(npc) {
 }
 function allyLine(id) {
   return {
-    tungtung: "TUNG TUNG. Rytm trzymam. Skróty budzę. Na Pasterce bębnię najciszej, jak umiem. Czyli głośno.",
-    tralalero: "Tralalero! Trampki czyste, jezioro wolne, ryba dla Lucyfera codziennie. Tak działa przyjaźń rekina.",
-    ballerina: "Ballerina Cappuccina tańczy dalej. Rytm północy jest wasz, drużyno.",
-    cappuccino: "…Kontrakt: drużyna. Katakumby bezpieczne. Cappuccino Assassino dotrzymuje słowa.",
-    patapim: "Brr brr Patapim. Przebaczenie rośnie jak las. Idę z wami.",
-    bombardiro: "BOMBARDIRO spokojny. Bazylika otwarta. Na Pasterce latam nisko i grzecznie.",
+    tungtung: "TUNG TUNG. Fragment macie, rytm trzymam, skróty budzę. Na Pasterce stanę przy was i zabębnię najciszej, jak umiem. Czyli głośno.",
+    tralalero: "Tralalero! Wyścig wygrany, Fragment wasz, jezioro wolne dla kaczek. Codziennie przyniosę rybę dla Lucyfera — tak działa przyjaźń rekina.",
+    ballerina: "Kolęda zatańczona, Fragment wasz, drużyno. Rytm północy znów gra — do zobaczenia na Pasterce.",
+    cappuccino: "…Kontrakt: drużyna. W katakumbach macie moje leczenie i tarczę zamiast pułapki. Cappuccino Assassino dotrzymuje słowa.",
+    patapim: "Brr brr Patapim. Zagadka rozwiązana, Fragment wasz. Przebaczenie rośnie jak las — idę z wami na Pasterkę.",
+    bombardiro: "BOMBARDIRO spokojny, Fragment wasz, bazylika otwarta. Na Pasterce latam nisko i grzecznie, jak sojusznik.",
   }[id] || "…";
 }
 function brainrotFinaleLines() {
@@ -3070,13 +3070,13 @@ function brainrotFinaleLines() {
   const n = allies.length;
   const lines = [];
   if (n >= 5) {
-    lines.push({ speaker: "Rada Absurdu", img: "lucyfer", text: `Drzwi otwierają się, a za drużyną stoi Rada Absurdu: ${allies.map((id) => BRAINROT[id].name).join(", ")}. Fragmenty Skrótu świecą jak gwiazdy nad kurnikiem.` });
-    lines.push({ speaker: "Marcin", img: "marcin", text: "RADA ABSURDU NA PASTERCE. TUNG TUNG BĘBNI, REKIN W TRAMPKACH, KROKODYL PŁACZE. TO JEST NAJPIĘKNIEJSZY WTOR— WIECZÓR W MOIM ŻYCIU!" });
-    lines.push({ speaker: "Lucyfer", img: "lucyfer", text: "Sto lat czekałem, aż Rada znów stanie razem. Drużyno… dziękuję. Kot nie płacze. To kurz. Znowu." });
+    lines.push({ speaker: "Rada Absurdu", img: "lucyfer", text: `Drzwi Północy otwierają się, a za drużyną stoi cała Rada Absurdu: ${allies.map((id) => BRAINROT[id].name).join(", ")}. Wszystkie Fragmenty Skrótu świecą razem — tak, jak sto lat temu. Pasterka może się zacząć.` });
+    lines.push({ speaker: "Marcin", img: "marcin", text: "RADA ABSURDU NA PASTERCE! TUNG TUNG BĘBNI, REKIN W TRAMPKACH, KROKODYL PŁACZE ZE SZCZĘŚCIA! Rozumiem już wszystko i to jest najpiękniejszy wieczór w moim życiu!" });
+    lines.push({ speaker: "Lucyfer", img: "lucyfer", text: "Sto lat czekałem, aż Rada znów stanie razem — i stało się to dzięki wam, drużyno. Dziękuję. Kot nie płacze. To kurz z bazyliki. Znowu." });
   } else if (n >= 3) {
-    lines.push({ speaker: "Rada Absurdu", img: "lucyfer", text: `Sojusznicy Rady Absurdu (${allies.map((id) => BRAINROT[id].name).join(", ")}) pojawiają się na Pasterce i pomagają drużynie. Drzwi Północy otwierają się lżej.` });
+    lines.push({ speaker: "Rada Absurdu", img: "lucyfer", text: `Sojusznicy Rady Absurdu (${allies.map((id) => BRAINROT[id].name).join(", ")}) stają przy drużynie na Pasterce. Dzięki ich Fragmentom Drzwi Północy otwierają się lżej i bezpieczniej.` });
   } else {
-    lines.push({ speaker: "Lucyfer", img: "lucyfer", text: "Rada Absurdu jest rozproszona, a Drzwi Północy ciężkie. Damy radę. Musimy. Spokojnie… znaczy: ja mówię spokojnie, wy panikujcie za mnie." });
+    lines.push({ speaker: "Lucyfer", img: "lucyfer", text: "Rada jest rozproszona, więc Drzwi Północy będą ciężkie i strażniczy drób spróbuje nas zatrzymać. Damy radę — mamy Ziarno, Łyżki i siebie. Ja mówię spokojnie, wy panikujcie za mnie." });
   }
   return lines;
 }
@@ -3088,11 +3088,11 @@ function brainrotOnEnterZone(zoneId) {
       state.v6.cappuccinoCatacombsDone = true;
       state.hearts = Math.min(state.maxHearts, state.hearts + 1);
       state.shield += 1;
-      toast("☕ Cappuccino Assassino zostawił w katakumbach lekarstwo i tarczę. „Kontrakt: drużyna.” +serce, +tarcza");
+      toast("☕ Cappuccino dotrzymał słowa: w katakumbach czeka lekarstwo i tarcza. „Kontrakt: drużyna” +serce, +tarcza");
     } else if (st === "defeated" || st === "offended") {
       state.v6.cappuccinoCatacombsDone = true;
       for (let i = 0; i < 3; i++) zone().enemies.push(EN(i % 2 ? "ges" : "kura", 900 + i * 260, 860));
-      toast("☕ Pułapka Cappuccino! Najemnik zasadził drób w katakumbach. Marcin: „WIEDZIAŁEM, ŻE FILIŻANKA JEST PODEJRZANA!”");
+      toast("☕ Pułapka Cappuccino — pokonany najemnik zasadził drób w katakumbach. Marcin: „WIEDZIAŁEM! ŁYŻKI W DŁOŃ!”");
     }
   }
   // Bombardiro wpływa na wejście do bazyliki
@@ -3101,7 +3101,7 @@ function brainrotOnEnterZone(zoneId) {
     state.v6.bombardiroBasilicaDone = true;
     if (st === "ally") {
       state.shield += 1;
-      toast("🐊 Bombardiro Crocodilo eskortuje drużynę do bazyliki. +tarcza. „SPOKOJNIE. WSZYSTKO SPOKOJNIE.”");
+      toast("🐊 Bombardiro eskortuje drużynę do bazyliki i daje tarczę. „SPOKOJNIE. WSZYSTKO SPOKOJNIE, SOJUSZNICY”");
     } else if (st !== "defeated") {
       for (let i = 0; i < 3; i++) zone().enemies.push(EN("kura", 900 + i * 220, 880));
       toast("🐊 Bombardiro nie jest po waszej stronie — strażnicze kury bronią bazyliki! Pokonaj je albo zaprzyjaźnij się z krokodylem na placu.");
