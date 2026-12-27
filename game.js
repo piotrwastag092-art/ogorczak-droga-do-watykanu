@@ -1,6 +1,6 @@
 "use strict";
 /*
-  Ogórczak: Droga do Watykanu — Ziarno Północy (wersja 8.0)
+  Ogórczak: Droga do Watykanu — Ziarno Północy (wersja 8.1)
   Przygodowy otwarty świat 2.5D: 8 stref, swobodny ruch w 4 kierunkach,
   dialogi z wyborami, zadania, walka łyżką, opieka nad kotem Lucyferem,
   animacje proceduralne, żyjący NPC, pogoda i cykl światła, mini-gry,
@@ -449,60 +449,113 @@ const CHARACTER_PROFILES = {
     personality: "Punktualny, życzliwy i uparty drewniany budzik. Wierzy, że nikt nie powinien zaspać ani na sahur, ani na ratowanie północy.",
     power: "Echo kentungana: rytmiczna fala dźwiękowa ogłusza i odrzuca wrogów; uderzenie kijem działa jak dzwon alarmowy.",
     movement: "Sztywne kołysanie jak nakręcana zabawka i stukanie kijem w trzech uderzeniach.",
-    trial: "Zbierz 6 nut echa, zanim ucichnie rytm lasu.", voice: { pitch: .45, rate: .82, volume: 1 } },
+    trial: "Zbierz 6 nut echa, zanim ucichnie rytm lasu.", voice: { pitch: .4, rate: .78, volume: 1 } },
   tralalero: { name: "Tralalero Tralala", emoji: "🦈", catchphrase: "Tralalero tralala~!",
     personality: "Pewny siebie rekin w niebieskich sneakersach. Uwielbia wyścigi, swagger i melodię, która zostaje w głowie na cały dzień.",
     power: "Sprint na trzech nogach, wysokie skoki i soniczne ugryzienie; w wodzie i na lądzie jest tak samo szybki.",
     movement: "Podskakujący bieg z płetwą machającą jak ręką i śpiewanymi nutkami.",
-    trial: "Dotknij 5 checkpointów wyścigu nad jeziorem.", voice: { pitch: 1.05, rate: 1.08, volume: .95 } },
+    trial: "Dotknij 5 checkpointów wyścigu nad jeziorem.", voice: { pitch: 1.25, rate: 1.12, volume: .95 } },
   ballerina: { name: "Ballerina Cappuccina", emoji: "🩰", catchphrase: "Pirouette, drużyno — rytm północy nie poczeka.",
     personality: "Słodka romantyczka i diva w jednym: gracja baletnicy, serce artystki i przekonanie, że supermarket też jest sceną. Żona Cappuccino Assassino.",
     power: "Wir espresso przyciąga i odrzuca, grand jeté przecina powietrze, a Espresso Beam błyszczy jak reflektor.",
     movement: "Ciągłe obroty na palcach, pointy i iskry espresso wokół tutu.",
-    trial: "Zbierz 6 iskier espresso w rytmie tańca.", voice: { pitch: 1.65, rate: .94, volume: .9 } },
+    trial: "Zbierz 6 iskier espresso w rytmie tańca.", voice: { pitch: .55, rate: .88, volume: 1 } },
   cappuccino: { name: "Cappuccino Assassino", emoji: "☕", catchphrase: "Sips quietly. Destroys completely.",
     personality: "Cichy, gorzki i zdeterminowany cappuccino-ninja. Mąż Balleriny; mało mówi, ale dotrzymuje kontraktu co do słowa.",
     power: "Dash między cieniami, teleport za plecy przeciwnika i precyzyjne cięcia dwiema katanami.",
     movement: "Znika w cieniu i pojawia się krótkimi dashami, zostawiając smugę pianki.",
-    trial: "Pokonaj 4 cieniowe kury najemnika.", voice: { pitch: .55, rate: .72, volume: .82 } },
+    trial: "Pokonaj 4 cieniowe kury najemnika.", voice: { pitch: .5, rate: .7, volume: .8 } },
   patapim: { name: "Brr Brr Patapim", emoji: "🌳", catchphrase: "Brr brr… Patapim.",
     personality: "Małpa-drzewo i strażnik lasu. Ani dobry, ani zły: cichy, masywny i cierpliwy, dopóki ktoś nie obudzi korzeni.",
     power: "Korzenie unieruchamiają, a mroźny puls obniża temperaturę i spowalnia wszystkich w zasięgu.",
     movement: "Powolne kołysanie koroną, bujający się długi nos, liście i chłodna mgiełka.",
-    trial: "Zbierz 5 liści przebaczenia w katakumbach.", voice: { pitch: .3, rate: .62, volume: .95 } },
+    trial: "Zbierz 5 liści przebaczenia w katakumbach.", voice: { pitch: .28, rate: .6, volume: .95 } },
   bombardiro: { name: "Bombardiro Crocodilo", emoji: "🐊", catchphrase: "BOMBARDIRO CROCODILO!",
     personality: "Chaotyczny krokodyl-bombowiec i rywal Tralalero. Głośny jak alarm, ale po stu latach warty najbardziej marzy o spokoju.",
     power: "Lata, nurkuje i zrzuca bomby obszarowe bez ostrzeżenia; ugryzienie kończy to, czego nie skończył nalot.",
     movement: "Krąży wysoko nad ziemią ze śmigłem, cieniem i nagłymi nurkowaniami.",
-    trial: "Zbierz 5 jajek-celów z placu, zanim opadnie kurz.", voice: { pitch: .72, rate: 1.22, volume: 1 } },
+    trial: "Zbierz 5 jajek-celów z placu, zanim opadnie kurz.", voice: { pitch: .6, rate: 1.28, volume: 1 } },
   indyk: { name: "Boss-indyk", emoji: "🦃", catchphrase: "Sto lat byłem strażnikiem. Potem… tylko indykiem, który się bał.",
     personality: "Dawny strażnik o zranionej dumie. Ukradł Ziarno ze strachu przed zapomnieniem, nie z chęci władzy.",
     power: "Wachlarz ogona, gdacząca fala i ciężka szarża; przyzywa kury, gdy czuje się osaczony.",
     movement: "Dumnie rozkłada ogon, grzebie nogą i szarżuje z opuszczoną głową.",
-    trial: "Pokonany na Księżycu; jego próbą jest przebaczenie.", voice: { pitch: .85, rate: .9, volume: .95 } },
+    trial: "Pokonany na Księżycu; jego próbą jest przebaczenie.", voice: { pitch: .95, rate: 1.05, volume: .95 } },
   ges: { name: "Gęś-kontrolerka", emoji: "🪿", catchphrase: "Bileciki do kontroli. Serce — bezterminowo.",
     personality: "Urzędowa strażniczka reguł z poczuciem winy. Raz przepuściła indyka bez biletu, bo płakał, i od stu lat próbuje to naprawić.",
     power: "Kasownik biletów, gwizdek odprawiający falę i szyja-telegraf przed precyzyjną szarżą.",
     movement: "Maszeruje jak konduktor, wyciąga szyję i kasuje niewidzialne bilety.",
-    trial: "Jej próbą była prawda: wyznanie i oddanie drugiej Łyżki.", voice: { pitch: 1.18, rate: .96, volume: .92 } },
+    trial: "Jej próbą była prawda: wyznanie i oddanie drugiej Łyżki.", voice: { pitch: 1.35, rate: 1.0, volume: .95 } },
   krolowa: { name: "Królowa Gęś", emoji: "👑", catchphrase: "Jezioro jest moje. Bilety… niepotrzebne.",
     personality: "Majestatyczna władczyni Jeziora Kaczek. Rozkazuje gęsiom, bo korona daje jej poczucie kontroli nad wodą i poddanymi.",
     power: "Skrzydłowy podmuch odrzuca drużynę, a świta drobiu staje w jej obronie.",
     movement: "Płynie i kroczy z uniesioną głową, trzepocząc skrzydłami jak wachlarzami.",
-    trial: "Boss poboczny nad Jeziorem Kaczek.", voice: { pitch: 1.32, rate: .84, volume: .96 } },
+    trial: "Boss poboczny nad Jeziorem Kaczek.", voice: { pitch: 1.1, rate: .82, volume: .96 } },
   tramwaj: { name: "Duch Lodówkowego Tramwaju", emoji: "👻", catchphrase: "Następna stacja: wieczność.",
     personality: "Widmowy strażnik trasy, który przez sto lat woził skróty i nie umiał odejść, bo nikt go nie pamiętał.",
     power: "Dzwonek tramwajowy, zimny podmuch z lodówki i znikanie między peronami.",
     movement: "Migocze, unosi się w chłodnej mgle i teleportuje przy dźwięku dzwonka.",
-    trial: "Boss poboczny na peronie duchów.", voice: { pitch: .62, rate: .68, volume: .86 } },
+    trial: "Boss poboczny na peronie duchów.", voice: { pitch: .45, rate: .65, volume: .88 } },
 };
 let setkaTypeTimer = null;
 let setkaCurrentLine = null;
+/* 8.1: sygnaturowe głosy postaci — oryginalnie wygenerowane włoskie chanty nazw
+   (assets/voices/*.mp3), jak w internetowych brainrotach. */
+const SIGNATURE_VOICES = {
+  tungtung: "assets/voices/tungtung.mp3", tralalero: "assets/voices/tralalero.mp3",
+  ballerina: "assets/voices/ballerina.mp3", cappuccino: "assets/voices/cappuccino.mp3",
+  patapim: "assets/voices/patapim.mp3", bombardiro: "assets/voices/bombardiro.mp3",
+  indyk: "assets/voices/indyk.mp3", ges: "assets/voices/ges.mp3",
+  krolowa: "assets/voices/krolowa.mp3", tramwaj: "assets/voices/tramwaj.mp3",
+};
+const signatureAudio = {};
+let signatureCurrent = null, signatureTimer = null, signatureDone = null;
+function preloadSignatureVoices() {
+  if (typeof Audio === "undefined") return;
+  for (const [id, src] of Object.entries(SIGNATURE_VOICES)) {
+    try {
+      if (!signatureAudio[id]) { const a = new Audio(src); a.preload = "auto"; signatureAudio[id] = a; }
+      if (signatureAudio[id].load) signatureAudio[id].load();
+    } catch (_) {}
+  }
+}
+function stopSignatureVoice() {
+  if (signatureTimer) { clearTimeout(signatureTimer); signatureTimer = null; }
+  signatureDone = null;
+  if (signatureCurrent) {
+    try { signatureCurrent.pause(); signatureCurrent.currentTime = 0; } catch (_) {}
+    signatureCurrent.onended = null; signatureCurrent.onerror = null;
+    signatureCurrent = null;
+  }
+}
+function playSignatureVoice(id, onDone) {
+  const finish = () => { const cb = signatureDone; signatureDone = null;
+    if (signatureTimer) { clearTimeout(signatureTimer); signatureTimer = null; }
+    signatureCurrent = null; if (cb) cb(); };
+  if (!SIGNATURE_VOICES[id] || !settings.sound || settings.voice === false || typeof Audio === "undefined") {
+    if (onDone) onDone();
+    return false;
+  }
+  stopSignatureVoice();
+  try {
+    preloadSignatureVoices();
+    const a = signatureAudio[id] || new Audio(SIGNATURE_VOICES[id]);
+    signatureAudio[id] = a;
+    signatureCurrent = a; signatureDone = onDone || null;
+    try { a.currentTime = 0; } catch (_) {}
+    a.volume = 1;
+    a.onended = finish; a.onerror = finish;
+    const dur = Number(a.duration);
+    signatureTimer = setTimeout(finish, Number.isFinite(dur) && dur > 0 ? dur * 1000 + 400 : 2800);
+    const p = a.play && a.play();
+    if (p && p.catch) p.catch(() => finish());
+    return true;
+  } catch (_) { finish(); return false; }
+}
 function stopSetkaVoice() {
+  stopSignatureVoice();
   try { if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel(); } catch (_) {}
 }
-function speakSetka(line) {
-  stopSetkaVoice();
+function speakPolishLine(line) {
   if (!line || !settings.sound || settings.voice === false) return false;
   try {
     if (typeof speechSynthesis === "undefined" || typeof SpeechSynthesisUtterance === "undefined") return false;
@@ -521,6 +574,14 @@ function speakSetka(line) {
     speechSynthesis.speak(utter);
     return true;
   } catch (_) { return false; }
+}
+function speakSetka(line) {
+  stopSetkaVoice();
+  if (!line || !settings.sound || settings.voice === false) return false;
+  /* Najpierw sygnaturowy chant postaci, potem polska kwestia TTS.
+     Gdy chant niedostępny, callback odpala TTS od razu (bez podwójnej mowy). */
+  playSignatureVoice(line.setka, () => speakPolishLine(line));
+  return true;
 }
 function syncSetkaVoiceButton() {
   const btn = $("#setkaVoice");
@@ -2821,6 +2882,7 @@ function openV6Panel(tab) {
   return true;
 }
 function closeV6Panel() {
+  stopSignatureVoice();
   $("#v6Panel").hidden = true;
   if (state && state.mode === "v6") state.mode = "playing";
 }
@@ -2909,11 +2971,11 @@ function renderV6Panel() {
     const knownCodex = codexIds.filter((id) => BRAINROT[id] ? brainrotState(id).state !== "unknown" : true).length;
     if (knownCodex >= codexIds.length) unlockAchievement("codex");
     html += `<h3>📖 Kodeks postaci (${knownCodex}/${codexIds.length})</h3>
-      <p>Rada Absurdu i pokonani z filmowymi scenami: osobowość, moc, ruch, catchphrase i status. Moc sojusznika Rady przywołujesz klawiszem X; po sojuszu porozmawiaj z postacią, by zacząć Próbę Mocy.</p>
+      <p>Rada Absurdu i pokonani z filmowymi scenami: osobowość, moc, ruch, catchphrase i status. Przycisk 🔊 przy nazwie odtwarza sygnaturowy głos postaci. Moc sojusznika Rady przywołujesz klawiszem X; po sojuszu porozmawiaj z postacią, by zacząć Próbę Mocy.</p>
       <div class="codex-grid">${codexIds.map((id) => {
         const profile = CHARACTER_PROFILES[id];
         const zoneName = BRAINROT[id] ? zoneById(BRAINROT[id].zone).short : SETKA_ROLES[id];
-        return `<article class="codex-card"><h4>${profile.emoji} ${escHtml(profile.name)}</h4>
+        return `<article class="codex-card"><h4>${profile.emoji} ${escHtml(profile.name)} <button type="button" class="codex-voice" data-v6action="voice" data-id="${id}" title="Odtwórz głos postaci" aria-label="Odtwórz głos: ${escHtml(profile.name)}">🔊</button></h4>
           <p class="codex-status">${escHtml(codexStatus(id))} · ${escHtml(zoneName)}</p>
           <p class="catchphrase">„${escHtml(profile.catchphrase)}”</p>
           <p><b>Osobowość:</b> ${escHtml(profile.personality)}</p>
@@ -2947,6 +3009,7 @@ function renderV6Panel() {
         else if (a === "home") buyHomeItem(id);
         else if (a === "claimDaily") claimChallenge("daily", Number(id));
         else if (a === "claimWeekly") claimChallenge("weekly", Number(id));
+        else if (a === "voice") { playSignatureVoice(id); return; }
         renderV6Panel(); updateHud(true);
       };
     });
@@ -3219,7 +3282,8 @@ function brainrotTalk(npc) {
       ] }]);
     return true;
   }
-  // Pierwsze spotkanie — dialog z wyborami i konsekwencjami
+  // Pierwsze spotkanie — sygnaturowy chant postaci, potem dialog z wyborami
+  if (!st.met) { st.met = true; playSignatureVoice(id); }
   const intro = {
     tungtung: [
       { speaker: "Tung Tung Tung Sahur", img, text: "TUNG. TUNG. TUNG. Sahur! Jestem Tung Tung, dawny strażnik rytmu — bębnię w pień, żeby budzić skróty. Lucyfer? Sto lat, kocie! Słyszałem, że indyk ukradł Ziarno. Mój Fragment Skrótu oddam tylko komuś, kto powtórzy mój rytm." },
@@ -3620,6 +3684,7 @@ function useAllyPower() {
   v.allyPowerIdx = (v.allyPowerIdx + 1) % Math.max(1, allies.length);
   v.allyPowerCd = 45;
   unlockAchievement("allyPower");
+  playSignatureVoice(id);
   bigBanner(`${profile.emoji} ${profile.catchphrase}`, 1.7);
   const foes = allEnemies().filter((e) => e.alive);
   if (id === "tungtung") {
@@ -5255,6 +5320,7 @@ $("#startButton").onclick = () => startGame(false);
 $("#continueButton").onclick = () => startGame(true);
 $("#howButton").onclick = () => { $("#howTo").hidden = !$("#howTo").hidden; };
 $("#dialogNext").onclick = advanceDialog;
+preloadSignatureVoices();
 $("#setkaNext").onclick = advanceDialog;
 $("#setkaVoice").onclick = () => {
   settings.voice = settings.voice === false;
@@ -5370,5 +5436,6 @@ window.__game = {
   // wersja 8.0
   CHARACTER_PROFILES, TRIAL_DEFS, defaultV8State, mergeV8State, serializeV8, ensureV8,
   useAllyPower, nextAllyPowerId, startBrainrotTrial, finishBrainrotTrial, triggerSahur, updateV8,
-  addHazard, damageEnemy, enemySpecialId, codexStatus, speakSetka, stopSetkaVoice, renderSetka, collectPickup, updateNpcs, updateEnemies, movePlayer,
+  addHazard, damageEnemy, enemySpecialId, codexStatus, speakSetka, stopSetkaVoice, renderSetka,
+  SIGNATURE_VOICES, playSignatureVoice, stopSignatureVoice, preloadSignatureVoices, collectPickup, updateNpcs, updateEnemies, movePlayer,
 };

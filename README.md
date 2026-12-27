@@ -13,11 +13,17 @@ Raz na sto lat, dokładnie o północy pasterki, Matka Kura wybiera nowych **Str
 > Marcin: „To nie jest skrót”.  
 > Kaczka-GPS: „Przeliczam trasę… Watykan. To zupełny przypadek”.
 
+## Wersja 8.1 — sygnaturowe głosy postaci
+
+Każda z dziesięciu postaci z filmową sceną ma **sygnaturowy głos** w stylu internetowych brainrotów: oryginalnie wygenerowany włoski, teatralny chant nazwy (np. „Ballerina Cappuccina! Mi mi mi…”, rytmiczne „Tung tung tung sahur!”, alarmowe „Bombardiro Crocodilo!”, drżące „Brr brr Patapim”), przetworzony wysokością tonu i echem pod charakter postaci. Pliki leżą w `assets/voices/` i działają też offline (cache PWA).
+
+Chant słychać: przy **pierwszym spotkaniu** z postacią Rady Absurdu, na **początku filmowej sceny** pokonanej postaci (dopiero potem polska kwestia TTS), przy **mocy sojusznika `X`** oraz po kliknięciu **🔊 na karcie postaci w kodeksie** (`O`). Profile polskich kwestii dopasowano do oryginałów — Ballerina mówi głębokim męskim tonem (komiczny kontrast jak w memie), Tung nisko i rytmicznie, Tralalero śpiewnie, Cappuccino szeptem, Patapim bardzo nisko i drżąco, Bombardiro głośno i szybko. Ustawienia dźwięku i przycisk 🔊/🔇 w scenie wyciszają też chanty; zamykanie sceny/dialogu i ukrycie karty je zatrzymuje.
+
 ## Wersja 8.0 — filmowe sceny, moce i osobowości Rady Absurdu
 
 Pokonane postacie nie są już podpisane jak telewizyjna setka. Ich sceny wyglądają jak **film**: wsuwany letterbox, powolny ruch kamery z zoomem i panem, przesuwające się światło, pył w promieniach, delikatne oddychanie postaci, winieta oraz napisy z imieniem i rolą jak w creditsach. Wybory dialogowe nadal działają w scenie.
 
-Każda postać ma **własny głos** syntezowany w przeglądarce (`speechSynthesis`, polski głos `pl-PL`, jeśli jest dostępny) z osobną wysokością i tempem: Tung Tung niski i rytmiczny, Tralalero śpiewny, Ballerina wysoka i delikatna, Cappuccino niski szept, Patapim bardzo niski i drżący, Bombardiro głośny i szybki, a boss-indyk, Gęś-kontrolerka, Królowa Gęś i Duch Tramwaju mają własne ustawienia. Przycisk 🔊/🔇 w scenie oraz ustawienie w pauzie wyciszają głos; mowa zatrzymuje się przy przejściu dalej i zamknięciu sceny. Bez obsługi TTS gra działa normalnie z napisami.
+Każda postać ma **własny głos** syntezowany w przeglądarce (`speechSynthesis`, polski głos `pl-PL`, jeśli jest dostępny) z osobną wysokością i tempem: Tung Tung niski i rytmiczny, Tralalero śpiewny, Ballerina głębokim męskim tonem jak w oryginale, Cappuccino niski szept, Patapim bardzo niski i drżący, Bombardiro głośny i szybki, a boss-indyk, Gęś-kontrolerka, Królowa Gęś i Duch Tramwaju mają własne ustawienia. Przycisk 🔊/🔇 w scenie oraz ustawienie w pauzie wyciszają głos; mowa zatrzymuje się przy przejściu dalej i zamknięciu sceny. Bez obsługi TTS gra działa normalnie z napisami.
 
 ### Osobowości, ruch i moce
 

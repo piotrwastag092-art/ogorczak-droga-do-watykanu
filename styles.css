@@ -266,3 +266,6 @@ body.high-contrast button{background:#111;border-color:#ffd23f;color:#fff}
 .codex-card .codex-status{color:var(--gold);font-weight:900}.codex-card .catchphrase{color:#fff;font-style:italic}
 @media (max-width:700px){.setka-frame{width:100vw}.setka-bar{height:9%}.setka-lower{padding-inline:14px}.setka-lower p{font-size:16px;min-height:3.6em}.setka-credits{gap:6px}#setkaVoice{top:10.5%;right:10px;width:40px;height:40px}}
 @media (prefers-reduced-motion:reduce){.setka-camera,.setka-camera img,.setka-light,.setka-dust i,.setka-bar,.setka-lower{animation-duration:.01s!important;animation-iteration-count:1!important}}
+
+.codex-voice{border:1px solid rgba(255,210,63,.45);background:rgba(255,210,63,.12);border-radius:999px;padding:2px 9px;cursor:pointer;font-size:.9rem;vertical-align:middle}
+.codex-voice:hover{background:rgba(255,210,63,.3)}
