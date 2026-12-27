@@ -1,4 +1,4 @@
-const CACHE = "ogorczak-v4";
+const CACHE = "ogorczak-v5";
 const ASSETS = [
   ".", "index.html", "styles.css", "game.js", "manifest.webmanifest",
   "assets/ogorczak-3d.png", "assets/piotr-sprite.png", "assets/marcin-sprite.png",

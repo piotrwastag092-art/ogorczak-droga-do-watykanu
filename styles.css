@@ -156,3 +156,29 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
   .dialog{bottom:82px;padding:12px}
   .dialog>img{width:64px;height:64px}
 }
+
+/* ---------- Wersja 5.0 ---------- */
+.overdrive{display:grid;gap:3px;font-size:.72rem;font-weight:950;letter-spacing:.06em;color:var(--gold)}
+.overdrive i{display:block;width:100%;height:10px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;border:1px solid rgba(255,255,255,.2)}
+.overdrive i b{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ff5d8f,#ffd23f,#9fe870,#7fd4ff,#b18cff);transition:width .18s}
+.overdrive.ready{animation:overdrivePulse .7s ease-in-out infinite alternate}
+@keyframes overdrivePulse{from{filter:brightness(1)}to{filter:brightness(1.55)}}
+.mini-banner{position:absolute;top:96px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:999px;font-weight:950;z-index:7;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+.big-banner{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:8;font-size:clamp(2rem,7vw,5rem);font-weight:1000;letter-spacing:.02em;text-align:center;color:#fff;text-shadow:0 4px 0 #b8860b,0 10px 34px rgba(0,0,0,.65);animation:bigBannerIn .45s ease}
+@keyframes bigBannerIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.fish-track{position:relative;height:34px;border-radius:99px;background:linear-gradient(90deg,#274b73,#3d7ea6,#274b73);border:2px solid var(--border);overflow:hidden}
+.fish-zone{position:absolute;left:42%;width:16%;top:0;bottom:0;background:rgba(159,232,112,.75);border-left:2px solid #9fe870;border-right:2px solid #9fe870}
+#fishMarker{position:absolute;top:2px;bottom:2px;width:8px;border-radius:99px;background:#ffd23f;box-shadow:0 0 12px #ffd23f;left:0}
+#fishingBox{display:grid;gap:14px;justify-items:center}
+#rhythmLanes{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;height:320px}
+.lane{position:relative;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--border);overflow:hidden}
+.lane span{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:1.5rem;font-weight:1000;color:var(--gold)}
+.lane.hit{background:rgba(255,210,63,.28)}
+.rhythm-note{position:absolute;left:50%;transform:translateX(-50%);font-size:2rem;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.rhythm-hitline{position:absolute;left:0;right:0;bottom:52px;height:4px;background:rgba(255,210,63,.85);border-radius:99px;pointer-events:none}
+#miniStatus{font-weight:950;color:var(--gold);min-height:1.4em;text-align:center}
+#photoFrame{position:absolute;inset:14px;border:4px solid rgba(255,255,255,.9);border-radius:18px;z-index:9;pointer-events:none;box-shadow:inset 0 0 0 2px rgba(0,0,0,.45)}
+.photo-caption{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(8,10,26,.72);padding:8px 18px;border-radius:999px;font-weight:900;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.photo-actions{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto}
+body.photo-mode #hud{visibility:hidden}
+@media (max-width:700px){.mini-banner{top:70px;font-size:.85rem}#rhythmLanes{height:260px}}
