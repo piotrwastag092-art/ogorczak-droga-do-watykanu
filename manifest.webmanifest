@@ -1,0 +1,16 @@
+{
+  "name": "Ogórczak: Droga do Watykanu",
+  "short_name": "Ogórczak",
+  "description": "Realistyczna gra platformowa: Ogórczak, Piotr, Marcin i kot Lucyfer ratują północ.",
+  "lang": "pl",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0a0e1e",
+  "theme_color": "#0a0e1e",
+  "icons": [
+    { "src": "assets/lucyfer.png", "sizes": "404x700", "type": "image/png", "purpose": "any" },
+    { "src": "assets/ogorczak-3d.png", "sizes": "800x800", "type": "image/png", "purpose": "any" }
+  ]
+}

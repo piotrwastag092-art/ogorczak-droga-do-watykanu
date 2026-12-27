@@ -1,5 +1,10 @@
 # Ogórczak: Droga do Watykanu
 
+[![CI](https://github.com/piotrwastag092-art/ogorczak-droga-do-watykanu/actions/workflows/ci.yml/badge.svg)](https://github.com/piotrwastag092-art/ogorczak-droga-do-watykanu/actions/workflows/ci.yml)
+[![Zagraj](https://img.shields.io/badge/zagraj-GitHub%20Pages-ffd23f)](https://piotrwastag092-art.github.io/ogorczak-droga-do-watykanu/)
+
+🎮 **Zagraj teraz:** https://piotrwastag092-art.github.io/ogorczak-droga-do-watykanu/ — działa też offline jako PWA (można zainstalować na telefonie).
+
 Realistyczna przygodowa gra platformowa o **Ogórczaku**, **Piotrze**, **Marcinie** i kocie **Lucyferze**.
 
 Raz na sto lat, dokładnie o północy pasterki, Matka Kura wybiera nowych **Strażników Skrótów** — tych, którzy pilnują dróg między miejscami, które nie powinny się łączyć. Ktoś ukradł **Ziarno Północy**, a bez niego północ nigdy nie nadejdzie. Lucyfer, najstarszy Strażnik, prowadzi drużynę przez kurnik, supermarket i Pierogowy Księżyc do Bazyliki św. Piotra. Trzy **Łyżki Legendy** otwierają Drzwi Północy — ale potrzebne jest też serce Strażnika. Brainrot zostaje, tylko teraz ma sens, spójność i kota.
@@ -22,7 +27,19 @@ Wizerunki Piotra i Marcina przygotowano na podstawie zdjęć przekazanych przez 
 1. **Kurnik o świcie** — prolog: Lucyfer, skradzione Ziarno Północy, pierwsza Łyżka Legendy i lodówkowy tramwaj.
 2. **Supermarket** — Gęś-kontrolerka, strażniczka reguł, która sto lat temu przepuściła boss-indyka bez biletu.
 3. **Pierogowy Księżyc** — boss-indyk, były Strażnik, który ukradł północ ze strachu przed zapomnieniem.
-4. **Watykan** — Drzwi Północy, pasterka, Matka Kura i poświęcenie Lucyfera.
+4. **Las Skrótów** — mgła, świetliki i historia nauczyciela Lucyfera.
+5. **Nocny pociąg do Rzymu** — Gęś-kontrolerka wraca, tym razem jako sojuszniczka.
+6. **Katakumby pod Rzymem** — ślady boss-indyka, przeprosiny i przebaczenie.
+7. **Bazylika** — Drzwi Północy, pasterka, Matka Kura i poświęcenie Lucyfera.
+
+## Wersja 3.0 — profesjonalna edycja
+
+- **Opieka nad Lucyferem** 🐈‍⬛ — karmienie rybą (`V`), głaskanie (`C`), zabawa włóczką (`B`), sen przy checkpoincie (`N`); głód, szczęście, energia i więź odblokowująca premie.
+- **3 poziomy trudności**, wrogowie goniący gracza, boss z fazami przyzywający kury.
+- **Walka łyżką** (`J`), combo, punkty, timer i 10 osiągnięć.
+- **Sklep za jajka** — serca, tarcza, magnes, ryby i włóczki.
+- Realistyczny drób, pogoda w każdym rozdziale, dynamiczne światło, muzyka proceduralna, fullscreen, zapis postępu i PWA offline.
+- GitHub Actions CI, szablony zgłoszeń i [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Każdy rozdział ma cel fabularny, dialogi Lucyfera i ukrytą notatkę z historią świata (🪶). Grafika: realistyczne tła fotograficzne z paralaksą i mgłą, pełnopostaciowe sprite'y Piotra i Marcina na podstawie ich zdjęć oraz Lucyfer podążający za drużyną.
 

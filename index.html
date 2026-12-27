@@ -6,14 +6,21 @@
   <meta name="description" content="Ogórczak: Droga do Watykanu — realistyczna przygodowa gra platformowa z Ogórczakiem, Piotrem, Marcinem i kotem Lucyferem, Strażnikiem Skrótów." />
   <title>Ogórczak: Droga do Watykanu</title>
   <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/lucyfer.png" />
+  <meta name="theme-color" content="#0a0e1e" />
+  <meta property="og:title" content="Ogórczak: Droga do Watykanu" />
+  <meta property="og:description" content="7 rozdziałów, realistyczna grafika, walka łyżką i opieka nad kotem Lucyferem. Ratuj północ!" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="assets/bg-bazylika.jpg" />
 </head>
 <body>
   <main class="shell">
     <header class="hero">
       <div>
-        <p class="eyebrow">GRA PLATFORMOWA · OGÓRCZAK × PIOTR × MARCIN × LUCYFER 🐈‍⬛</p>
+        <p class="eyebrow">GRA PLATFORMOWA · 7 ROZDZIAŁÓW · OGÓRCZAK × PIOTR × MARCIN × LUCYFER 🐈‍⬛</p>
         <h1>Ogórczak<br /><span>Droga do Watykanu</span></h1>
-        <p class="lead">Raz na sto lat o północy pasterki Matka Kura wybiera Strażników Skrótów. Ktoś ukradł Ziarno Północy — bez niego północ nigdy nie nadejdzie. Kot Lucyfer, najstarszy Strażnik, prowadzi Ogórczaka, Piotra i Marcina przez kurnik, supermarket i Pierogowy Księżyc do Bazyliki św. Piotra. Trzy Łyżki Legendy otwierają Drzwi Północy. Brainrot zostaje — ale teraz ma serce, sens i kota.</p>
+        <p class="lead">Raz na sto lat o północy pasterki Matka Kura wybiera Strażników Skrótów. Ktoś ukradł Ziarno Północy — bez niego północ nigdy nie nadejdzie. Kot Lucyfer, najstarszy Strażnik, prowadzi Ogórczaka, Piotra i Marcina przez kurnik, supermarket, Pierogowy Księżyc, Las Skrótów, nocny pociąg do Rzymu i katakumby — aż do Bazyliki św. Piotra. Siedem długich rozdziałów, walka łyżką, sklep, osiągnięcia i opieka nad Lucyferem: karm go, głaszcz, baw się i pozwól mu spać, a więź odblokuje premie. Trzy Łyżki Legendy otwierają Drzwi Północy. Brainrot zostaje — ale teraz ma serce, sens i kota.</p>
       </div>
       <div class="badge" aria-label="Cel gry">
         <strong>3 🥄</strong>
@@ -28,6 +35,9 @@
         <div><span>Łyżki Legendy</span><strong id="spoons">🥄 0/3</strong></div>
         <div><span>Jajka</span><strong id="eggs">🥚 0</strong></div>
         <div><span>Życia</span><strong id="lives">❤️❤️❤️</strong></div>
+        <div><span>Czas</span><strong id="timer">0:00</strong></div>
+        <div><span>Wynik</span><strong id="score">0</strong></div>
+        <div><span>Combo łyżki</span><strong id="combo">—</strong></div>
       </div>
 
       <div class="quest" id="quest">Cel: znajdź 1. Łyżkę Legendy. Lucyfer czeka przy kurniku.</div>
@@ -36,13 +46,14 @@
         <div id="overlay" class="overlay">
           <p class="overlay-kicker">ROZDZIAŁ 1 · KURNIK</p>
           <h2 id="overlayTitle">Droga do Watykanu</h2>
-          <p id="overlayText">Prowadź drużynę przez cztery krainy. Ogórczak skacze podwójnie, Piotr zamraża drób spokojem, a Marcin wykonuje paniczny sprint. Znajdź trzy Łyżki Legendy i otwórz drzwi bazyliki.</p>
+          <p id="overlayText">Prowadź drużynę przez siedem rozdziałów. Ogórczak skacze podwójnie, Piotr zamraża drób spokojem, Marcin wykonuje paniczny sprint, a Lucyfer wymaga opieki. Znajdź trzy Łyżki Legendy i otwórz Drzwi Północy.</p>
           <div class="overlay-actions">
             <button id="startButton" type="button">▶ Wyrusz w drogę</button>
             <button id="newGameButton" type="button" hidden>Nowa gra</button>
           </div>
         </div>
         <div id="caption" class="caption" aria-live="polite">Piotr: „Znam skrót”. Marcin: „To nie jest skrót”.</div>
+        <div id="toast" class="toast" hidden></div>
       </div>
 
       <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
@@ -55,6 +66,11 @@
           <span><kbd>Shift</kbd> umiejętność</span>
           <span><kbd>P</kbd> pauza</span>
           <span><kbd>L</kbd> Lucyfer podpowiada</span>
+          <span><kbd>J</kbd> atak łyżką</span>
+          <span><kbd>V</kbd> nakarm 🐟</span>
+          <span><kbd>C</kbd> pogłaszcz</span>
+          <span><kbd>B</kbd> włóczka 🧶</span>
+          <span><kbd>N</kbd> sen przy 🚩</span>
         </div>
         <div class="touch-controls" aria-label="Sterowanie dotykowe">
           <button id="leftButton" type="button" aria-label="W lewo">◀</button>
@@ -63,14 +79,59 @@
           <button id="switchButton" type="button" aria-label="Zmień bohatera">⇄</button>
           <button id="abilityButton" type="button" aria-label="Umiejętność bohatera">✨</button>
           <button id="pauseButton" type="button" aria-label="Pauza">⏸</button>
+          <button id="attackButton" type="button" aria-label="Atak łyżką">🥄</button>
+          <button id="petButton" type="button" aria-label="Pogłaszcz Lucyfera">🐾</button>
           <button id="soundButton" type="button" aria-label="Włącz lub wyłącz dźwięk">🔊</button>
+          <button id="musicButton" type="button" aria-label="Włącz lub wyłącz muzykę">🎵</button>
+          <button id="fullscreenButton" type="button" aria-label="Pełny ekran">⛶</button>
         </div>
+      </div>
+      <div class="panels">
+        <section class="panel care-panel" aria-label="Opieka nad Lucyferem">
+          <h2>🐈‍⬛ Opieka nad Lucyferem</h2>
+          <p class="care-mood" id="careMood">🐈‍⬛ Lucyfer obserwuje</p>
+          <div class="care-row"><span>🍽️ Głód</span><div class="bar"><div id="careHunger" class="bar-fill hunger"></div></div></div>
+          <div class="care-row"><span>😸 Szczęście</span><div class="bar"><div id="careHappiness" class="bar-fill happiness"></div></div></div>
+          <div class="care-row"><span>⚡ Energia</span><div class="bar"><div id="careEnergy" class="bar-fill energy"></div></div></div>
+          <div class="care-row"><span id="careBondLevel">❤️ Poziom 1/4</span><div class="bar"><div id="careBond" class="bar-fill bond"></div></div></div>
+          <p class="care-inventory" id="careInventory">🐟 Ryby: 1 · 🧶 Włóczki: 1</p>
+          <div class="panel-buttons">
+            <button id="feedButton" type="button">🐟 Nakarm (V)</button>
+            <button id="petButtonPanel" type="button">🐾 Pogłaszcz (C)</button>
+            <button id="playButton" type="button">🧶 Zabawa (B)</button>
+            <button id="sleepButton" type="button">💤 Sen przy 🚩 (N)</button>
+          </div>
+          <p class="panel-note">Głaskanie: <kbd>C</kbd> lub 🐾. Więź: poz. 2 — Lucyfer zbiera jajka, poz. 3 — tarcza co rozdział, poz. 4 — dodatkowe serce.</p>
+        </section>
+
+        <section class="panel" aria-label="Sklep">
+          <h2>🛒 Sklep za jajka</h2>
+          <div class="panel-buttons shop-buttons">
+            <button id="shop-heart" type="button">❤️ Serce · 15🥚</button>
+            <button id="shop-shield" type="button">🛡️ Tarcza · 20🥚</button>
+            <button id="shop-magnet" type="button">🧲 Magnes jajek · 25🥚</button>
+            <button id="shop-fish" type="button">🐟 Ryba · 5🥚</button>
+            <button id="shop-yarn" type="button">🧶 Włóczka · 5🥚</button>
+          </div>
+          <h2 class="panel-sub">⚔️ Poziom trudności</h2>
+          <div class="panel-buttons">
+            <button id="diff-easy" type="button">Łatwy</button>
+            <button id="diff-normal" type="button">Normalny</button>
+            <button id="diff-hardcore" type="button">Hardkor 🔥</button>
+          </div>
+          <p class="panel-note">Trudność wpływa na prędkość i HP drobiu, pościgi, obrażenia i liczbę żyć. Działa od następnego rozdziału.</p>
+        </section>
+
+        <section class="panel" aria-label="Osiągnięcia">
+          <h2>🏆 Osiągnięcia</h2>
+          <ul id="achievementsList" class="achievements"></ul>
+        </section>
       </div>
     </section>
 
     <section class="cards">
       <article>
-        <img src="assets/ogorczak.png" alt="Ogórczak — zielona, kanciasta główna postać gry" />
+        <img src="assets/ogorczak-3d.png" alt="Ogórczak — zielona, kanciasta główna postać gry w wersji 3D" />
         <h2>Ogórczak</h2>
         <p><strong>Główny bohater.</strong> Zielony, kanciasty i nieustraszony. Jego umiejętność to podwójny skok.</p>
       </article>
@@ -87,11 +148,15 @@
       <article>
         <img src="assets/lucyfer.png" alt="Lucyfer — czarny kot z czerwoną obrożą i złotą łyżeczką" />
         <h2>Lucyfer 🐈‍⬛</h2>
-        <p><strong>Kluczowa postać.</strong> Czarny kot, najstarszy Strażnik Skrótów. To on wysłał bilet, prowadzi drużynę i nosi na obroży czwartą, złotą łyżeczkę — serce Strażnika. Naciśnij <kbd>L</kbd>, a podpowie cel.</p>
+        <p><strong>Kluczowa postać.</strong> Czarny kot, najstarszy Strażnik Skrótów. Prowadzi drużynę i nosi na obroży czwartą, złotą łyżeczkę — serce Strażnika. Opiekuj się nim: karm rybą (<kbd>V</kbd>), głaszcz (<kbd>C</kbd>), baw się włóczką (<kbd>B</kbd>), pozwól spać przy checkpoincie (<kbd>N</kbd>). Więź odblokowuje premie, a <kbd>L</kbd> to podpowiedź celu.</p>
       </article>
       <article>
         <h2>🪿 Gęś-kontrolerka</h2>
         <p>Strażniczka reguł supermarketu. Sto lat temu przepuściła boss-indyka bez biletu i od tej pory próbuje to naprawić. Bileciki do kontroli.</p>
+      </article>
+      <article>
+        <h2>🗺️ Siedem rozdziałów</h2>
+        <p>Kurnik, supermarket, Pierogowy Księżyc, Las Skrótów, nocny pociąg do Rzymu, katakumby i bazylika. Realistyczny drób, pogoda w każdym rozdziale, boss z fazami i ukryte notatki Lucyfera.</p>
       </article>
       <article>
         <h2>🦃 Boss-indyk</h2>
@@ -104,5 +169,8 @@
     </footer>
   </main>
   <script src="game.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  </script>
 </body>
 </html>
