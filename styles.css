@@ -80,9 +80,9 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .shop-grid button{display:grid;gap:4px;padding:14px}
 .shop-grid b{color:var(--gold)}
-.map-panel{width:min(860px,calc(100vw - 24px))}
-.map-stage{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--border)}
-.map-stage>img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.map-panel{width:min(860px,calc(100vw - 24px));z-index:30}
+.map-stage{position:relative;aspect-ratio:1400/788;border-radius:18px;overflow:hidden;border:1px solid var(--border)}
+.map-stage>img{display:block;width:100%;height:100%;object-fit:cover}
 #mapNodes{position:absolute;inset:0}
 .map-node{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;padding:0;font-size:1.2rem;background:rgba(10,13,30,.85)}
 .map-node.unlocked{border-color:var(--gold);box-shadow:0 0 18px rgba(255,210,63,.65)}
@@ -186,7 +186,7 @@ body.photo-mode #hud{visibility:hidden}
 /* ---------- Wersja 6.0 ---------- */
 .v6-wallet{font-size:.82rem;flex-wrap:wrap}
 #sideQuestInfo{display:block;margin-top:4px;color:#9fe870;font-weight:800;font-size:.82rem}
-.v6-panel{width:min(760px,calc(100vw - 24px))}
+.v6-panel{width:min(760px,calc(100vw - 24px));z-index:30}
 .v6-tabs{display:flex;flex-wrap:wrap;gap:6px}
 .v6-tabs button{padding:8px 12px;border-radius:999px}
 .v6-tabs button.active{background:var(--gold);color:#2a1a00}
@@ -222,3 +222,6 @@ body.high-contrast button{background:#111;border-color:#ffd23f;color:#fff}
 .map-route polyline.main{fill:none;stroke:#ffd23f;stroke-width:.55;stroke-linejoin:round;stroke-linecap:round;opacity:.85;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
 .map-route line.branch{stroke:#9fe870;stroke-width:.4;stroke-dasharray:1.6 1.2;opacity:.75}
 .map-node small.label-up{top:auto;bottom:46px}
+
+#mapAnim{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#mapNodes{position:absolute;inset:0}

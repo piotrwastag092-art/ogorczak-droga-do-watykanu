@@ -1,4 +1,4 @@
-const CACHE = "ogorczak-v6";
+const CACHE = "ogorczak-v61";
 const ASSETS = [
   ".", "index.html", "styles.css", "game.js", "manifest.webmanifest",
   "assets/ogorczak-3d.png", "assets/piotr-sprite.png", "assets/marcin-sprite.png", "assets/piotr-anim.png", "assets/marcin-anim.png", "assets/brainrot-tungtung.png", "assets/brainrot-tralalero.png", "assets/brainrot-ballerina.png", "assets/brainrot-cappuccino.png", "assets/brainrot-patapim.png", "assets/brainrot-bombardiro.png",

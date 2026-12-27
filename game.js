@@ -3694,7 +3694,7 @@ function renderMap() {
     b.title = z.name + (brainHere.length ? ` · Rada Absurdu: ${brainHere.map(([id, b]) => `${b.name} (${brainrotState(id).state})`).join(", ")}` : "");
     b.onclick = () => {
       if (!unlocked) { toast("🔒 Strefa jeszcze śpi. Idź za zadaniem."); return; }
-      $("#worldMap").hidden = true;
+      stopMapAnim(); $("#worldMap").hidden = true;
       if (state.mode === "map") state.mode = "playing";
       travelTo(z.id, false);
       unlockAchievement("traveler");
@@ -3704,9 +3704,209 @@ function renderMap() {
 }
 function openMap() {
   if (!state.hasMap && state.questIdx < 4) toast("🗺️ Mapa skrótów jest w Lesie. Ale podglądnąć można.");
-  renderMap(); $("#worldMap").hidden = false; state.mode = "map";
+  renderMap(); $("#worldMap").hidden = false; state.mode = "map"; startMapAnim();
 }
-function closeMap() { $("#worldMap").hidden = true; if (state.mode === "map") state.mode = "playing"; }
+function closeMap() { stopMapAnim(); $("#worldMap").hidden = true; if (state.mode === "map") state.mode = "playing"; }
+
+
+/* ---------- Animowana mapa świata (6.1) ---------- */
+const MAP_ANIM = { raf: 0, t0: 0, steam: [], leaves: [] };
+// Trasy w procentach malowanej mapy, dopasowane do torów, dróg i rzek
+const MAP_TRAIN_ROUTE = [[99,19],[94,23],[90,27],[86,31],[82,34],[78,37],[74,39]];
+const MAP_ROAD_ROUTE = [[50,47],[52,52],[55,56],[58,58],[62,60],[66,63],[70,66],[73,70]];
+const MAP_ROAD_ROUTE2 = [[49,46],[45,52],[41,57],[37,61],[33,64],[28,66]];
+const MAP_RIVERS = [
+  [[22,6],[23,14],[24,22],[25,30],[24,38]],
+  [[38,28],[37,36],[36,44],[34,52],[32,60],[30,68],[28,76],[27,84]],
+  [[66,30],[64,38],[62,46],[60,54],[58,62],[57,70],[56,78]],
+  [[47,58],[46,66],[44,74],[42,82],[40,90]],
+];
+function mapCurve(pts, u) {
+  // Catmull-Rom przez punkty trasy; u 0..1
+  const n = pts.length - 1, f = clamp(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(f)), t = f - i;
+  const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n, i + 2)];
+  const cr = (a, b, c, d) => .5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
+  const x = cr(p0[0], p1[0], p2[0], p3[0]), y = cr(p0[1], p1[1], p2[1], p3[1]);
+  const ahead = mapCurvePoint(pts, Math.min(1, u + .01));
+  return { x, y, ang: Math.atan2(ahead.y - y, ahead.x - x) };
+}
+function mapCurvePoint(pts, u) {
+  const n = pts.length - 1, f = clamp(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(f)), t = f - i;
+  const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n, i + 2)];
+  const cr = (a, b, c, d) => .5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
+  return { x: cr(p0[0], p1[0], p2[0], p3[0]), y: cr(p0[1], p1[1], p2[1], p3[1]) };
+}
+function drawMapAnim(now) {
+  const cv = $("#mapAnim"); if (!cv) return;
+  const stage = cv.parentElement, W = stage.clientWidth, H = stage.clientHeight;
+  if (!W || !H) { MAP_ANIM.raf = requestAnimationFrame(drawMapAnim); return; }
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(W * dpr)) { cv.width = W * dpr; cv.height = H * dpr; }
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const t = (now - MAP_ANIM.t0) / 1000;
+  const X = (p) => p / 100 * W, Y = (p) => p / 100 * H, S = W / 860; // skala względem projektu
+  const reduced = settings.reduceShake || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const tt = reduced ? 0 : t;
+
+  // --- Ocean: fale i błyski (lewa krawędź + dół) ---
+  c.save();
+  for (let i = 0; i < 46; i++) {
+    const seed = i * 37.7, left = i % 2 === 0;
+    const bx = left ? (seed % 9) : 4 + (seed % 52), by = left ? 6 + (seed * 1.3 % 88) : 84 + (seed % 13);
+    const ph = tt * 1.1 + seed;
+    const wx = X(bx) + Math.sin(ph) * 5 * S, wy = Y(by) + Math.cos(ph * .8) * 2.5 * S;
+    const len = (10 + (seed % 14)) * S, a = .10 + .10 * (0.5 + 0.5 * Math.sin(ph * 1.7));
+    c.strokeStyle = `rgba(190,235,255,${a})`; c.lineWidth = 1.6 * S; c.lineCap = "round";
+    c.beginPath(); c.moveTo(wx - len / 2, wy);
+    c.quadraticCurveTo(wx, wy - 3.2 * S * Math.sin(ph), wx + len / 2, wy); c.stroke();
+  }
+  // pianka przy brzegu
+  for (let i = 0; i < 22; i++) {
+    const seed = i * 53.3, by = 8 + (seed % 84), bx = 7.5 + Math.sin(by * .22) * 2.2;
+    const a = .10 + .14 * (0.5 + 0.5 * Math.sin(tt * 1.4 + seed));
+    c.fillStyle = `rgba(255,255,255,${a})`;
+    c.beginPath(); c.ellipse(X(bx) + Math.sin(tt + seed) * 3 * S, Y(by), 7 * S, 2.2 * S, 0, 0, 7); c.fill();
+  }
+  c.restore();
+
+  // --- Rzeki: płynące smugi w dół nurtu ---
+  for (const river of MAP_RIVERS) {
+    for (let i = 0; i < 7; i++) {
+      const u = ((tt * .045 + i / 7) % 1);
+      const p = mapCurve(river, u);
+      c.save(); c.translate(X(p.x), Y(p.y)); c.rotate(p.ang);
+      c.strokeStyle = `rgba(200,240,255,${.35 * Math.sin(u * Math.PI)})`; c.lineWidth = 2 * S; c.lineCap = "round";
+      c.beginPath(); c.moveTo(-7 * S, 0); c.lineTo(7 * S, 0); c.stroke(); c.restore();
+    }
+  }
+
+  // --- Las: bujanie koron + liście na wietrze ---
+  for (let i = 0; i < 26; i++) {
+    const seed = i * 91.7, bx = 26 + (seed % 20), by = 16 + (seed * 1.7 % 38);
+    const sway = Math.sin(tt * .9 + seed) * 2.4 * S;
+    const g = c.createRadialGradient(X(bx) + sway, Y(by), 0, X(bx) + sway, Y(by), 17 * S);
+    g.addColorStop(0, "rgba(140,230,150,.14)"); g.addColorStop(1, "rgba(140,230,150,0)");
+    c.fillStyle = g; c.beginPath(); c.arc(X(bx) + sway, Y(by), 17 * S, 0, 7); c.fill();
+  }
+  if (!reduced && Math.random() < .25 && MAP_ANIM.leaves.length < 34)
+    MAP_ANIM.leaves.push({ x: 27 + Math.random() * 18, y: 18 + Math.random() * 34, vx: .35 + Math.random() * .5, ph: Math.random() * 7, life: 0 });
+  MAP_ANIM.leaves = MAP_ANIM.leaves.filter((l) => l.life < 9 && l.x < 52);
+  for (const l of MAP_ANIM.leaves) {
+    l.life += 1 / 60; l.x += l.vx / 60 * 3.2; l.y += Math.sin(tt * 2 + l.ph) * .012 + .008;
+    c.save(); c.translate(X(l.x), Y(l.y)); c.rotate(tt * 2.4 + l.ph);
+    c.fillStyle = "rgba(150,220,120,.75)";
+    c.beginPath(); c.ellipse(0, 0, 3.4 * S, 1.7 * S, 0, 0, 7); c.fill(); c.restore();
+  }
+
+  // --- Księżyc-pieróg: dryf po niebie + poświata + drobinki ---
+  const moonX = 68 + Math.sin(tt * .07) * 2.6, moonY = 13 + Math.sin(tt * .16) * .9;
+  const mg = c.createRadialGradient(X(moonX), Y(moonY), 0, X(moonX), Y(moonY), 95 * S);
+  mg.addColorStop(0, `rgba(255,236,170,${.20 + .05 * Math.sin(tt * .8)})`); mg.addColorStop(1, "rgba(255,236,170,0)");
+  c.fillStyle = mg; c.beginPath(); c.arc(X(moonX), Y(moonY), 95 * S, 0, 7); c.fill();
+  for (let i = 0; i < 12; i++) {
+    const seed = i * 71.3, u = ((tt * .05 + seed % 1) % 1);
+    c.fillStyle = `rgba(255,240,190,${.5 * (1 - u)})`;
+    c.beginPath(); c.arc(X(moonX - 7 + (seed % 14)) + Math.sin(tt + seed) * 3 * S, Y(moonY + 4 + u * 9), 1.7 * S, 0, 7); c.fill();
+  }
+
+  // --- Żaglówki na oceanie ---
+  const boats = [
+    { x0: 3.5, y0: 16, dx: 5.5, dy: 7, sp: .011, ph: 0 },
+    { x0: 8, y0: 34, dx: -3.5, dy: 9, sp: .009, ph: 2.1 },
+    { x0: 16, y0: 93, dx: 11, dy: -2.5, sp: .008, ph: 4.2 },
+    { x0: 38, y0: 95, dx: 9, dy: -3, sp: .010, ph: 1.3 },
+  ];
+  for (const b of boats) {
+    const u = (Math.sin(tt * b.sp * Math.PI * 2 + b.ph) + 1) / 2;
+    const bx = b.x0 + b.dx * u, by = b.y0 + b.dy * u + Math.sin(tt * 1.3 + b.ph) * .35;
+    const dir = Math.cos(tt * b.sp * Math.PI * 2 + b.ph) >= 0 ? 1 : -1;
+    const rock = Math.sin(tt * 1.5 + b.ph) * .07;
+    c.save(); c.translate(X(bx), Y(by));
+    // ślad na wodzie
+    c.strokeStyle = "rgba(220,245,255,.35)"; c.lineWidth = 1.6 * S; c.lineCap = "round";
+    c.beginPath(); c.moveTo(-dir * 6 * S, 4.5 * S); c.lineTo(-dir * 20 * S, 6.5 * S); c.stroke();
+    c.rotate(rock); c.scale(dir * S, S);
+    c.fillStyle = "#7a4a2c"; c.beginPath(); // kadłub
+    c.moveTo(-9, 2); c.lineTo(9, 2); c.lineTo(6, 6); c.lineTo(-6, 6); c.closePath(); c.fill();
+    c.strokeStyle = "#5a3a20"; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(0, 2); c.lineTo(0, -15); c.stroke(); // maszt
+    c.fillStyle = "rgba(255,252,240,.96)"; c.beginPath(); // żagiel główny
+    c.moveTo(1, -14.5); c.quadraticCurveTo(8.5, -7, 1.5, 1); c.closePath(); c.fill();
+    c.fillStyle = "rgba(255,240,210,.92)"; c.beginPath(); // fok
+    c.moveTo(-1, -12); c.quadraticCurveTo(-6.5, -6, -1.5, 1); c.closePath(); c.fill();
+    c.restore();
+  }
+
+  // --- Samochody z marketu na drogi ---
+  const carColors = ["#e74c3c", "#3498db", "#f1c40f", "#ecf0f1", "#2ecc71", "#9b59b6"];
+  const carRuns = [
+    { route: MAP_ROAD_ROUTE, off: 0, sp: .028 }, { route: MAP_ROAD_ROUTE, off: .45, sp: .028 },
+    { route: MAP_ROAD_ROUTE2, off: .2, sp: .024 }, { route: MAP_ROAD_ROUTE2, off: .7, sp: .024 },
+  ];
+  carRuns.forEach((run, ci) => {
+    const cycle = (tt * run.sp + run.off) % 1;
+    const u = cycle < .5 ? cycle * 2 : 2 - cycle * 2; // tam i z powrotem
+    const p = mapCurve(run.route, u), back = cycle >= .5;
+    c.save(); c.translate(X(p.x), Y(p.y)); c.rotate(p.ang + (back ? Math.PI : 0)); c.scale(S, S);
+    // reflektory
+    const hg = c.createLinearGradient(6, 0, 26, 0);
+    hg.addColorStop(0, "rgba(255,240,180,.35)"); hg.addColorStop(1, "rgba(255,240,180,0)");
+    c.fillStyle = hg; c.beginPath(); c.moveTo(6, -2); c.lineTo(26, -5); c.lineTo(26, 5); c.lineTo(6, 2); c.closePath(); c.fill();
+    c.fillStyle = "rgba(0,0,0,.30)"; c.beginPath(); c.ellipse(0, 3.4, 8, 2.4, 0, 0, 7); c.fill();
+    c.fillStyle = carColors[ci % carColors.length];
+    c.beginPath(); c.roundRect(-7.5, -3.4, 15, 6.8, 2.6); c.fill(); // karoseria
+    c.fillStyle = "rgba(20,30,45,.9)";
+    c.beginPath(); c.roundRect(-3.4, -2.7, 6.4, 5.4, 1.8); c.fill(); // szyby
+    c.fillStyle = "#fff6c9"; c.beginPath(); c.arc(7.2, -2.2, 1.15, 0, 7); c.arc(7.2, 2.2, 1.15, 0, 7); c.fill();
+    c.fillStyle = "#ff5544"; c.beginPath(); c.arc(-7.2, -2.2, 1, 0, 7); c.arc(-7.2, 2.2, 1, 0, 7); c.fill();
+    c.restore();
+  });
+
+  // --- Pociąg po torach w górach ---
+  const trainCycle = (tt * .022) % 1;
+  const tu = trainCycle < .5 ? trainCycle * 2 : 2 - trainCycle * 2;
+  const tBack = trainCycle >= .5;
+  if (!reduced && Math.random() < .5 && MAP_ANIM.steam.length < 40) {
+    const lp = mapCurve(MAP_TRAIN_ROUTE, clamp(tu + (tBack ? .012 : -.012), 0, 1));
+    MAP_ANIM.steam.push({ x: lp.x, y: lp.y - 1.6, life: 0, r: 2 + Math.random() * 2 });
+  }
+  MAP_ANIM.steam = MAP_ANIM.steam.filter((s) => s.life < 2.6);
+  for (const s of MAP_ANIM.steam) {
+    s.life += 1 / 60; s.y -= .55 / 60 * 3; s.x += .18 / 60 * 3; s.r += .05;
+    c.fillStyle = `rgba(240,244,248,${.34 * (1 - s.life / 2.6)})`;
+    c.beginPath(); c.arc(X(s.x), Y(s.y), s.r * S * 1.7, 0, 7); c.fill();
+  }
+  for (let w = 5; w >= 0; w--) {
+    const wu = clamp(tu + (tBack ? 1 : -1) * w * .021, 0, 1);
+    const p = mapCurve(MAP_TRAIN_ROUTE, wu);
+    c.save(); c.translate(X(p.x), Y(p.y)); c.rotate(p.ang + (tBack ? Math.PI : 0)); c.scale(S, S);
+    c.fillStyle = "rgba(0,0,0,.32)"; c.beginPath(); c.ellipse(0, 4.6, 11, 2.8, 0, 0, 7); c.fill();
+    if (w === 0) { // lokomotywa
+      c.fillStyle = "#22303e"; c.beginPath(); c.roundRect(-11, -5.4, 22, 9.4, 2.4); c.fill();
+      c.fillStyle = "#31465a"; c.beginPath(); c.roundRect(-11, -8.6, 8, 4.4, 1.6); c.fill(); // budka
+      c.fillStyle = "#ffd23f"; c.beginPath(); c.arc(11.4, -1, 1.9, 0, 7); c.fill(); // reflektor
+      const lg = c.createLinearGradient(11, 0, 34, 0);
+      lg.addColorStop(0, "rgba(255,240,180,.4)"); lg.addColorStop(1, "rgba(255,240,180,0)");
+      c.fillStyle = lg; c.beginPath(); c.moveTo(11, -3); c.lineTo(34, -6); c.lineTo(34, 4); c.lineTo(11, 1); c.closePath(); c.fill();
+      c.fillStyle = "#151f28"; c.beginPath(); c.roundRect(6.5, -8.2, 3.4, 3.6, 1); c.fill(); // komin
+    } else { // wagon
+      c.fillStyle = w % 2 ? "#5a3a4a" : "#3e5a6b";
+      c.beginPath(); c.roundRect(-10, -5.2, 20, 9, 2.2); c.fill();
+      c.fillStyle = "#ffe9a8";
+      for (let k = 0; k < 4; k++) { c.beginPath(); c.roundRect(-7.6 + k * 4.4, -3.4, 3, 3.4, .8); c.fill(); }
+    }
+    c.fillStyle = "#10161d";
+    for (const wx of [-7, 0, 7]) { c.beginPath(); c.arc(wx, 4.4, 2.1, 0, 7); c.fill(); }
+    c.restore();
+  }
+
+  if (!reduced && !$("#worldMap").hidden) MAP_ANIM.raf = requestAnimationFrame(drawMapAnim);
+}
+function startMapAnim() {
+  stopMapAnim(); MAP_ANIM.t0 = performance.now(); MAP_ANIM.steam = []; MAP_ANIM.leaves = [];
+  MAP_ANIM.raf = requestAnimationFrame(drawMapAnim);
+}
+function stopMapAnim() { if (MAP_ANIM.raf) cancelAnimationFrame(MAP_ANIM.raf); MAP_ANIM.raf = 0; }
 
 /* ---------- Audio: efekty + muzyka proceduralna ---------- */
 let audioCtx = null, musicTimer = null, musicStep = 0;
