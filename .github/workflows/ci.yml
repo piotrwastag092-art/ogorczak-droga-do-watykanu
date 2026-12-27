@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Składnia JavaScript
+        run: node --check game.js
+      - name: Wymagane pliki gry
+        run: |
+          for f in index.html styles.css game.js README.md manifest.webmanifest sw.js \
+                   assets/ogorczak-3d.png assets/piotr-sprite.png assets/marcin-sprite.png assets/lucyfer.png; do
+            test -f "$f" || { echo "Brak pliku: $f"; exit 1; }
+          done
+      - name: Rozmiar repozytorium
+        run: du -sh .
