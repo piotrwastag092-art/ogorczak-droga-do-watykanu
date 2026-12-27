@@ -13,6 +13,11 @@ Raz na sto lat, dokładnie o północy pasterki, Matka Kura wybiera nowych **Str
 > Marcin: „To nie jest skrót”.  
 > Kaczka-GPS: „Przeliczam trasę… Watykan. To zupełny przypadek”.
 
+## Wersja 8.4 — tematyczne przejścia portalowe
+- Przejście przez portal zaczyna się wejściem w wir: pierścień w kolorze świata docelowego pochłania ekran, a drużyna (Ogórczak, Piotr, Marcin i Lucyfer) jest wciągana do środka ze smugami.
+- Przybycie pasuje do świata docelowego dla każdej z 12 stref: złote pióra i siano na farmie, wirujące liście i promienie słońca w lesie, dym z kominów i światełka w wiosce, konfetti z paragonów i neon w supermarkecie, plusk i krople nad jeziorem, iskry i dzwonek tramwaju na dworcu, para i mijające światła okien w pociągu, gwiazdy i powolne opadanie w niskiej grawitacji z obłoczkiem pyłu na Pierogowym Księżycu, mgła i płomyki świec w katakumbach, płatki i fontannowa mgiełka w ogrodach, gołębie i złote światło na placu oraz promienie witraży i pył w bazylice. Podczas przybycia widać nazwę świata.
+- Działa przy portalach w świecie, szybkiej podróży z mapy (`M`) i teleportach fabularnych; po respawnie krótsza wersja. Kliknięcie/klawisz pomija przejście po 0,3 s, reduced motion dostaje spokojny fade, a dźwięk (whoosh + motyw docelowy, np. dzwonek/plusk/para) respektuje ustawienia.
+
 ## Wersja 8.3 — dynamiczna muzyka i animacje walki
 - Muzyka w tle reaguje na grę: w eksploracji magiczny walc celesty w tonacji strefy (jak muzyka mapy, lżejszy), a gdy wróg jest agresywny/blisko albo trwa walka z bossem/Radą Absurdu, płynnie wchodzi motyw walki z bębnami i basem i schodzi po walce.
 - Postacie Rady Absurdu walczą charakterystycznymi ruchami: Tung Tung zamachuje się kijem i stuka falą, Tralalero podskakuje w trampkach i wypada z gryzieniem, Ballerina wykonuje pirouette z wirującym espresso, Cappuccino dashuje/teleportuje się z cięciem katan, Patapim drży, przywołuje korzenie i zimną mgłę, Bombardiro nurkuje i zrzuca jaja-bomby.
