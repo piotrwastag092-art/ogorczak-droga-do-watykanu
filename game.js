@@ -3712,7 +3712,7 @@ function closeMap() { stopMapAnim(); $("#worldMap").hidden = true; if (state.mod
 /* ---------- Animowana mapa świata (6.1) ---------- */
 const MAP_ANIM = { raf: 0, t0: 0, steam: [], leaves: [] };
 // Trasy w procentach malowanej mapy, dopasowane do torów, dróg i rzek
-const MAP_TRAIN_ROUTE = [[95.5,17.5],[92,22],[88.5,27],[85,31.5],[81.5,35.5]];
+const MAP_TRAIN_ROUTE = [[94.5,19],[92,21.5],[90,24],[88,26.5],[86,29],[84,31],[82,33],[80,35],[78.5,36.5]];
 const MAP_ROAD_ROUTE = [[50,47],[52,52],[55,56],[58,58],[62,60],[66,63],[70,66],[73,70]];
 const MAP_ROAD_ROUTE2 = [[49,46],[45,52],[41,57],[37,61],[33,64],[28,66]];
 const MAP_RIVERS = [
@@ -3844,14 +3844,14 @@ function drawMapAnim(now) {
   const tp = mapCurve(MAP_TRAIN_ROUTE, tu);
   if (MAP_ANIM.trainImg && MAP_ANIM.trainImg.complete && MAP_ANIM.trainImg.naturalWidth) {
     const img = MAP_ANIM.trainImg;
-    const len = W * .27, hgt = len * img.naturalHeight / img.naturalWidth;
+    const len = W * .205, hgt = len * img.naturalHeight / img.naturalWidth;
     // kąt toru: sprite jedzie w lewo; przy powrocie odwracamy
-    const ang = Math.atan2(.18 * H, .14 * W); // nachylenie toru na wiadukcie
+    const ang = Math.atan2(.175 * H, .16 * W); // nachylenie toru na wiadukcie
     c.save(); c.translate(X(tp.x), Y(tp.y));
     c.rotate(tBack ? ang : -ang);
     if (tBack) c.scale(-1, 1);
     c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 6 * S; c.shadowOffsetY = 3 * S;
-    c.drawImage(img, -len / 2, -hgt * .82, len, hgt);
+    c.drawImage(img, -len / 2, -hgt * .94, len, hgt);
     c.restore();
   }
   // para z komina lokomotywy (przód pociągu)
