@@ -3780,38 +3780,74 @@ function drawMapAnim(now) {
     }
   }
 
-  // --- Las: korony drzew kołyszą się na wietrze ---
-  // Wycinamy namalowane korony z mapy i kołyszemy je jako płaty z miękką krawędzią,
-  // z falą wiatru przechodzącą przez las (faza zależna od położenia).
+  // --- Las: kołyszą się TYLKO zielone korony (maska zieleni) ---
+  // Płaty wycinane z mapy mają przezroczystość tylko tam, gdzie jest roślinność,
+  // więc wodospady, skały, rzeki i budynki nie przemieszczają się z lasem.
   const mapImg = document.querySelector(".map-stage > img");
   if (mapImg && mapImg.complete && mapImg.naturalWidth) {
-    const canopies = [
-      [34,20,7.5,9],[41,24,6.5,8],[28,27,6,8],[37,31,7,8.5],[45,32,5.5,7],
-      [30,37,6.5,8.5],[39,40,6,8],[26,45,5.5,7.5],[34,47,6,8],[43,46,5,7],
-      [29,54,5.5,7],[37,55,5.5,7],[24,62,5,6.5],[32,66,5.5,7],[41,63,5,6.5],
-      [15,30,4,6],[17,62,4.5,6],[62,72,4.5,6],[70,66,4,5.5],
-    ];
-    const gust = .65 + .35 * Math.sin(tt * .23); // porywy wiatru
-    for (const [cx, cy, rx, ry] of canopies) {
-      const phase = tt * 1.15 - cx * .16 - cy * .05; // fala wiatru przez las
-      const swayX = Math.sin(phase) * 6.5 * S * gust;
-      const swayY = Math.cos(phase * .9) * 2.6 * S * gust;
-      const rot = Math.sin(phase) * .04 * gust;
-      const sx = (cx - rx) / 100 * mapImg.naturalWidth, sy = (cy - ry) / 100 * mapImg.naturalHeight;
-      const sw2 = rx * 2 / 100 * mapImg.naturalWidth, sh2 = ry * 2 / 100 * mapImg.naturalHeight;
+    if (!MAP_ANIM.canopyPatches) {
+      const canopies = [
+        [34,20,7.5,9],[41,24,6.5,8],[28,27,6,8],[37,31,7,8.5],[45,32,5.5,7],
+        [30,37,6.5,8.5],[39,40,6,8],[26,45,5.5,7.5],[34,47,6,8],[43,46,5,7],
+        [29,54,5.5,7],[37,55,5.5,7],[24,62,5,6.5],[32,66,5.5,7],[41,63,5,6.5],
+        [15,30,4,6],[17,62,4.5,6],[62,72,4.5,6],[70,66,4,5.5],
+      ];
+      MAP_ANIM.canopyPatches = canopies.map(([cx, cy, rx, ry]) => {
+        const sx = (cx - rx) / 100 * mapImg.naturalWidth, sy = (cy - ry) / 100 * mapImg.naturalHeight;
+        const sw2 = Math.round(rx * 2 / 100 * mapImg.naturalWidth), sh2 = Math.round(ry * 2 / 100 * mapImg.naturalHeight);
+        const off = document.createElement("canvas"); off.width = sw2; off.height = sh2;
+        const oc = off.getContext("2d");
+        oc.drawImage(mapImg, sx, sy, sw2, sh2, 0, 0, sw2, sh2);
+        const data = oc.getImageData(0, 0, sw2, sh2), d = data.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          // roślinność: zieleń wyraźnie powyżej czerwieni i błękitu
+          const veg = g - Math.max(r * .92, b * 1.05);
+          let a = clamp((veg - 2) / 34, 0, 1);
+          // miękka krawędź eliptyczna
+          const px = (i / 4) % sw2 / sw2 * 2 - 1, py = Math.floor(i / 4 / sw2) / sh2 * 2 - 1;
+          const edge = clamp((1 - Math.sqrt(px * px + py * py)) / .22, 0, 1);
+          d[i + 3] = Math.round(255 * a * edge);
+        }
+        oc.putImageData(data, 0, 0);
+        return { cx, cy, rx, ry, off };
+      });
+    }
+    const gust = .6 + .4 * Math.sin(tt * .23) * Math.sin(tt * .11 + 1.7);
+    for (const patch of MAP_ANIM.canopyPatches) {
+      const phase = tt * 1.05 - patch.cx * .15 - patch.cy * .04;
+      const swayX = Math.sin(phase) * 3.4 * S * gust;
+      const swayY = Math.cos(phase * .85) * 1.3 * S * gust;
+      const rot = Math.sin(phase) * .02 * gust;
       c.save();
-      c.translate(X(cx) + swayX, Y(cy) + swayY); c.rotate(rot);
-      c.beginPath(); c.ellipse(0, 0, X(rx), Y(ry), 0, 0, 7); c.clip();
-      c.globalAlpha = .92;
-      c.drawImage(mapImg, sx, sy, sw2, sh2, -X(rx), -Y(ry), X(rx) * 2, Y(ry) * 2);
-      c.restore();
-      // miękka krawędź płata: rozmyty pierścień w kolorze lasu
-      c.save(); c.translate(X(cx) + swayX, Y(cy) + swayY); c.rotate(rot);
-      c.strokeStyle = "rgba(46,90,52,.35)"; c.lineWidth = 7 * S;
-      c.filter = `blur(${4 * S}px)`;
-      c.beginPath(); c.ellipse(0, 0, X(rx) - 2 * S, Y(ry) - 2 * S, 0, 0, 7); c.stroke();
+      c.translate(X(patch.cx) + swayX, Y(patch.cy) + swayY); c.rotate(rot);
+      c.globalAlpha = .95;
+      c.drawImage(patch.off, -X(patch.rx), -Y(patch.ry), X(patch.rx) * 2, Y(patch.ry) * 2);
       c.restore();
     }
+  }
+  // --- Wodospady: woda spada w dół, piana u podstawy ---
+  const falls = [
+    [38.5,24,5],[34.5,42,6],[30.5,79,7],[36.5,77,7],[61,30.5,5],
+    [66,17.5,4.5],[71.5,17,4.5],[90,40,8],[47,84,5],
+  ];
+  for (const [fx, fy, fh] of falls) {
+    for (let i = 0; i < 9; i++) {
+      const seed = i * 47.3 + fx * 13;
+      const u = ((tt * .55 + seed % 1) % 1);
+      const wx = X(fx) + Math.sin(seed) * 4.5 * S + u * 1.5 * S;
+      const wy = Y(fy + u * fh);
+      const len = (5 + u * 9) * S;
+      c.strokeStyle = `rgba(225,248,255,${.55 * Math.sin(u * Math.PI)})`;
+      c.lineWidth = 1.7 * S; c.lineCap = "round";
+      c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx + .8 * S, wy + len); c.stroke();
+    }
+    // piana i mgiełka u podstawy
+    const foam = .5 + .5 * Math.sin(tt * 3.1 + fx);
+    c.fillStyle = `rgba(240,252,255,${.20 + .14 * foam})`;
+    c.beginPath(); c.ellipse(X(fx), Y(fy + fh), (7 + 2.5 * foam) * S, 2.6 * S, 0, 0, 7); c.fill();
+    c.fillStyle = `rgba(230,248,255,${.10 + .06 * foam})`;
+    c.beginPath(); c.ellipse(X(fx), Y(fy + fh) - 4 * S, 10 * S, 4.5 * S, 0, 0, 7); c.fill();
   }
   // tylko kilka liści, jako dodatek
   if (!reduced && Math.random() < .07 && MAP_ANIM.leaves.length < 10)
