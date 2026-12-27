@@ -132,3 +132,27 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
   .quest{font-size:.85rem}
   .slot{width:52px;height:52px}
 }
+/* Kompaktowy HUD na wąskich oknach — panele nie zasłaniają świata */
+@media (max-width:980px){
+  .hud-tl{top:8px;left:8px;padding:7px 10px;transform:scale(.88);transform-origin:top left}
+  .hud-tr{top:8px;right:8px}
+  #minimap{width:118px;height:74px}
+  .hud-tc{top:8px;padding:6px 14px}
+  .hud-tc strong{font-size:.92rem}
+  .quest{top:118px;left:8px;width:min(238px,52vw);padding:9px 12px}
+  .quest p{font-size:.8rem;line-height:1.35}
+  .lucyfer-widget{left:8px;bottom:8px;padding:7px 9px;transform:scale(.88);transform-origin:bottom left}
+  .hotbar{bottom:8px;gap:5px;padding:6px}
+  .slot{width:52px;height:52px}
+  .slot img{width:32px;height:32px}
+  #toasts{top:118px;right:8px}
+}
+@media (max-width:700px){
+  .hud-tc{display:none}
+  .quest{top:104px;width:min(210px,48vw)}
+  .quest p{display:none}
+  .lucyfer-widget{transform:scale(.78)}
+  .hotbar{transform:translateX(-50%) scale(.9);transform-origin:bottom center}
+  .dialog{bottom:82px;padding:12px}
+  .dialog>img{width:64px;height:64px}
+}
