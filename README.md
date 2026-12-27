@@ -13,6 +13,11 @@ Raz na sto lat, dokładnie o północy pasterki, Matka Kura wybiera nowych **Str
 > Marcin: „To nie jest skrót”.  
 > Kaczka-GPS: „Przeliczam trasę… Watykan. To zupełny przypadek”.
 
+## Wersja 8.5 — dyskretny HUD, świat na pierwszym planie
+- Stałe okna nie zasłaniają już gry: pasek drużyny to jedna mała, półprzezroczysta pigułka (portrety, serca, jajka; szczegóły po najechaniu/kliknięciu), strefa i zegar mieszczą się w jednej linii, minimapa jest mniejsza i półprzezroczysta, przyciski i hotbar węższe, komunikaty mniejsze i krótsze.
+- Zadanie główne zwija się do pigułki 🎯 z celem i odległością (opis po kliknięciu/najechaniu; nowy cel miga i rozwija się na chwilę), a Lucyfer do pigułki 🐈‍⬛ z paskiem najniższego statu i więzią — pełna opieka po kliknięciu, a przy niskim głodzie/szczęściu/energii widget sam się rozwija z alertem.
+- `F9` (lub `` ` ``) ukrywa cały HUD (zostaje mała podpowiedź powrotu); w pauzie ustawisz rozmiar HUD (mały/normalny) i jego przezroczystość. Panele otwierane (dziennik, plecak, kodeks, mapa, sklep, dialogi) są węższe, a na małych oknach HUD nie nakłada się na siebie.
+
 ## Wersja 8.4 — tematyczne przejścia portalowe
 - Przejście przez portal zaczyna się wejściem w wir: pierścień w kolorze świata docelowego pochłania ekran, a drużyna (Ogórczak, Piotr, Marcin i Lucyfer) jest wciągana do środka ze smugami.
 - Przybycie pasuje do świata docelowego dla każdej z 12 stref: złote pióra i siano na farmie, wirujące liście i promienie słońca w lesie, dym z kominów i światełka w wiosce, konfetti z paragonów i neon w supermarkecie, plusk i krople nad jeziorem, iskry i dzwonek tramwaju na dworcu, para i mijające światła okien w pociągu, gwiazdy i powolne opadanie w niskiej grawitacji z obłoczkiem pyłu na Pierogowym Księżycu, mgła i płomyki świec w katakumbach, płatki i fontannowa mgiełka w ogrodach, gołębie i złote światło na placu oraz promienie witraży i pył w bazylice. Podczas przybycia widać nazwę świata.

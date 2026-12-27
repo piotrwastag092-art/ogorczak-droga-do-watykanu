@@ -268,7 +268,7 @@ let joy = { x: 0, y: 0, active: false };
 let particles = [], floaters = [];
 let staticCanvas = null, staticDirty = true, vignetteCanvas = null;
 let settings = { difficulty: "normal", quality: "high", music: true, sound: true, voice: true, fps: false, shake: true,
-  textScale: 1, highContrast: false,
+  textScale: 1, highContrast: false, hudSize: "small", hudOpacity: .65, hudHidden: false,
   keymap: { interact: "e", attack: "j", overdrive: "f", activities: "g", photo: "p", switchHero: "q", map: "m", inventory: "i", journal: "tab" } };
 try { Object.assign(settings, JSON.parse(localStorage.getItem("ogorczak-settings") || "{}")); } catch (_) {}
 const saveSettings = () => { try { localStorage.setItem("ogorczak-settings", JSON.stringify(settings)); } catch (_) {} };
@@ -402,8 +402,8 @@ function toast(text) {
   const el = document.createElement("div");
   el.className = "toast"; el.textContent = text;
   box.appendChild(el);
-  while (box.children.length > 4) box.firstChild.remove();
-  setTimeout(() => el.remove(), 4200);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => el.remove(), 3000);
 }
 function unlockAchievement(id) {
   if (state.achievements[id]) return;
@@ -3513,6 +3513,23 @@ function importSaveCode(code) {
 }
 
 /* ---------- Dostępność ---------- */
+/* ---------- 8.5: dyskretny HUD ---------- */
+function applyHudSettings() {
+  try {
+    document.body.classList.toggle("hud-normal", settings.hudSize === "normal");
+    document.body.classList.toggle("hud-hidden", !!settings.hudHidden);
+    document.documentElement.style.setProperty("--hud-alpha", String(settings.hudOpacity ?? .65));
+    const hint = document.getElementById("hudHint");
+    if (hint) hint.hidden = !settings.hudHidden;
+    document.querySelectorAll("#hudSizeSeg button").forEach((b) => b.classList.toggle("active", b.dataset.hudsize === (settings.hudSize || "small")));
+    document.querySelectorAll("#hudOpacitySeg button").forEach((b) => b.classList.toggle("active", Number(b.dataset.hudopacity) === Number(settings.hudOpacity ?? .65)));
+  } catch (_) {}
+}
+function toggleHud(force) {
+  settings.hudHidden = force !== undefined ? !!force : !settings.hudHidden;
+  saveSettings(); applyHudSettings();
+  if (!settings.hudHidden) toast("👁️ HUD włączony (F9 ukrywa)");
+}
 function applyAccessibility() {
   try {
     if (document.body && document.body.classList) {
@@ -5160,6 +5177,18 @@ function updateHud(force) {
   setBar("careHappy", state.care.happy);
   setBar("careEnergy", state.care.energy);
   setText("careBond", "❤️".repeat(bondLevel()) + ` poz. ${bondLevel()}`);
+  const careLow = Math.min(state.care.hunger, state.care.happy, state.care.energy);
+  setBar("careMiniBar", careLow);
+  setText("careMood", careLow < 30 ? "🙀" : careLow < 55 ? "🐱" : "🐈‍⬛");
+  setText("careMiniBond", "❤️".repeat(Math.max(1, bondLevel())));
+  const lw = document.getElementById("lucyferWidget");
+  if (lw && lw.classList) { lw.classList.toggle("alert", careLow < 30); const cm = lw.querySelector(".care-mini"); if (cm) cm.classList.toggle("low", careLow < 55); }
+  if (hudCache.questTitleSeen !== quest().title) {
+    const first = hudCache.questTitleSeen === undefined;
+    hudCache.questTitleSeen = quest().title;
+    const qt2 = document.getElementById("questTracker");
+    if (!first && qt2 && qt2.classList) { qt2.classList.add("alert"); setTimeout(() => qt2.classList.remove("alert"), 4200); }
+  }
   setText("feathers", `🪶 ${state.feathersFound.length}/3`);
   setText("runTimer", `⏱️ ${fmtTime(state.time)}${state.ngPlus ? ` · NG+${state.ngPlus}` : ""}`);
   setBar("overdriveBar", state.overdrive.meter);
@@ -5732,7 +5761,7 @@ function syncSettingsUi() {
     const a = b.dataset.remap;
     b.textContent = `${a}: ${((settings.keymap || {})[a] || "?").toUpperCase()}`;
   });
-  applyAccessibility();
+  applyAccessibility(); applyHudSettings();
   $("#soundButton").textContent = settings.sound ? "🔊" : "🔇";
 }
 
@@ -5755,6 +5784,7 @@ window.addEventListener("keydown", (event) => {
     if (state.mini && state.mini.kind === "rhythm" && key.startsWith("arrow")) miniAction(key);
     else if (state.mini && state.mini.kind === "fishing" && key === " ") miniAction("space");
     else if (state.mini && state.mini.kind === "feed" && key === "g") throwGrain();
+    else if (key === "f9" || key === "`") { event.preventDefault(); toggleHud(); }
     else if (isKey("interact", "e") || key === "enter") doInteract();
     else if (isKey("attack", "j")) attack();
     else if (isKey("overdrive", "f")) activateOverdrive();
@@ -5837,6 +5867,16 @@ $("#setkaVoice").onclick = () => {
   if (settings.voice) speakSetka(setkaCurrentLine); else stopSetkaVoice();
 };
 $("#allyPowerButton").onclick = useAllyPower;
+$("#questTracker").onclick = () => $("#questTracker").classList.toggle("expanded");
+$("#lucyferWidget").onclick = (e) => { if (!e.target.closest(".care-actions")) $("#lucyferWidget").classList.toggle("expanded"); };
+$("#hudTl").onclick = (e) => { if (!e.target.closest("button")) $("#hudTl").classList.toggle("expanded"); };
+$("#hudHint").onclick = () => toggleHud(false);
+document.querySelectorAll("#hudSizeSeg button").forEach((b) => {
+  b.onclick = () => { settings.hudSize = b.dataset.hudsize; saveSettings(); applyHudSettings(); };
+});
+document.querySelectorAll("#hudOpacitySeg button").forEach((b) => {
+  b.onclick = () => { settings.hudOpacity = Number(b.dataset.hudopacity); saveSettings(); applyHudSettings(); };
+});
 $("#feedButton").onclick = careFeed;
 $("#petButton").onclick = carePet;
 $("#playButton").onclick = carePlay;
@@ -5945,5 +5985,5 @@ window.__game = {
   CHARACTER_PROFILES, TRIAL_DEFS, defaultV8State, mergeV8State, serializeV8, ensureV8,
   useAllyPower, nextAllyPowerId, startBrainrotTrial, finishBrainrotTrial, triggerSahur, updateV8,
   addHazard, damageEnemy, enemySpecialId, combatThreat, musicTick, codexStatus, speakSetka, stopSetkaVoice, renderSetka,
-  SIGNATURE_VOICES, playSignatureVoice, stopSignatureVoice, preloadSignatureVoices, collectPickup, updateNpcs, updateEnemies, movePlayer,
+  SIGNATURE_VOICES, playSignatureVoice, applyHudSettings, toggleHud, settings, stopSignatureVoice, preloadSignatureVoices, collectPickup, updateNpcs, updateEnemies, movePlayer,
 };

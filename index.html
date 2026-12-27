@@ -20,11 +20,12 @@
 
     <!-- HUD -->
     <section id="hud" hidden>
-      <div class="hud-tl glass">
-        <div class="party" id="partyPortraits"></div>
-        <div class="hearts" id="hearts" aria-label="Serca">❤️❤️❤️</div>
-        <div class="wallet"><span id="eggs">🥚 0</span><span id="spoons">🥄 0/3</span><span id="score">⭐ 0</span><span id="feathers" title="Ukryte złote pióra">🪶 0/3</span><span id="runTimer" title="Czas przejścia">⏱️ 0:00</span></div>
+      <div class="hud-tl glass" id="hudTl" title="Najedź lub kliknij, aby zobaczyć szczegóły drużyny">
+        <div class="hud-row"><div class="party" id="partyPortraits"></div><div class="hearts" id="hearts" aria-label="Serca">❤️❤️❤️</div><span id="eggs">🥚 0</span></div>
+        <div class="hud-extra">
+        <div class="wallet"><span id="spoons">🥄 0/3</span><span id="score">⭐ 0</span><span id="feathers" title="Ukryte złote pióra">🪶 0/3</span><span id="runTimer" title="Czas przejścia">⏱️ 0:00</span></div>
         <div class="wallet v6-wallet"><span id="levelInfo">⭐ Poz. 1</span><span id="teamInfo">🍞 86% · 😴 88%</span></div>
+        </div>
         <div class="overdrive" title="Brainrot Overdrive — aktywuj klawiszem F, gdy pasek jest pełny">
           <span>🌈 OVERDRIVE <kbd>F</kbd></span><i><b id="overdriveBar"></b></i>
         </div>
@@ -39,7 +40,7 @@
       </div>
 
       <div class="hud-tr">
-        <canvas id="minimap" width="168" height="104" aria-label="Minimapa"></canvas>
+        <canvas id="minimap" width="118" height="74" aria-label="Minimapa"></canvas>
         <div class="hud-buttons">
           <button id="activitiesButton" type="button" title="Aktywności i mini-gry (G)">🎮</button>
           <button id="journalButton" type="button" title="Dziennik zadań (Tab)">📓</button>
@@ -53,16 +54,17 @@
         </div>
       </div>
 
-      <aside class="quest glass" id="questTracker">
-        <small>🎯 ZADANIE GŁÓWNE</small>
-        <strong id="questTitle">Porozmawiaj z Lucyferem</strong>
+      <aside class="quest glass" id="questTracker" title="Kliknij, aby rozwinąć opis zadania">
+        <div class="quest-head"><span aria-hidden="true">🎯</span><strong id="questTitle">Porozmawiaj z Lucyferem</strong><span id="questDist"></span></div>
+        <div class="quest-extra">
         <p id="questDesc"></p>
-        <span id="questDist"></span>
         <span id="sideQuestInfo">📓 Zadania poboczne: Tab</span>
+        </div>
       </aside>
 
-      <div class="lucyfer-widget glass" id="lucyferWidget">
+      <div class="lucyfer-widget glass" id="lucyferWidget" title="Lucyfer — kliknij, aby rozwinąć opiekę (V/C/B/N)">
         <img src="assets/lucyfer.png" alt="Lucyfer" />
+        <div class="care-mini"><span id="careMood">🐈‍⬛</span><i><b id="careMiniBar"></b></i><span id="careMiniBond">❤️</span></div>
         <div class="care-bars">
           <label>Głód <i><b id="careHunger"></b></i></label>
           <label>Szczęście <i><b id="careHappy"></b></i></label>
@@ -90,6 +92,7 @@
       <div id="interactPrompt" class="interact glass" hidden><kbd>E</kbd> <span id="interactText">Porozmawiaj</span></div>
       <div id="toasts" aria-live="polite"></div>
       <div id="fps" hidden></div>
+      <button id="hudHint" type="button" hidden title="Pokaż HUD (F9)">👁️ HUD <kbd>F9</kbd></button>
 
       <!-- Sterowanie mobilne -->
       <div id="joystick" aria-hidden="true"><div id="joystickKnob"></div></div>
@@ -237,7 +240,7 @@
     <!-- Ekran tytułowy -->
     <section id="titleScreen">
       <div class="title-card glass">
-        <p class="eyebrow">WERSJA 8.4 · 12 STREF · RADA ABSURDU · KINOWE SETKI · GŁOSY POSTACI · PRZEJŚCIA PORTALOWE</p>
+        <p class="eyebrow">WERSJA 8.5 · 12 STREF · RADA ABSURDU · KINOWE SETKI · GŁOSY POSTACI · DYSKRETNY HUD</p>
         <h1>Ogórczak<br /><span>Droga do Watykanu</span></h1>
         <p class="subtitle">🌙 Ziarno Północy · 🌈 Brainrot Overdrive</p>
         <p class="lead">Boss-indyk ukradł Ziarno Północy, więc północ nie może nadejść, a świat utknął w wieczorze przed pasterką. Kot Lucyfer — najstarszy Strażnik Skrótów — nie może otworzyć własnych Drzwi, więc wybiera drużynę: Ogórczaka, Piotra i Marcina. Dwanaście stref, zadania poboczne, crafting, relacje, Rada Absurdu z Fragmentami Skrótu i kot, o którego trzeba dbać.</p>
@@ -251,7 +254,7 @@
           <p>Lucyfer: <kbd>V</kbd> karm rybą · <kbd>C</kbd> głaszcz · <kbd>B</kbd> baw się włóczką · <kbd>N</kbd> sen przy domku · <kbd>L</kbd> podpowiedź. Na telefonie: joystick i przyciski.</p>
           <p>Nowości 5.0: <kbd>F</kbd> Brainrot Overdrive (pełny pasek) · <kbd>G</kbd> aktywności i mini-gry · <kbd>P</kbd> tryb foto · pogoda, żyjący NPC, losowe zdarzenia, ukryte złote pióra i New Game+ po wygranej.</p>
           <p>Nowości 6.0: <kbd>Tab</kbd> dziennik zadań pobocznych i wyzwań · <kbd>I</kbd> plecak · <kbd>K</kbd> crafting · <kbd>U</kbd> umiejętności · <kbd>H</kbd> dom Lucyfera · <kbd>O</kbd> kolekcje i kodeks postaci · <kbd>R</kbd> menu kołowe. Nowe strefy: Wioska Skrótów, Jezioro Kaczek, Dworzec Tramwajowy, Ogrody Watykańskie. W świecie czekają też Tung Tung Tung Sahur, Tralalero Tralala i reszta Rady Absurdu — ich przyjaźń zmienia finał!</p>
-          <p>Nowości 8.4: przejścia między światami są teraz tematyczne — wir portalu w kolorze świata docelowego wciąga drużynę, a przybycie pasuje do miejsca: na Pierogowym Księżycu opadasz powoli w niskiej grawitacji wśród gwiazd, nad Jeziorem Kaczek pluska woda, na Dworcu dzwoni tramwaj, a w Bazylice świecą promienie witraży. Działa przy portalach i szybkiej podróży z mapy; kliknięcie lub klawisz pomija przejście. Nowości 8.3: dynamiczna muzyka — magiczny walc celesty w eksploracji i motyw walki z bębnami, gdy wróg jest blisko; postacie Rady walczą charakterystycznymi ruchami (zamach kijem Tunga, pirouette Balleriny, nurkowanie Bombardiro), a drób w walce bije skrzydłami. Kwestie mówione grają indywidualnymi, czystymi głosami postaci (Ballerina żeńskim); drób zaczyna od swojego prawdziwego odgłosu — indyk gulgocze, gęsi gęgają. Włoski chant nazwy słyszysz przy pierwszym spotkaniu, na początku filmowej sceny, przy mocy sojusznika <kbd>X</kbd> i po kliknięciu 🔊 na karcie w kodeksie (<kbd>O</kbd>). Nowości 8.0: <kbd>X</kbd> przywołuje moc zdobytego sojusznika Rady Absurdu (HUD pokazuje czyją i kiedy będzie gotowa; moc rotuje między sojusznikami). Pokonane postacie mówią w filmowych scenach z letterboxem, ruchem kamery, światłem, pyłem, napisami i własnym głosem — przycisk 🔊/🔇 w scenie wycisza głos. Po sojuszu porozmawiaj z postacią jeszcze raz, by zacząć jej Próbę Mocy; sojusz z Tung Tungiem odblokowuje też wydarzenie Godzina Sahur.</p>
+          <p>Nowości 8.5: porządek w oknach — HUD jest mały i półprzezroczysty, zadanie i Lucyfer zwijają się do pigułek (kliknij, aby rozwinąć), minimapa i hotbar są węższe, a <kbd>F9</kbd> (lub <kbd>`</kbd>) ukrywa cały HUD. Rozmiar i przezroczystość HUD zmienisz w pauzie. Nowości 8.4: przejścia między światami są teraz tematyczne — wir portalu w kolorze świata docelowego wciąga drużynę, a przybycie pasuje do miejsca: na Pierogowym Księżycu opadasz powoli w niskiej grawitacji wśród gwiazd, nad Jeziorem Kaczek pluska woda, na Dworcu dzwoni tramwaj, a w Bazylice świecą promienie witraży. Działa przy portalach i szybkiej podróży z mapy; kliknięcie lub klawisz pomija przejście. Nowości 8.3: dynamiczna muzyka — magiczny walc celesty w eksploracji i motyw walki z bębnami, gdy wróg jest blisko; postacie Rady walczą charakterystycznymi ruchami (zamach kijem Tunga, pirouette Balleriny, nurkowanie Bombardiro), a drób w walce bije skrzydłami. Kwestie mówione grają indywidualnymi, czystymi głosami postaci (Ballerina żeńskim); drób zaczyna od swojego prawdziwego odgłosu — indyk gulgocze, gęsi gęgają. Włoski chant nazwy słyszysz przy pierwszym spotkaniu, na początku filmowej sceny, przy mocy sojusznika <kbd>X</kbd> i po kliknięciu 🔊 na karcie w kodeksie (<kbd>O</kbd>). Nowości 8.0: <kbd>X</kbd> przywołuje moc zdobytego sojusznika Rady Absurdu (HUD pokazuje czyją i kiedy będzie gotowa; moc rotuje między sojusznikami). Pokonane postacie mówią w filmowych scenach z letterboxem, ruchem kamery, światłem, pyłem, napisami i własnym głosem — przycisk 🔊/🔇 w scenie wycisza głos. Po sojuszu porozmawiaj z postacią jeszcze raz, by zacząć jej Próbę Mocy; sojusz z Tung Tungiem odblokowuje też wydarzenie Godzina Sahur.</p>
           <p id="bestTime"></p>
         </div>
         <small>Zbudowane wspólnie przez Piotra i Muse · działa offline jako PWA</small>
@@ -290,6 +293,19 @@
           </span>
         </label>
         <label class="check"><input type="checkbox" id="contrastToggle" /> Wysoki kontrast HUD</label>
+        <label>Rozmiar HUD (<kbd>F9</kbd> ukrywa)
+          <span class="segmented" id="hudSizeSeg">
+            <button data-hudsize="small" type="button">Mały</button>
+            <button data-hudsize="normal" type="button">Normalny</button>
+          </span>
+        </label>
+        <label>Przezroczystość HUD
+          <span class="segmented" id="hudOpacitySeg">
+            <button data-hudopacity="0.45" type="button">Lekka</button>
+            <button data-hudopacity="0.65" type="button">Średnia</button>
+            <button data-hudopacity="0.9" type="button">Mocna</button>
+          </span>
+        </label>
         <label class="check"><input type="checkbox" id="reduceShakeToggle" /> Redukcja wstrząsów</label>
         <div class="remap-grid">
           <span>Remapowanie klawiszy (kliknij i naciśnij nowy):</span>

@@ -269,3 +269,138 @@ body.high-contrast button{background:#111;border-color:#ffd23f;color:#fff}
 
 .codex-voice{border:1px solid rgba(255,210,63,.45);background:rgba(255,210,63,.12);border-radius:999px;padding:2px 9px;cursor:pointer;font-size:.9rem;vertical-align:middle}
 .codex-voice:hover{background:rgba(255,210,63,.3)}
+
+/* ===== 8.5: dyskretny HUD — świat maksymalnie widoczny ===== */
+:root{--hud-alpha:.65}
+#hud .glass{background:rgba(10,13,30,var(--hud-alpha));border-color:rgba(255,210,63,.22);border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.35);backdrop-filter:blur(6px)}
+#hud .glass:hover{--hud-alpha:.88}
+/* lewy górny: jeden zgrabny pasek drużyny */
+.hud-tl{top:10px;left:10px;padding:6px 9px;gap:4px;pointer-events:auto;cursor:pointer;max-width:min(320px,58vw)}
+.hud-row{display:flex;align-items:center;gap:8px}
+.party{gap:5px}
+.party figure{width:34px;height:34px;border-radius:10px;border-width:1px}
+.party figcaption{font-size:.5rem}
+.hearts{font-size:.85rem;letter-spacing:1px;white-space:nowrap}
+#eggs{font-weight:900;font-size:.85rem;white-space:nowrap}
+.wallet{gap:9px;font-size:.78rem}
+.hud-extra{display:none}
+.hud-tl:hover .hud-extra,.hud-tl.expanded .hud-extra,.hud-tl:focus-within .hud-extra{display:grid;gap:3px}
+.overdrive{font-size:.62rem}
+.overdrive i{height:6px}
+.ally-power{padding:4px 8px;font-size:.68rem;border-radius:9px}
+.ally-power kbd{min-width:20px;height:20px;font-size:.65rem}
+/* środek góry: mała pigułka strefy i zegara w jednej linii */
+.hud-tc{top:10px;padding:4px 14px;display:flex;gap:10px;align-items:baseline}
+.hud-tc strong{display:inline;font-size:.85rem}
+.hud-tc span{font-size:.72rem;white-space:nowrap}
+/* prawy górny: mniejsza półprzezroczysta minimapa + małe przyciski */
+.hud-tr{top:10px;right:10px;gap:5px}
+#minimap{width:118px;height:74px;border-radius:12px;opacity:.82}
+#minimap:hover{opacity:1}
+.hud-buttons{gap:4px;opacity:.75}
+.hud-buttons:hover{opacity:1}
+.hud-buttons button{width:30px;height:30px;border-radius:9px;font-size:.85rem;background:rgba(10,13,30,var(--hud-alpha))}
+/* zadanie: zwinięta pigułka 🎯 cel + odległość */
+.quest{top:86px;left:10px;width:auto;max-width:min(300px,62vw);padding:6px 11px;border-radius:999px;pointer-events:auto;cursor:pointer}
+.quest-head{display:flex;align-items:baseline;gap:7px;white-space:nowrap;overflow:hidden}
+.quest strong{display:inline;margin:0;font-size:.84rem;overflow:hidden;text-overflow:ellipsis}
+#questDist{display:inline;margin:0;font-size:.76rem;white-space:nowrap}
+.quest-extra{display:none}
+.quest:hover,.quest.expanded,.quest.alert{border-radius:14px}
+.quest:hover .quest-extra,.quest.expanded .quest-extra,.quest.alert .quest-extra{display:block}
+.quest p{font-size:.8rem;line-height:1.4;margin-top:4px;white-space:normal}
+#sideQuestInfo{font-size:.74rem}
+.quest.alert{border-color:var(--gold);animation:questAlert .8s ease-in-out 4 alternate}
+@keyframes questAlert{from{box-shadow:0 0 0 rgba(255,210,63,0)}to{box-shadow:0 0 18px rgba(255,210,63,.75)}}
+/* Lucyfer: zwinięta pigułka 🐈‍⬛ + pasek najniższego statu */
+.lucyfer-widget{left:10px;bottom:10px;padding:5px 10px 5px 6px;gap:7px;border-radius:999px;cursor:pointer}
+.lucyfer-widget>img{width:34px;height:34px}
+.care-mini{display:flex;align-items:center;gap:6px;font-size:.8rem}
+.care-mini i{display:inline-block;width:52px;height:7px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden}
+.care-mini i b{display:block;height:100%;width:80%;border-radius:99px;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .3s}
+.care-mini.low i b{background:linear-gradient(90deg,#ff5d8f,#ff9e5d)}
+#careMiniBond{font-size:.72rem;white-space:nowrap}
+.care-bars,.care-actions{display:none}
+.lucyfer-widget:hover,.lucyfer-widget.expanded,.lucyfer-widget.alert{border-radius:16px}
+.lucyfer-widget:hover .care-bars,.lucyfer-widget.expanded .care-bars,.lucyfer-widget.alert .care-bars{display:grid}
+.lucyfer-widget:hover .care-actions,.lucyfer-widget.expanded .care-actions,.lucyfer-widget.alert .care-actions{display:grid}
+.lucyfer-widget:hover .care-mini,.lucyfer-widget.expanded .care-mini,.lucyfer-widget.alert .care-mini{display:none}
+.lucyfer-widget.alert{border-color:var(--danger);animation:questAlert .8s ease-in-out infinite alternate}
+.care-actions button{width:32px;height:32px;border-radius:9px}
+/* hotbar węższy */
+.hotbar{bottom:10px;gap:5px;padding:5px;border-radius:14px}
+.slot{width:44px;height:44px;border-radius:11px}
+.slot img{width:28px;height:28px}
+.slot span{font-size:.58rem}
+.slot-emoji{font-size:1.25rem}
+.slot b{font-size:.72rem;right:4px;bottom:2px}
+/* komunikaty: mniejsze, krótsze, przy prawej krawędzi pod minimapą */
+#toasts{top:122px;right:10px;gap:5px;max-width:min(270px,70vw)}
+.toast{padding:7px 11px;border-radius:11px;font-size:.8rem;background:rgba(16,20,44,.82);box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.mini-banner{top:52px;padding:6px 14px;font-size:.82rem}
+.big-banner{font-size:clamp(1.5rem,5vw,3.4rem)}
+.interact{bottom:66px;padding:7px 14px;font-size:.88rem}
+#fps{right:10px;bottom:10px;padding:4px 8px;font-size:.72rem}
+/* ukryty HUD (F9) + mała podpowiedź powrotu */
+body.hud-hidden #hud>*{visibility:hidden}
+body.hud-hidden #hudHint{visibility:visible}
+#hudHint{position:absolute;right:10px;bottom:10px;padding:5px 11px;border-radius:999px;font-size:.74rem;background:rgba(10,13,30,.55);opacity:.75}
+#hudHint:hover{opacity:1}
+#hudHint kbd{min-width:22px;height:20px;font-size:.65rem}
+/* rozmiar normalny (ustawienie) — nieco większe elementy */
+body.hud-normal .party figure{width:44px;height:44px}
+body.hud-normal .hearts{font-size:1rem}
+body.hud-normal #minimap{width:150px;height:94px}
+body.hud-normal .hud-buttons button{width:38px;height:38px}
+body.hud-normal .quest strong{font-size:.95rem}
+body.hud-normal .lucyfer-widget>img{width:46px;height:46px}
+body.hud-normal .slot{width:56px;height:56px}
+body.hud-normal .slot img{width:36px;height:36px}
+/* panele otwierane: nie większe niż potrzeba */
+.panel{width:min(520px,calc(100vw - 20px));max-height:calc(100dvh - 24px);padding:18px;gap:11px;border-radius:18px}
+.panel h2{font-size:1.3rem}
+.v6-panel{width:min(680px,calc(100vw - 20px))}
+.map-panel{width:min(780px,calc(100vw - 20px))}
+.dialog{width:min(640px,calc(100vw - 20px));bottom:64px;padding:12px 14px;gap:12px}
+.dialog>img{width:72px;height:72px}
+.dialog-body p{font-size:.96rem;line-height:1.45}
+/* wąskie okna: bez nakładania HUD na siebie */
+@media (max-width:980px){
+  .hud-tl{top:8px;left:8px;transform:none}
+  .quest{top:78px;left:8px;max-width:56vw}
+  .hud-tr{top:8px;right:8px}
+  #minimap{width:100px;height:63px}
+  #toasts{top:104px;right:8px}
+  .lucyfer-widget{left:8px;bottom:8px;transform:none}
+  .hotbar{bottom:8px}
+}
+@media (max-width:700px){
+  .hud-tc{display:none}
+  .party figure{width:30px;height:30px}
+  .party figcaption{display:none}
+  .quest{top:72px;max-width:58vw}
+  .quest strong{font-size:.78rem}
+  #minimap{width:88px;height:55px}
+  .hud-buttons button{width:27px;height:27px;font-size:.78rem}
+  .slot{width:40px;height:40px}
+  .lucyfer-widget{bottom:60px}
+  .dialog{bottom:60px}
+  .dialog>img{width:56px;height:56px}
+}
+@media (max-width:480px){
+  .hearts{font-size:.72rem}
+  #eggs{font-size:.76rem}
+  .quest{max-width:52vw}
+  .hud-buttons{display:none}
+  .hotbar{transform:translateX(-50%) scale(.92);transform-origin:bottom center}
+}
+/* dotyk: mniejszy joystick i przyciski, pigułki nie zasłaniają środka */
+@media (pointer:coarse){
+  #joystick{left:16px;bottom:96px;width:104px;height:104px}
+  .touch-actions{right:14px;bottom:88px;gap:8px}
+  .touch-actions button{width:54px;height:54px}
+  .lucyfer-widget{top:auto;bottom:212px;transform:none}
+  .quest{top:78px;bottom:auto;width:auto}
+  .hotbar{bottom:6px;transform:translateX(-50%) scale(.88)}
+  .dialog{bottom:170px}
+}
