@@ -96,7 +96,7 @@ const ZONES = [
   { id: "moon", name: "🌕 Pierogowy Księżyc", short: "Księżyc", bg: "bgMoon", ground: ["#cbb894", "#8d7a5c"], weather: "stars", map: [58, 40],
     spawn: { x: 320, y: 800 },
     props: [P("pierog", 1100, 560, 380, 120, "Wielki pieróg"), P("portal", 2180, 380, 230, 70, "Portal do pociągu")],
-    npcs: [NPC("lucyfer", "Lucyfer", "lucyfer", 650, 760)],
+    npcs: [NPC("lucyfer", "Lucyfer", "lucyfer", 650, 760), NPC("indykPokonany", "Pokonany boss-indyk", "indyk", 1800, 660)],
     enemies: [EN("kura", 900, 880), EN("kaczka", 1400, 900)],
     boss: EN("indyk", 1800, 640),
     pickups: [...zoneEggs(8, 4), PK("golden", 1200, 380), PK("yarn", 700, 920), PK("note", 400, 420)],
@@ -451,6 +451,15 @@ function talkNpc(npc) {
     startDialog([
       { speaker: "Konduktor Kaczor", img: "kaczka", text: "Ziarno Północy w wagonie?! Zabezpieczam przedział! Gęś, ty pilnujesz drzwi! Kaczor, ty… też jesteś kaczką. Pilnuj siebie." },
       { speaker: "Gęś-kontrolerka", img: "ges", text: "Tym razem nikt nie przejdzie bez biletu. Nawet północ. Zwłaszcza północ. Bileciki do kontroli, wieczności." },
+    ], advanceQuest);
+    return;
+  }
+  if (npc.id === "indykPokonany" && q === 9) {
+    startDialog([
+      { speaker: "Boss-indyk", img: "indyk", text: "…Pamiętaliście o mnie? Sto lat strażnikiem, a potem tylko strach. Ziarno jest wasze. Łyżka też. Ja… posiedzę tu chwilę. Na pierogu." },
+      { speaker: "Ogórczak", img: "ogorczak", text: "Matka Kura nie zapomina swoich dzieci, indyku. Nawet tych, co ukradli północ. Jedź z nami pociągiem — tam jest ciepło." },
+      { speaker: "Marcin", img: "marcin", text: "On PŁACZE. Indyk płacze, ja płaczę, wszyscy płaczą! …To przez księżycowy pył. Na pewno." },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Do pociągu. Ziarno trzeba dowieźć do Rzymu. Indyk… do zobaczenia w katakumbach. Mamy tam sprawę. I klucz." },
     ], advanceQuest);
     return;
   }
@@ -920,10 +929,16 @@ function updatePickups(dt) {
     if (d < 58) collectPickup(pk);
   }
 }
+function npcVisible(npc) {
+  // Pokonany indyk pojawia się na Księżycu dopiero po walce i zostaje do rozmowy
+  if (npc.id === "indykPokonany") return state.hasSeed || state.questIdx >= 9;
+  return true;
+}
 function nearestInteract() {
   const p = state.player;
   let best = null, bestD = 300;
   for (const npc of zone().npcs) {
+    if (!npcVisible(npc)) continue;
     const d = Math.hypot(p.x - npc.x, p.y - npc.y);
     if (d < bestD) { bestD = d; best = { type: "npc", npc, label: `Porozmawiaj: ${npc.name}` }; }
   }
@@ -949,7 +964,7 @@ function doInteract() {
     const q = quest();
     if (q.zone === state.zoneId && Math.hypot(state.player.x - q.target.x, state.player.y - q.target.y) < 460) {
       let npc = null, nd = 1e9;
-      for (const n of zone().npcs) { const d = Math.hypot(n.x - q.target.x, n.y - q.target.y); if (d < nd) { nd = d; npc = n; } }
+      for (const n of zone().npcs) { if (!npcVisible(n)) continue; const d = Math.hypot(n.x - q.target.x, n.y - q.target.y); if (d < nd) { nd = d; npc = n; } }
       if (npc && nd < 320) return talkNpc(npc);
     }
     return;
@@ -1175,7 +1190,9 @@ function updateAmbient(dt) {
 function updateNpcs(dt) {
   const p = state.player;
   for (const npc of zone().npcs) {
+    if (!npcVisible(npc)) continue;
     npc.phase += dt * 2.4;
+    if (npc.id === "indykPokonany") { npc.moving = false; npc.speech = state.questIdx === 9 ? "…Pamiętaliście o mnie?" : ""; npc.speechT = 1; continue; }
     npc.speechT = Math.max(0, npc.speechT - dt);
     npc.greetCd = Math.max(0, npc.greetCd - dt);
     const dp = Math.hypot(p.x - npc.x, p.y - npc.y);
@@ -1876,7 +1893,7 @@ function draw(time, dt) {
   // Obiekty sortowane po Y (głębia 2.5D) — tylko widoczne
   const drawables = [];
   for (const prop of zone().props) if (visible(prop.x, prop.y)) drawables.push({ y: prop.y, kind: "prop", o: prop });
-  for (const npc of zone().npcs) if (visible(npc.x, npc.y)) drawables.push({ y: npc.y, kind: "npc", o: npc });
+  for (const npc of zone().npcs) if (npcVisible(npc) && visible(npc.x, npc.y)) drawables.push({ y: npc.y, kind: "npc", o: npc });
   for (const e of allEnemies()) if (e.alive && visible(e.x, e.y)) drawables.push({ y: e.y, kind: "enemy", o: e });
   if (zone().candles) for (const c of zone().candles) if (visible(c.x, c.y)) drawables.push({ y: c.y, kind: "candle", o: c });
   // Drużyna: lider + towarzysze z własnym AI formacji
@@ -1977,7 +1994,7 @@ function draw(time, dt) {
       const bob = o.moving ? Math.abs(Math.sin(o.phase * 2.6)) * -6 : Math.sin(time / 520 + o.phase) * 2.4;
       drawShadow(o.x, o.y + 6, 34 * s * (1 + bob / 60));
       const tilt = o.moving ? Math.sin(o.phase * 2.6) * .055 : Math.sin(time / 900 + o.phase) * .02;
-      if (o.img) drawSpriteEx(images[o.img], o.x, o.y + bob, (o.id === "indykDuch" ? 190 : 128) * s, o.facing || 1, 1, tilt);
+      if (o.img) drawSpriteEx(images[o.img], o.x, o.y + bob, (o.id === "indykDuch" || o.id === "indykPokonany" ? 190 : 128) * s, o.facing || 1, 1, tilt);
       else { ctx.font = `${84 * s}px serif`; ctx.textAlign = "center"; ctx.fillText(o.emoji, o.x, o.y - 40 + bob); }
       label(o.x, o.y - 148 * s, o.name);
       if (o.speechT > 0 && o.speech) speechBubble(o.x, o.y - 168 * s, o.speech);
