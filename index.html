@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Ogórczak: Droga do Watykanu — przygodowa gra platformowa z Ogórczakiem, Piotrem i Marcinem." />
+  <title>Ogórczak: Droga do Watykanu</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">GRA PLATFORMOWA · OGÓRCZAK × PIOTR × MARCIN</p>
+        <h1>Ogórczak<br /><span>Droga do Watykanu</span></h1>
+        <p class="lead">Ogórczak, Piotr i Marcin wyruszają pieszo przez kurnik, supermarket i pierogowy Księżyc, żeby zdążyć na pasterkę w Bazylice św. Piotra. Po drodze muszą odnaleźć trzy Łyżki Legendy i przetrwać spotkanie z armią drobiu.</p>
+      </div>
+      <div class="badge" aria-label="Cel gry">
+        <strong>3 🥄</strong>
+        <span>otwierają bazylikę</span>
+      </div>
+    </header>
+
+    <section class="game-card" aria-label="Gra">
+      <div class="hud" aria-live="polite">
+        <div><span>Rozdział</span><strong id="chapterName">1. Kurnik</strong></div>
+        <div><span>Bohater</span><strong id="heroName">Ogórczak</strong></div>
+        <div><span>Łyżki Legendy</span><strong id="spoons">🥄 0/3</strong></div>
+        <div><span>Jajka</span><strong id="eggs">🥚 0</strong></div>
+        <div><span>Życia</span><strong id="lives">❤️❤️❤️</strong></div>
+      </div>
+
+      <div class="stage-wrap">
+        <canvas id="game" width="960" height="540" aria-label="Plansza gry platformowej Ogórczak: Droga do Watykanu"></canvas>
+        <div id="overlay" class="overlay">
+          <p class="overlay-kicker">ROZDZIAŁ 1 · KURNIK</p>
+          <h2 id="overlayTitle">Droga do Watykanu</h2>
+          <p id="overlayText">Prowadź drużynę przez cztery krainy. Ogórczak skacze podwójnie, Piotr zamraża drób spokojem, a Marcin wykonuje paniczny sprint. Znajdź trzy Łyżki Legendy i otwórz drzwi bazyliki.</p>
+          <div class="overlay-actions">
+            <button id="startButton" type="button">▶ Wyrusz w drogę</button>
+            <button id="newGameButton" type="button" hidden>Nowa gra</button>
+          </div>
+        </div>
+        <div id="caption" class="caption" aria-live="polite">Piotr: „Znam skrót”. Marcin: „To nie jest skrót”.</div>
+      </div>
+
+      <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+
+      <div class="controls">
+        <div class="keys">
+          <span><kbd>←</kbd><kbd>→</kbd> ruch</span>
+          <span><kbd>↑</kbd><kbd>Spacja</kbd> skok</span>
+          <span><kbd>Q</kbd> zmiana bohatera</span>
+          <span><kbd>Shift</kbd> umiejętność</span>
+          <span><kbd>P</kbd> pauza</span>
+        </div>
+        <div class="touch-controls" aria-label="Sterowanie dotykowe">
+          <button id="leftButton" type="button" aria-label="W lewo">◀</button>
+          <button id="rightButton" type="button" aria-label="W prawo">▶</button>
+          <button id="jumpButton" type="button" aria-label="Skok">⬆</button>
+          <button id="switchButton" type="button" aria-label="Zmień bohatera">⇄</button>
+          <button id="abilityButton" type="button" aria-label="Umiejętność bohatera">✨</button>
+          <button id="pauseButton" type="button" aria-label="Pauza">⏸</button>
+          <button id="soundButton" type="button" aria-label="Włącz lub wyłącz dźwięk">🔊</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="cards">
+      <article>
+        <img src="assets/ogorczak.png" alt="Ogórczak — zielona, kanciasta główna postać gry" />
+        <h2>Ogórczak</h2>
+        <p><strong>Główny bohater.</strong> Zielony, kanciasty i nieustraszony. Jego umiejętność to podwójny skok.</p>
+      </article>
+      <article>
+        <img src="assets/piotr.jpg" alt="Piotr w szarej bluzie, spokojna mina" />
+        <h2>Piotr</h2>
+        <p>Szara bluza i kamienna twarz. Umiejętność: aura spokoju, która na chwilę zatrzymuje drób.</p>
+      </article>
+      <article>
+        <img src="assets/marcin.jpg" alt="Marcin w niebieskiej bluzie, spanikowana mina" />
+        <h2>Marcin</h2>
+        <p>Niebieska bluza i czysta panika. Umiejętność: błyskawiczny sprint przez niebezpieczne miejsca.</p>
+      </article>
+      <article>
+        <h2>🪿 Gęś-kontrolerka</h2>
+        <p>Strażniczka supermarketu. Bileciki do kontroli, a Łyżka Legendy jest ważna do północy.</p>
+      </article>
+      <article>
+        <h2>🦃 Boss-indyk</h2>
+        <p>Władca pierogowego Księżyca. Żąda ziarna, ale drużyna ma tylko łyżki i determinację.</p>
+      </article>
+    </section>
+
+    <footer>
+      <p>Zbudowane wspólnie przez Piotra i Muse.</p>
+    </footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
