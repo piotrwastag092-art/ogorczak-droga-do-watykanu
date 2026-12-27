@@ -1,6 +1,6 @@
 "use strict";
 /*
-  Ogórczak: Droga do Watykanu — Ziarno Północy (wersja 8.1)
+  Ogórczak: Droga do Watykanu — Ziarno Północy (wersja 8.4)
   Przygodowy otwarty świat 2.5D: 8 stref, swobodny ruch w 4 kierunkach,
   dialogi z wyborami, zadania, walka łyżką, opieka nad kotem Lucyferem,
   animacje proceduralne, żyjący NPC, pogoda i cykl światła, mini-gry,
@@ -1238,6 +1238,7 @@ function hurtPlayer(fromX) {
     state.player.x = zone().spawn.x; state.player.y = zone().spawn.y;
     toast("💫 Drużyna budzi się przy wejściu do strefy. Piotr: „Spokojnie, próbujemy jeszcze raz”. Marcin: „JESZCZE RAZ?! …Dobra, dla północy!”");
     bond(2);
+    if (!portalTransition) startPortalTransition(state.zoneId, { respawn: true, short: true }); // 8.4: krótsze przybycie po respawnie
   }
   updateHud(true);
 }
@@ -1408,17 +1409,388 @@ function portalUnlocked(to) {
   const needQuest = { forest: 2, market: 4, moon: 7, train: 10, catacombs: 12, square: 14, basilica: 16, village: 0, lake: 2, depot: 4, gardens: 14 };
   return state.unlocked.includes(to) || state.questIdx >= (needQuest[to] ?? 99);
 }
+/* ================================================================
+   WERSJA 8.4 — tematyczne przejścia portalowe między światami.
+   Faza 1: wirujący pierścień w kolorze świata docelowego wciąga
+   drużynę (i migawkę starego świata) do środka. Faza 2: przybycie
+   w motywie świata docelowego + napis z jego nazwą. Działa przy
+   portalach, szybkiej podróży z mapy i teleportach fabularnych
+   (centralnie w travelTo), krótsza wersja przy respawnie.
+   Pomijalne kliknięciem/klawiszem po 0,3 s; reduced motion = fade.
+   ================================================================ */
+const PORTAL_THEMES = {
+  farm:      { color: "#ffd23f", color2: "#ff9f43", sky: "58,38,8",   motif: "feathers" },
+  forest:    { color: "#9fe870", color2: "#ffd23f", sky: "10,34,16",  motif: "leaves" },
+  village:   { color: "#ffb347", color2: "#ffe3a3", sky: "40,26,14",  motif: "smoke" },
+  market:    { color: "#ff5d8f", color2: "#37e0ff", sky: "26,10,44",  motif: "receipts" },
+  lake:      { color: "#4fc3ff", color2: "#b8ecff", sky: "6,32,52",   motif: "splash" },
+  depot:     { color: "#ffb347", color2: "#ff7847", sky: "34,24,18",  motif: "sparks" },
+  train:     { color: "#cfd8ff", color2: "#ffb347", sky: "12,14,38",  motif: "steam" },
+  moon:      { color: "#ffe9a8", color2: "#b8c8ff", sky: "8,10,34",   motif: "moon" },
+  catacombs: { color: "#ffb347", color2: "#8a7a5c", sky: "16,12,8",   motif: "fogflames" },
+  gardens:   { color: "#ffb8d9", color2: "#9fe870", sky: "18,40,24",  motif: "petals" },
+  square:    { color: "#ffd23f", color2: "#ffffff", sky: "44,34,10",  motif: "doves" },
+  basilica:  { color: "#ffd23f", color2: "#b18cff", sky: "30,20,48",  motif: "rays" },
+};
+let portalTransition = null;
+const ptReduced = () => !!(settings.reduceShake || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches));
+const ptEaseOut = (k) => 1 - Math.pow(1 - k, 3);
+const ptEaseIn = (k) => k * k * k;
+const ptEaseBack = (k) => { const c = 1.70158; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+
+function portalNoise(dur, type, f0, f1, vol, delay = 0) {
+  if (!settings.sound) return;
+  ensureAudio(); if (!audioCtx) return;
+  const t0 = audioCtx.currentTime + delay;
+  const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = audioCtx.createBufferSource(); src.buffer = buf;
+  const f = audioCtx.createBiquadFilter(); f.type = type; f.Q.value = 1.1;
+  f.frequency.setValueAtTime(f0, t0);
+  f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + dur);
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + dur * .3);
+  g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  src.connect(f).connect(g).connect(audioCtx.destination);
+  src.start(t0); src.stop(t0 + dur + .05);
+}
+function portalArrivalSound(zoneId, delay) {
+  if (!settings.sound) return;
+  const at = (fn, ms) => setTimeout(fn, delay * 1000 + ms);
+  if (zoneId === "depot") at(() => { beep(1568, .5, "sine", .06); beep(2093, .4, "sine", .04); }, 0); // dzwonek tramwaju
+  else if (zoneId === "lake") portalNoise(.55, "lowpass", 1400, 300, .09, delay); // plusk
+  else if (zoneId === "train") portalNoise(.7, "highpass", 900, 2600, .045, delay); // para
+  else if (zoneId === "basilica" || zoneId === "square") at(() => bellSound(), 0);
+  else if (zoneId === "farm") at(() => cluck(), 0);
+  else if (zoneId === "market") at(() => { beep(1320, .09, "square", .035); beep(1760, .12, "square", .035); }, 60); // skaner
+  else if (zoneId === "moon") [1047, 1319, 1568].forEach((f, i) => at(() => beep(f, .7, "sine", .04), i * 170)); // celesta
+  else if (zoneId === "catacombs") at(() => beepSlide(196, 147, .8, "sine", .05), 0);
+  else if (zoneId === "forest" || zoneId === "gardens") [659, 784, 988].forEach((f, i) => at(() => beep(f, .45, "sine", .035), i * 130));
+  else [523, 659, 784].forEach((f, i) => at(() => beep(f, .5, "triangle", .04), i * 140)); // wioska i reszta
+}
+function startPortalTransition(zoneId, opts = {}) {
+  const theme = PORTAL_THEMES[zoneId] || PORTAL_THEMES.farm;
+  const reduced = ptReduced();
+  const dur = reduced ? .45 : opts.short ? .62 : 1.28;
+  const split = reduced ? .4 : opts.short ? .3 : .4; // udział fazy 1
+  let snap = null;
+  if (!reduced && canvas.width > 0) {
+    try {
+      snap = document.createElement("canvas");
+      snap.width = canvas.width; snap.height = canvas.height;
+      snap.getContext("2d").drawImage(canvas, 0, 0);
+    } catch (_) { snap = null; }
+  }
+  const count = reduced ? 0 : settings.quality === "low" ? 36 : 72;
+  const parts = [];
+  for (let i = 0; i < count; i++) parts.push({
+    x: Math.random(), y: Math.random(), s: .5 + Math.random(),
+    ph: Math.random() * TAU, rot: Math.random() * TAU, vr: (Math.random() - .5) * 4,
+    vx: (Math.random() - .5) * .16, vy: .05 + Math.random() * .16,
+  });
+  portalTransition = { zoneId, theme, t: 0, dur, split, reduced, respawn: !!opts.respawn, snap, parts };
+  portalNoise(dur * split + .18, "bandpass", 320, 2400, .07); // whoosh wejścia w portal
+  portalArrivalSound(zoneId, dur * split);
+}
+function skipPortalTransition() {
+  if (portalTransition && portalTransition.t > .3) portalTransition.t = portalTransition.dur;
+}
+function drawPortalTeam(cx, cy, scale, rot, alpha, spread, lift) {
+  const team = [
+    { img: images.ogorczak, dx: -1.55, h: 118 }, { img: images.piotr, dx: -.52, h: 128 },
+    { img: images.marcin, dx: .52, h: 128 }, { img: images.lucyfer, dx: 1.5, h: 72 },
+  ];
+  team.forEach((m, i) => {
+    const bob = Math.sin(performance.now() / 240 + i * 1.7) * 5 * scale;
+    drawSpriteEx(m.img, cx + m.dx * 62 * spread * scale, cy + lift + bob, m.h * scale, 1, alpha, rot * (i % 2 ? -1 : 1), 1, 1);
+  });
+}
+function drawPortalParticles(tr, k, time) {
+  const { motif } = tr.theme, W = view.w, H = view.h;
+  const fade = Math.sin(Math.min(1, k) * Math.PI);
+  for (let i = 0; i < tr.parts.length; i++) {
+    const p = tr.parts[i];
+    let x = ((p.x + p.vx * k + 1) % 1) * W;
+    let y = ((p.y + p.vy * k) % 1) * H;
+    const s = p.s, rot = p.rot + p.vr * k, sway = Math.sin(time / 420 + p.ph) * 14;
+    ctx.save();
+    ctx.globalAlpha = fade * .92;
+    if (motif === "feathers" || motif === "leaves" || motif === "petals") {
+      x += sway;
+      ctx.translate(x, y); ctx.rotate(rot);
+      ctx.fillStyle = motif === "leaves" ? (i % 3 ? "#5da244" : "#9fe870") : motif === "petals" ? (i % 3 ? "#ffb8d9" : "#fff0f6") : (i % 3 ? "#ffd23f" : "#fff6d8");
+      ctx.beginPath(); ctx.ellipse(0, 0, 13 * s, 5.5 * s, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "rgba(90,60,20,.45)"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(-12 * s, 0); ctx.lineTo(12 * s, 0); ctx.stroke();
+    } else if (motif === "smoke" || motif === "steam") {
+      y = ((p.y - p.vy * k * .8 + 1) % 1) * H; x += sway * .6;
+      if (motif === "steam" && i % 4 === 0) { // mijające światła okien pociągu
+        x = ((p.x - k * 1.6) % 1 + 1) % 1 * W; y = H * (.3 + (i % 5) * .11);
+        ctx.fillStyle = "rgba(255,190,90,.9)";
+        ctx.beginPath(); ctx.roundRect(x - 34 * s, y - 13 * s, 68 * s, 26 * s, 8); ctx.fill();
+        ctx.fillStyle = "rgba(255,190,90,.22)"; ctx.fillRect(x + 30 * s, y - 3, 90 * s, 6);
+      } else if (motif === "smoke" && i % 3 === 0) { // światełka wioski
+        ctx.fillStyle = "#ffe3a3";
+        ctx.beginPath(); ctx.arc(x, y, 3.4 * s, 0, TAU); ctx.fill();
+      } else {
+        ctx.fillStyle = motif === "steam" ? "rgba(235,240,255,.30)" : "rgba(190,185,200,.26)";
+        ctx.beginPath(); ctx.arc(x, y, (16 + 14 * k) * s, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + 14 * s, y + 6 * s, 11 * s, 0, TAU); ctx.fill();
+      }
+    } else if (motif === "receipts") {
+      x += sway * .7;
+      ctx.translate(x, y); ctx.rotate(rot);
+      ctx.fillStyle = "#fffdf4"; ctx.fillRect(-9 * s, -22 * s, 18 * s, 44 * s);
+      ctx.strokeStyle = i % 4 === 0 ? "#ff5d8f" : i % 4 === 1 ? "#37e0ff" : "rgba(60,60,90,.5)";
+      ctx.lineWidth = 2; ctx.strokeRect(-9 * s, -22 * s, 18 * s, 44 * s);
+      ctx.fillStyle = "rgba(60,60,90,.55)";
+      for (let r2 = 0; r2 < 4; r2++) ctx.fillRect(-6 * s, (-15 + r2 * 8) * s, 12 * s, 2.4 * s);
+    } else if (motif === "splash") {
+      y = ((p.y + p.vy * k * 1.5) % 1) * H;
+      ctx.fillStyle = i % 3 ? "rgba(120,205,255,.9)" : "rgba(200,240,255,.95)";
+      ctx.beginPath(); ctx.arc(x, y, 4.6 * s, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x - 4 * s, y - 2 * s); ctx.lineTo(x, y - 13 * s); ctx.lineTo(x + 4 * s, y - 2 * s); ctx.closePath(); ctx.fill();
+    } else if (motif === "sparks") {
+      const a = p.rot + k * 2;
+      ctx.strokeStyle = i % 3 ? "#ffb347" : "#ffe3a3"; ctx.lineWidth = 2.4 * s; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 17 * s, y + Math.sin(a) * 17 * s); ctx.stroke();
+      ctx.fillStyle = "#fff3d0"; ctx.beginPath(); ctx.arc(x, y, 2.2 * s, 0, TAU); ctx.fill();
+    } else if (motif === "moon" || motif === "rays") {
+      const tw = .45 + .55 * Math.abs(Math.sin(time / 380 + p.ph));
+      ctx.globalAlpha = fade * tw;
+      ctx.fillStyle = motif === "moon" ? (i % 4 ? "#ffffff" : "#ffe9a8") : "#ffd98a";
+      const r = (motif === "moon" ? 3.2 : 2.4) * s;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      if (motif === "moon" && i % 5 === 0) { // błysk gwiazdy
+        ctx.strokeStyle = "rgba(255,233,168,.85)"; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x - 9 * s, y); ctx.lineTo(x + 9 * s, y);
+        ctx.moveTo(x, y - 9 * s); ctx.lineTo(x, y + 9 * s); ctx.stroke();
+      }
+    } else if (motif === "fogflames") {
+      if (i % 3 === 0) { // płomyki świec przy dole
+        const fx = x, fy = H * .86 + Math.sin(p.ph) * H * .05, fl = 1 + Math.sin(time / 90 + p.ph) * .22;
+        const g = ctx.createRadialGradient(fx, fy, 2, fx, fy, 34 * s);
+        g.addColorStop(0, "rgba(255,190,90,.55)"); g.addColorStop(1, "rgba(255,140,40,0)");
+        ctx.fillStyle = g; ctx.fillRect(fx - 34 * s, fy - 34 * s, 68 * s, 68 * s);
+        ctx.fillStyle = "#ffcf7a";
+        ctx.beginPath(); ctx.ellipse(fx, fy, 5 * s, 12 * s * fl, Math.sin(time / 130 + p.ph) * .18, 0, TAU); ctx.fill();
+      } else { // mgła
+        x += Math.sin(time / 900 + p.ph) * 40;
+        ctx.fillStyle = "rgba(200,190,175,.13)";
+        ctx.beginPath(); ctx.ellipse(x, y, 90 * s, 20 * s, 0, 0, TAU); ctx.fill();
+      }
+    } else if (motif === "doves") {
+      if (i % 3 === 0) { // białe pióro
+        ctx.translate(x + sway, y); ctx.rotate(rot);
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.ellipse(0, 0, 12 * s, 5 * s, 0, 0, TAU); ctx.fill();
+      } else { // gołąb: sylwetka z bijącymi skrzydłami
+        const dir = i % 2 ? 1 : -1;
+        x = (((p.x + dir * k * .55) % 1) + 1) % 1 * W;
+        y = H * (.16 + p.y * .5) + Math.sin(time / 300 + p.ph) * 12;
+        const flap = Math.sin(time / 95 + p.ph) * 13 * s;
+        ctx.translate(x, y); ctx.scale(dir, 1);
+        ctx.fillStyle = "rgba(255,255,255,.96)";
+        ctx.beginPath(); ctx.ellipse(0, 0, 15 * s, 6.5 * s, -.15, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(14 * s, -4 * s, 4.6 * s, 0, TAU); ctx.fill();
+        ctx.beginPath(); // skrzydło
+        ctx.moveTo(-2 * s, -3 * s);
+        ctx.quadraticCurveTo(-12 * s, -16 * s - flap, -24 * s, -8 * s - flap);
+        ctx.quadraticCurveTo(-12 * s, -2 * s, -2 * s, 2 * s); ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+}
+function drawPortalBackdrop(tr, k, time) {
+  const { motif, color } = tr.theme, W = view.w, H = view.h;
+  const a = Math.sin(Math.min(1, k) * Math.PI);
+  ctx.save();
+  if (motif === "moon") { // wielki księżyc i pył przy ziemi
+    const g = ctx.createRadialGradient(W * .8, H * .2, 10, W * .8, H * .2, H * .42);
+    g.addColorStop(0, `rgba(255,240,200,${.5 * a})`); g.addColorStop(1, "rgba(255,240,200,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = a; ctx.fillStyle = "#f4ead0";
+    ctx.beginPath(); ctx.arc(W * .8, H * .2, H * .085, 0, TAU); ctx.fill();
+    ctx.fillStyle = "rgba(190,175,145,.8)";
+    ctx.beginPath(); ctx.arc(W * .775, H * .185, H * .016, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(W * .825, H * .23, H * .012, 0, TAU); ctx.fill();
+    ctx.globalAlpha = a * .5; ctx.fillStyle = "#cbb894";
+    ctx.beginPath(); ctx.ellipse(W / 2, H * .9, W * .34, H * .045, 0, 0, TAU); ctx.fill();
+  } else if (motif === "rays") { // promienie przez witraże
+    const cols = ["255,210,63", "177,140,255", "255,93,143", "79,195,255", "159,232,112"];
+    for (let i = 0; i < 5; i++) {
+      const x0 = W * (.16 + i * .17), sway = Math.sin(time / 1400 + i) * 18;
+      ctx.fillStyle = `rgba(${cols[i]},${.15 * a})`;
+      ctx.beginPath();
+      ctx.moveTo(x0, -10); ctx.lineTo(x0 + W * .07, -10);
+      ctx.lineTo(x0 + W * .2 + sway, H); ctx.lineTo(x0 + W * .05 + sway, H);
+      ctx.closePath(); ctx.fill();
+    }
+  } else if (motif === "leaves") { // promienie słońca przez korony
+    for (let i = 0; i < 4; i++) {
+      const x0 = W * (.12 + i * .24);
+      ctx.fillStyle = `rgba(255,230,150,${.13 * a})`;
+      ctx.beginPath();
+      ctx.moveTo(x0, -10); ctx.lineTo(x0 + W * .05, -10);
+      ctx.lineTo(x0 + W * .17, H); ctx.lineTo(x0 + W * .04, H);
+      ctx.closePath(); ctx.fill();
+    }
+  } else if (motif === "splash") { // kręgi na wodzie
+    ctx.strokeStyle = `rgba(150,220,255,${.55 * a})`;
+    for (let i = 0; i < 4; i++) {
+      const rr = ((k * 1.4 + i * .25) % 1);
+      ctx.lineWidth = 3 - rr * 2;
+      ctx.beginPath();
+      ctx.ellipse(W / 2, H * .88, 40 + rr * W * .36, 10 + rr * H * .07, 0, 0, TAU);
+      ctx.stroke();
+    }
+  } else if (motif === "doves") { // złote światło placu
+    const g = ctx.createRadialGradient(W / 2, H * .34, 20, W / 2, H * .34, H * .75);
+    g.addColorStop(0, `rgba(255,215,120,${.42 * a})`); g.addColorStop(1, "rgba(255,215,120,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  } else if (motif === "petals") { // fontannowa mgiełka
+    const g = ctx.createRadialGradient(W / 2, H * .92, 10, W / 2, H * .92, H * .55);
+    g.addColorStop(0, `rgba(190,235,255,${.4 * a})`); g.addColorStop(1, "rgba(190,235,255,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  } else if (motif === "receipts") { // neonowa poświata
+    const g = ctx.createRadialGradient(W / 2, H * .3, 20, W / 2, H * .3, H * .8);
+    g.addColorStop(0, `rgba(255,93,143,${.26 * a})`); g.addColorStop(.6, `rgba(55,224,255,${.14 * a})`); g.addColorStop(1, "rgba(55,224,255,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  ctx.restore();
+  void color;
+}
+function drawPortalTransition(time) {
+  const tr = portalTransition;
+  if (!tr) return;
+  const W = view.w, H = view.h, cx = W / 2, cy = H * .52;
+  const k = clamp(tr.t / tr.dur, 0, 1);
+  const z = zoneById(tr.zoneId);
+  const name = (z ? z.name : "").replace(/^[^\p{L}]+/u, "");
+  ctx.save();
+  ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+  if (tr.reduced) { // spokojny fade z nazwą świata
+    const a = Math.sin(k * Math.PI);
+    ctx.fillStyle = `rgba(${tr.theme.sky},${.72 * a})`; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = a; ctx.textAlign = "center";
+    ctx.fillStyle = "#fff8e7"; ctx.font = `900 ${clamp(W * .04, 22, 44)}px system-ui`;
+    ctx.fillText(name, cx, cy);
+    ctx.restore(); return;
+  }
+  if (k < tr.split) {
+    // Faza 1: wejście w portal — stary świat i drużyna wciągane w wir
+    const p = k / tr.split, e = ptEaseIn(p);
+    if (tr.snap) {
+      ctx.save();
+      ctx.translate(cx, cy); ctx.rotate(e * .4); ctx.scale(1 - e * .62, 1 - e * .62);
+      ctx.globalAlpha = 1 - e * .85;
+      ctx.drawImage(tr.snap, -W / 2, -H / 2, W, H);
+      ctx.restore();
+    }
+    ctx.fillStyle = `rgba(${tr.theme.sky},${.25 + e * .68})`; ctx.fillRect(0, 0, W, H);
+    // wirujący pierścień portalu w kolorze świata docelowego
+    const maxR = Math.hypot(W, H) * .62;
+    const r = 30 + ptEaseOut(p) * maxR;
+    for (let ring = 0; ring < 3; ring++) {
+      ctx.strokeStyle = ring % 2 ? tr.theme.color2 : tr.theme.color;
+      ctx.globalAlpha = (1 - ring * .28) * (0.35 + p * .65);
+      ctx.lineWidth = 7 - ring * 2;
+      for (let arc = 0; arc < 5; arc++) {
+        const a0 = time / (300 + ring * 130) + arc * (TAU / 5) + ring * .7;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.max(6, r - ring * 26), a0, a0 + 1.05);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+    // smugi wciągane do środka
+    ctx.strokeStyle = tr.theme.color; ctx.lineCap = "round";
+    for (let i = 0; i < 14; i++) {
+      const a = i * (TAU / 14) + time / 500;
+      const r1 = r * (0.35 + ((i * 37) % 10) / 16), r2 = r1 * (1.25 - p * .5);
+      ctx.globalAlpha = .16 + p * .4; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * .72);
+      ctx.lineTo(cx + Math.cos(a + .35) * r2, cy + Math.sin(a + .35) * r2 * .72);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // drużyna spiralą do środka portalu
+    const ang = e * 2.4, rad = (1 - e) * W * .16;
+    drawPortalTeam(cx + Math.cos(ang) * rad, cy + H * .1 * (1 - e) + Math.sin(ang) * rad * .4,
+      1 - e * .82, e * 1.5, 1 - e * .25, 1 - e * .75, 0);
+  } else {
+    // Faza 2: przybycie w motywie świata docelowego
+    const p = (k - tr.split) / (1 - tr.split), e = ptEaseOut(p);
+    ctx.fillStyle = `rgba(${tr.theme.sky},${.82 * (1 - e)})`; ctx.fillRect(0, 0, W, H);
+    drawPortalBackdrop(tr, p, time);
+    drawPortalParticles(tr, p, time);
+    // pierścień portalu domyka się i znika
+    if (p < .45) {
+      ctx.strokeStyle = tr.theme.color; ctx.globalAlpha = (1 - p / .45) * .8; ctx.lineWidth = 6;
+      for (let arc = 0; arc < 5; arc++) {
+        const a0 = -time / 320 + arc * (TAU / 5);
+        ctx.beginPath(); ctx.arc(cx, cy, 60 + (1 - e) * Math.hypot(W, H) * .3, a0, a0 + 1.05); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    const teamAlpha = p > .82 ? 1 - (p - .82) / .18 : 1;
+    if (tr.theme.motif === "moon") {
+      // niska grawitacja: powolne opadanie z kołysaniem i miękkie lądowanie
+      const drop = ptEaseOut(clamp(p / .88, 0, 1));
+      const ty = H * .16 + drop * H * .52;
+      drawPortalTeam(cx + Math.sin(time / 700) * 16, ty, .92, Math.sin(time / 650) * .14, teamAlpha, 1, 0);
+      if (p > .8) { // obłoczek pyłu księżycowego przy lądowaniu
+        const dp = (p - .8) / .2;
+        ctx.fillStyle = `rgba(220,205,175,${.5 * (1 - dp)})`;
+        for (let i = 0; i < 7; i++) {
+          const dx = (i - 3) * 34 * (0.5 + dp);
+          ctx.beginPath(); ctx.ellipse(cx + dx, H * .7 + 8, 22 + dp * 30, 8 + dp * 7, 0, 0, TAU); ctx.fill();
+        }
+      }
+    } else {
+      const pop = ptEaseBack(clamp(p / .55, 0, 1));
+      const bounce = p > .55 ? Math.abs(Math.sin((p - .55) * Math.PI * 2.2)) * -12 * (1 - p) : 0;
+      drawPortalTeam(cx, cy + H * .12, Math.max(.05, pop), (1 - e) * .5, teamAlpha, .35 + e * .65, bounce);
+    }
+    // napis z nazwą świata docelowego
+    const nameA = clamp(p / .22, 0, 1) * (p > .85 ? 1 - (p - .85) / .15 : 1);
+    if (nameA > 0) {
+      ctx.globalAlpha = nameA; ctx.textAlign = "center";
+      const fs = clamp(W * .042, 24, 48) * (0.9 + e * .1);
+      ctx.font = `900 ${fs}px system-ui`;
+      const tw = ctx.measureText(name).width;
+      ctx.fillStyle = "rgba(8,10,26,.62)";
+      ctx.beginPath(); ctx.roundRect(cx - tw / 2 - 26, H * .13 - fs * .78, tw + 52, fs * 1.5, fs * .75); ctx.fill();
+      ctx.strokeStyle = tr.theme.color; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = "#fff8e7";
+      ctx.fillText(name, cx, H * .13 + fs * .34);
+      ctx.globalAlpha = 1;
+    }
+  }
+  ctx.restore();
+}
+
 function usePortal(portal) {
   if (!portalUnlocked(portal.to)) {
     toast(`🔒 Portal śpi. Najpierw: ${quest().title}`);
     return;
   }
-  travelTo(portal.to, true);
+  if (travelTo(portal.to, true) === false) return;
   // Postęp fabuły po przejściu portalu zgodnego z zadaniem
   const advanceOn = { forest: 2, market: 4, moon: 7, train: 10, catacombs: 12, square: 14, basilica: 16, village: -1, lake: -1, depot: -1, gardens: -1 };
   if (state.questIdx === advanceOn[portal.to]) advanceQuest();
 }
-function travelTo(zoneId, viaPortal) {
+function travelTo(zoneId, viaPortal, opts = {}) {
+  if (portalTransition) return false; // 8.4: jedno przejście naraz
+  // 8.4: tematyczne przejście portalowe (portal / mapa / teleport fabularny)
+  const animate = !opts.instant && state.mode !== "title" && zoneId !== state.zoneId;
+  if (animate && !portalTransition) startPortalTransition(zoneId, opts);
   state.zoneId = zoneId;
   onEnterZone(zoneId);
   if (!state.unlocked.includes(zoneId)) state.unlocked.push(zoneId);
@@ -1443,7 +1815,8 @@ function travelTo(zoneId, viaPortal) {
   if (bondLevel() >= 3 && state.shield === 0) { state.shield = 1; toast("🐈‍⬛ Więź z Lucyferem: tarcza na tę strefę"); }
   if (bondLevel() >= 4) state.hearts = Math.min(state.maxHearts + 1, state.hearts + 1);
   updateHud(true); saveGame(true);
-  if (viaPortal) beep(620, .18, "sine");
+  if (viaPortal && !portalTransition) beep(620, .18, "sine");
+  return true;
 }
 
 
@@ -4715,6 +5088,7 @@ function draw(time, dt) {
   }
   ctx.drawImage(vignetteCanvas, 0, 0, view.w, view.h);
   drawQuestArrow();
+  drawPortalTransition(time); // 8.4: przejście portalowe na wierzchu
 }
 function label(x, y, text) {
   ctx.font = "800 15px system-ui";
@@ -5233,6 +5607,11 @@ let lastTime = 0, accumulator = 0, fpsFrames = 0, fpsTime = 0, fpsValue = 60, lo
 const STEP = 1 / 60;
 function update(dt) {
   if (!state) return;
+  if (portalTransition) { // 8.4: świat czeka, aż drużyna przejdzie przez portal
+    portalTransition.t += dt;
+    if (portalTransition.t >= portalTransition.dur) portalTransition = null;
+    return;
+  }
   if (state.mode === "playing") placeTeamAroundPlayer();
   if (state.hitStop > 0) {
     // hit-stop: świat na moment zamiera, cząsteczki żyją dalej
@@ -5360,6 +5739,7 @@ function syncSettingsUi() {
 /* ---------- Wejście ---------- */
 let remapAction = null;
 window.addEventListener("keydown", (event) => {
+  if (portalTransition) { skipPortalTransition(); return; } // 8.4: pomiń przejście (po 0,3 s), reszta klawiszy czeka
   const key = event.key.toLowerCase();
   if (["arrowleft", "arrowright", "arrowup", "arrowdown", " ", "tab"].includes(key)) event.preventDefault();
   if (remapAction) {
@@ -5415,6 +5795,7 @@ window.addEventListener("blur", () => { keys.clear(); joy.x = 0; joy.y = 0; });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { keys.clear(); joy.x = 0; joy.y = 0; } });
 canvas.addEventListener("pointerdown", (e) => {
   ensureAudio();
+  if (portalTransition) { skipPortalTransition(); return; } // 8.4: pomiń przejście (po 0,3 s), bez ataku
   if (!state || state.mode !== "playing") return;
   if (state.mini && state.mini.kind === "feed") {
     const r = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0 };
