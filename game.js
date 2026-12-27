@@ -625,15 +625,6 @@ function renderSetka(line) {
   const img = $("#setkaImg");
   img.src = `assets/setka-${line.setka}.jpg`;
   img.alt = line.speaker || "";
-  const vid = $("#setkaVideo");
-  if (vid) {
-    vid.poster = img.src; vid.muted = true; vid.loop = true; vid.playsInline = true;
-    const src = `assets/setki/${line.setka}.mp4`;
-    if (vid.dataset.src !== src) { vid.dataset.src = src; vid.src = src; }
-    vid.hidden = false; img.hidden = true;
-    vid.onerror = () => { vid.hidden = true; img.hidden = false; };
-    const p = vid.play && vid.play(); if (p && p.catch) p.catch(() => { vid.hidden = true; img.hidden = false; });
-  }
   $("#setkaName").textContent = line.speaker;
   $("#setkaRole").textContent = SETKA_ROLES[line.setka] || "scena po walce";
   const textEl = $("#setkaText"); textEl.textContent = "";
@@ -650,7 +641,6 @@ function renderSetka(line) {
   syncSetkaVoiceButton();
   speakSetka(line);
 }
-function stopSetkaVideo() { const vid = $("#setkaVideo"); if (vid && vid.pause) { try { vid.pause(); } catch (_) {} } }
 function startDialog(lines, callback) {
   dialogQueue = lines.slice(); dialogCallback = callback || null;
   state.mode = "dialog"; nextDialog();
@@ -659,7 +649,7 @@ function nextDialog() {
   dialogCurrent = dialogQueue.shift() || null;
   const box = $("#dialog");
   if (!dialogCurrent) {
-    stopSetkaVoice(); stopSetkaVideo(); setkaChantFor = null; setkaCurrentLine = null;
+    stopSetkaVoice(); setkaChantFor = null; setkaCurrentLine = null;
     box.hidden = true; $("#setka").hidden = true;
     if (state.mode === "dialog") state.mode = "playing";
     const cb = dialogCallback; dialogCallback = null;
@@ -667,7 +657,7 @@ function nextDialog() {
     return;
   }
   if (dialogCurrent.setka) { box.hidden = true; renderSetka(dialogCurrent); return; }
-  stopSetkaVoice(); stopSetkaVideo(); setkaChantFor = null; setkaCurrentLine = null;
+  stopSetkaVoice(); setkaChantFor = null; setkaCurrentLine = null;
   $("#setka").hidden = true;
   box.hidden = false;
   $("#dialogSpeaker").textContent = dialogCurrent.speaker;

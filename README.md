@@ -193,3 +193,6 @@ Czysty HTML, CSS i JavaScript z Canvas API. Bez zależności i bez kroku budowan
 ## Autorzy
 
 Zbudowane wspólnie przez **Piotra** i **Muse**.
+
+### Dźwięki drobiu (8.2)
+Prawdziwe nagrania w domenie publicznej: gęganie gęsi — U.S. Fish and Wildlife Service (Wikimedia Commons, „Geese Honking (loud)”), gulgotanie indyka — National Park Service, Rocky Mountain National Park.
