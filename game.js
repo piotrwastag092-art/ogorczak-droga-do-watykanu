@@ -3780,22 +3780,48 @@ function drawMapAnim(now) {
     }
   }
 
-  // --- Las: bujanie koron + liście na wietrze ---
-  for (let i = 0; i < 26; i++) {
-    const seed = i * 91.7, bx = 26 + (seed % 20), by = 16 + (seed * 1.7 % 38);
-    const sway = Math.sin(tt * .9 + seed) * 2.4 * S;
-    const g = c.createRadialGradient(X(bx) + sway, Y(by), 0, X(bx) + sway, Y(by), 17 * S);
-    g.addColorStop(0, "rgba(140,230,150,.14)"); g.addColorStop(1, "rgba(140,230,150,0)");
-    c.fillStyle = g; c.beginPath(); c.arc(X(bx) + sway, Y(by), 17 * S, 0, 7); c.fill();
+  // --- Las: korony drzew kołyszą się na wietrze ---
+  // Wycinamy namalowane korony z mapy i kołyszemy je jako płaty z miękką krawędzią,
+  // z falą wiatru przechodzącą przez las (faza zależna od położenia).
+  const mapImg = document.querySelector(".map-stage > img");
+  if (mapImg && mapImg.complete && mapImg.naturalWidth) {
+    const canopies = [
+      [34,20,7.5,9],[41,24,6.5,8],[28,27,6,8],[37,31,7,8.5],[45,32,5.5,7],
+      [30,37,6.5,8.5],[39,40,6,8],[26,45,5.5,7.5],[34,47,6,8],[43,46,5,7],
+      [29,54,5.5,7],[37,55,5.5,7],[24,62,5,6.5],[32,66,5.5,7],[41,63,5,6.5],
+      [15,30,4,6],[17,62,4.5,6],[62,72,4.5,6],[70,66,4,5.5],
+    ];
+    const gust = .65 + .35 * Math.sin(tt * .23); // porywy wiatru
+    for (const [cx, cy, rx, ry] of canopies) {
+      const phase = tt * 1.15 - cx * .16 - cy * .05; // fala wiatru przez las
+      const swayX = Math.sin(phase) * 2.6 * S * gust;
+      const swayY = Math.cos(phase * .9) * 1.1 * S * gust;
+      const rot = Math.sin(phase) * .016 * gust;
+      const sx = (cx - rx) / 100 * mapImg.naturalWidth, sy = (cy - ry) / 100 * mapImg.naturalHeight;
+      const sw2 = rx * 2 / 100 * mapImg.naturalWidth, sh2 = ry * 2 / 100 * mapImg.naturalHeight;
+      c.save();
+      c.translate(X(cx) + swayX, Y(cy) + swayY); c.rotate(rot);
+      c.beginPath(); c.ellipse(0, 0, X(rx), Y(ry), 0, 0, 7); c.clip();
+      c.globalAlpha = .92;
+      c.drawImage(mapImg, sx, sy, sw2, sh2, -X(rx), -Y(ry), X(rx) * 2, Y(ry) * 2);
+      c.restore();
+      // miękka krawędź płata: rozmyty pierścień w kolorze lasu
+      c.save(); c.translate(X(cx) + swayX, Y(cy) + swayY); c.rotate(rot);
+      c.strokeStyle = "rgba(46,90,52,.35)"; c.lineWidth = 7 * S;
+      c.filter = `blur(${4 * S}px)`;
+      c.beginPath(); c.ellipse(0, 0, X(rx) - 2 * S, Y(ry) - 2 * S, 0, 0, 7); c.stroke();
+      c.restore();
+    }
   }
-  if (!reduced && Math.random() < .25 && MAP_ANIM.leaves.length < 34)
+  // tylko kilka liści, jako dodatek
+  if (!reduced && Math.random() < .07 && MAP_ANIM.leaves.length < 10)
     MAP_ANIM.leaves.push({ x: 27 + Math.random() * 18, y: 18 + Math.random() * 34, vx: .35 + Math.random() * .5, ph: Math.random() * 7, life: 0 });
   MAP_ANIM.leaves = MAP_ANIM.leaves.filter((l) => l.life < 9 && l.x < 52);
   for (const l of MAP_ANIM.leaves) {
     l.life += 1 / 60; l.x += l.vx / 60 * 3.2; l.y += Math.sin(tt * 2 + l.ph) * .012 + .008;
     c.save(); c.translate(X(l.x), Y(l.y)); c.rotate(tt * 2.4 + l.ph);
-    c.fillStyle = "rgba(150,220,120,.75)";
-    c.beginPath(); c.ellipse(0, 0, 3.4 * S, 1.7 * S, 0, 0, 7); c.fill(); c.restore();
+    c.fillStyle = "rgba(150,220,120,.6)";
+    c.beginPath(); c.ellipse(0, 0, 3 * S, 1.5 * S, 0, 0, 7); c.fill(); c.restore();
   }
 
   // --- Księżyc-pieróg: dryf po niebie + poświata + drobinki ---
