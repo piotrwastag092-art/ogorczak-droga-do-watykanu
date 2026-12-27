@@ -3149,10 +3149,7 @@ function buildStaticLayer() {
   staticCanvas = document.createElement("canvas");
   staticCanvas.width = ZW; staticCanvas.height = ZH;
   const g = staticCanvas.getContext("2d");
-  const bg = images[z.bg];
-  if (imgReady(bg)) {
-    // Tło fotograficzne jako daleka scena + przyciemnienie ku ziemi
-    g.drawImage(bg, 0, 0, ZW, 620);
+  {
     const fade = g.createLinearGradient(0, 380, 0, 700);
     fade.addColorStop(0, "rgba(10,12,28,0)");
     fade.addColorStop(1, "rgba(10,12,28,.55)");
@@ -3321,6 +3318,152 @@ function speechBubble(x, y, text) {
   ctx.fillStyle = "#2a1a00"; ctx.textAlign = "center";
   ctx.fillText(text, x, y - 12, w - 16);
 }
+/* ===== Żyjące poziomy: animowane tło zamiast fototapety ===== */
+function drawAnimatedBackground(time) {
+  const bg = images[zone().bg];
+  if (!imgReady(bg)) return;
+  const t = time / 1000;
+  // paralaksa: tło przesuwa się wolniej niż świat + powolny oddech kamery
+  const px = cam.x * .08 + Math.sin(t * .07) * 14;
+  const py = cam.y * .05 + Math.cos(t * .05) * 7;
+  const zoom = 1.06 + Math.sin(t * .09) * .012;
+  const w = ZW * zoom, h = 640 * zoom;
+  ctx.drawImage(bg, -px - (w - ZW) / 2, -py - 12, w, h);
+  // płynące światło po tle
+  const lg = ctx.createLinearGradient(Math.sin(t * .13) * 500, 0, 1400 + Math.sin(t * .13) * 500, 620);
+  lg.addColorStop(0, "rgba(255,220,150,0)"); lg.addColorStop(.5, "rgba(255,220,150,.07)"); lg.addColorStop(1, "rgba(255,220,150,0)");
+  ctx.fillStyle = lg; ctx.fillRect(cam.x - 60, cam.y - 60, view.w + 120, 700);
+}
+function drawZoneLife(time) {
+  const t = time / 1000, id = state.zoneId;
+  const R = (seed) => { const v = Math.sin(seed * 127.1) * 43758.5453; return v - Math.floor(v); };
+  // chmury / mgła dryfująca (strefy zewnętrzne)
+  if (!["catacombs","basilica","market","train"].includes(id)) {
+    ctx.fillStyle = "rgba(255,255,255,.10)";
+    for (let i = 0; i < 7; i++) {
+      const cx = ((R(i + 3) * 2600 + t * (9 + i * 3)) % 2800) - 200;
+      const cy = 46 + R(i + 9) * 150;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 150 + R(i) * 130, 24 + R(i + 5) * 16, 0, 0, TAU); ctx.fill();
+    }
+  }
+  // ptaki
+  if (["farm","forest","village","lake","gardens","square"].includes(id)) {
+    ctx.strokeStyle = "rgba(20,26,48,.65)"; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+    for (let i = 0; i < 6; i++) {
+      const bx = ((R(i + 21) * 2600 + t * (34 + i * 7)) % 2700) - 150;
+      const by = 90 + R(i + 31) * 170 + Math.sin(t * 1.4 + i * 2) * 12;
+      const flap = Math.sin(t * 9 + i * 1.7) * 6;
+      ctx.beginPath();
+      ctx.moveTo(bx - 11, by - flap); ctx.quadraticCurveTo(bx - 4, by + 3, bx, by);
+      ctx.quadraticCurveTo(bx + 4, by + 3, bx + 11, by - flap); ctx.stroke();
+    }
+  }
+  if (id === "forest" || id === "gardens" || id === "village") {
+    // promienie światła przez korony + spadające liście
+    for (let i = 0; i < 5; i++) {
+      const lx = 260 + i * 460 + Math.sin(t * .24 + i * 1.8) * 70;
+      const grad = ctx.createLinearGradient(lx, 0, lx + 190, 640);
+      grad.addColorStop(0, "rgba(255,240,170,.13)"); grad.addColorStop(1, "rgba(255,240,170,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx + 95, 0); ctx.lineTo(lx + 300, 640); ctx.lineTo(lx + 130, 640); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(140,220,110,.75)";
+    for (let i = 0; i < 26; i++) {
+      const lx = (R(i + 41) * ZW + Math.sin(t * .8 + i) * 46 + t * 13) % ZW;
+      const ly = ((R(i + 51) * 760 + t * (17 + R(i) * 15)) % 820) + 60;
+      ctx.save(); ctx.translate(lx, ly); ctx.rotate(t * 1.6 + i);
+      ctx.beginPath(); ctx.ellipse(0, 0, 6, 2.8, 0, 0, TAU); ctx.fill(); ctx.restore();
+    }
+  }
+  if (id === "moon") {
+    // migoczące gwiazdy + pył pierogowy
+    for (let i = 0; i < 90; i++) {
+      const sx = R(i + 61) * ZW, sy = R(i + 71) * 430;
+      ctx.fillStyle = `rgba(255,255,240,${.25 + .65 * Math.abs(Math.sin(t * 1.7 + i * 2.3))})`;
+      ctx.beginPath(); ctx.arc(sx, sy, 1 + R(i) * 1.8, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(255,230,180,.5)";
+    for (let i = 0; i < 30; i++) {
+      const dx = (R(i + 81) * ZW + t * 11) % ZW, dy = 480 + ((R(i + 91) * 520 + Math.sin(t + i) * 22) % 560);
+      ctx.beginPath(); ctx.arc(dx, dy, 2.2, 0, TAU); ctx.fill();
+    }
+  }
+  if (id === "lake" || id === "gardens") {
+    // falująca woda / fontanna: migoczące refleksy
+    ctx.strokeStyle = "rgba(180,235,255,.4)"; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+    for (let i = 0; i < 42; i++) {
+      const wx = (R(i + 101) * ZW + Math.sin(t * .9 + i * 2.1) * 26);
+      const wy = 600 + R(i + 111) * 430;
+      const len = 22 + R(i) * 48, ph = Math.sin(t * 2.2 + i * 1.9);
+      ctx.globalAlpha = .25 + .5 * Math.abs(ph);
+      ctx.beginPath(); ctx.moveTo(wx - len / 2, wy + ph * 2); ctx.lineTo(wx + len / 2, wy - ph * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (id === "basilica" || id === "catacombs") {
+    // migotanie świec i smugi światła
+    for (let i = 0; i < 46; i++) {
+      const fx = 120 + R(i + 121) * (ZW - 240), fy = 430 + R(i + 131) * 480;
+      const fl = .6 + .4 * Math.sin(t * 7 + i * 3.7) * Math.sin(t * 3.1 + i);
+      const rg = ctx.createRadialGradient(fx, fy, 0, fx, fy, 34 * fl);
+      rg.addColorStop(0, "rgba(255,190,90,.5)"); rg.addColorStop(1, "rgba(255,190,90,0)");
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(fx, fy, 34 * fl, 0, TAU); ctx.fill();
+      ctx.fillStyle = "rgba(255,225,160,.95)";
+      ctx.beginPath(); ctx.ellipse(fx, fy, 2.6, 5.5 * fl, Math.sin(t * 5 + i) * .16, 0, TAU); ctx.fill();
+    }
+  }
+  if (id === "train" || id === "depot") {
+    // para i migoczące światła okien / latarń
+    for (let i = 0; i < 22; i++) {
+      const u = (t * .07 + R(i + 141)) % 1;
+      const sx = 240 + R(i + 151) * 1900 + u * 190, sy = 330 - u * 210;
+      ctx.fillStyle = `rgba(235,242,250,${.20 * (1 - u)})`;
+      ctx.beginPath(); ctx.arc(sx, sy, 16 + u * 58, 0, TAU); ctx.fill();
+    }
+    for (let i = 0; i < 16; i++) {
+      const lx = 160 + i * 142, ly = 252 + Math.sin(i * 2.4) * 8;
+      ctx.fillStyle = `rgba(255,214,120,${.35 + .3 * Math.sin(t * 2.6 + i * 1.8)})`;
+      ctx.beginPath(); ctx.arc(lx, ly, 7, 0, TAU); ctx.fill();
+    }
+  }
+  if (id === "market") {
+    // neonowe migotanie i unoszący się kurz w świetle
+    for (let i = 0; i < 12; i++) {
+      const nx = 200 + i * 185, ny = 190 + R(i + 161) * 130;
+      const on = Math.sin(t * 6 + i * 4.2) > -.75;
+      ctx.fillStyle = on ? `hsla(${(i * 47 + t * 22) % 360},95%,68%,.4)` : "rgba(120,120,140,.16)";
+      ctx.beginPath(); ctx.ellipse(nx, ny, 58, 13, 0, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(255,240,200,.45)";
+    for (let i = 0; i < 34; i++) {
+      const dx = (R(i + 171) * ZW + Math.sin(t * .6 + i) * 30), dy = 240 + ((R(i + 181) * 640 + t * 9) % 700);
+      ctx.beginPath(); ctx.arc(dx, dy, 1.8, 0, TAU); ctx.fill();
+    }
+  }
+  if (id === "farm" || id === "village" || id === "square") {
+    // dym z kominów / kadzidło, girlandy świateł
+    for (let i = 0; i < 18; i++) {
+      const u = (t * .09 + R(i + 191)) % 1;
+      const sx = 330 + (i % 3) * 760 + Math.sin(u * 7 + i) * 22 + u * 60, sy = 300 - u * 230;
+      ctx.fillStyle = `rgba(240,240,245,${.16 * (1 - u)})`;
+      ctx.beginPath(); ctx.arc(sx, sy, 13 + u * 44, 0, TAU); ctx.fill();
+    }
+    for (let i = 0; i < 40; i++) {
+      const gx = 90 + i * 58, gy = 300 + Math.sin(i * .62) * 34 + Math.sin(t * 2 + i) * 2;
+      ctx.fillStyle = `hsla(${(i * 36 + t * 30) % 360},95%,70%,${.5 + .4 * Math.sin(t * 3 + i * 1.6)})`;
+      ctx.beginPath(); ctx.arc(gx, gy, 4.4, 0, TAU); ctx.fill();
+    }
+  }
+  // świetliki / iskry magii w każdej strefie
+  ctx.fillStyle = "rgba(255,226,140,.8)";
+  for (let i = 0; i < 20; i++) {
+    const fx = (R(i + 201) * ZW + Math.sin(t * .7 + i * 2.4) * 60);
+    const fy = 420 + R(i + 211) * 520 + Math.cos(t * .9 + i * 1.8) * 26;
+    ctx.globalAlpha = .2 + .65 * Math.abs(Math.sin(t * 1.9 + i * 2.7));
+    ctx.beginPath(); ctx.arc(fx, fy, 2.3, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
 function draw(time, dt) {
   if (!state) return;
   if (staticDirty || !staticCanvas) buildStaticLayer();
@@ -3336,7 +3479,9 @@ function draw(time, dt) {
   const shakeX = settings.shake && state.shake > 0 ? (Math.random() - .5) * state.shake * 2 : 0;
   const shakeY = settings.shake && state.shake > 0 ? (Math.random() - .5) * state.shake * 1.4 : 0;
   ctx.translate(-cam.x + shakeX, -cam.y + shakeY);
+  drawAnimatedBackground(time);
   ctx.drawImage(staticCanvas, 0, 0);
+  drawZoneLife(time);
   const vx0 = cam.x - 220, vx1 = cam.x + view.w + 220, vy0 = cam.y - 260, vy1 = cam.y + view.h + 160;
   const visible = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
 
