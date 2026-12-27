@@ -3953,22 +3953,57 @@ function startMapAnim() {
   startMapMusic();
 }
 function stopMapAnim() { if (MAP_ANIM.raf) cancelAnimationFrame(MAP_ANIM.raf); MAP_ANIM.raf = 0; stopMapMusic(); }
-/* Magiczna kurczakowa brainrot-muzyczka mapy: harfa + gdakanie + dzwonki */
+/* Magiczna muzyczka mapy: celesta + smyczki + harfa, walc w moll (oryginalna melodia) */
 let mapMusicTimer = null, mapMusicStep = 0;
+function mapTone(freq, dur, type, vol, delay = 0) {
+  if (!settings.sound) return;
+  ensureAudio(); if (!audioCtx) return;
+  const t0 = audioCtx.currentTime + delay;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
+  o.type = type; o.frequency.value = freq;
+  f.type = "lowpass"; f.frequency.value = type === "sawtooth" ? 900 : 5200;
+  g.gain.setValueAtTime(.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + .03);
+  g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(f).connect(g).connect(audioCtx.destination);
+  o.start(t0); o.stop(t0 + dur + .05);
+}
+function celesta(freq, delay = 0) { // czelesta jak z pozytywki czarodziejów
+  mapTone(freq, 1.15, "sine", .055, delay);
+  mapTone(freq * 2, .7, "sine", .02, delay);
+  mapTone(freq * 3.01, .32, "sine", .008, delay);
+}
 function startMapMusic() {
   if (!settings.music || mapMusicTimer) return;
   ensureAudio();
-  const harp = [523, 659, 784, 1047, 784, 880, 1047, 1319, 1175, 1047, 880, 784, 659, 587, 659, 784];
-  const bass = [131, 0, 196, 0, 147, 0, 220, 0, 131, 0, 196, 0, 165, 0, 196, 0];
+  // Oryginalna melodia walca 3/4 w a-moll, 8 taktów (krok = ósemka)
+  const N = { A4:440, B4:494, C5:523, D5:587, E5:659, F5:698, G5:784, A5:880, B5:988, C6:1047, E6:1319, G4:392, E4:330, F4:349, D4:294, C4:262 };
+  const melody = [
+    "E5",0,"A5", "G5",0,"E5", "F5",0,"D5", "E5",0,0,
+    "C5",0,"E5", "A5",0,"G5", "F5","E5","D5", "B4",0,0,
+    "E5",0,"A5", "C6",0,"B5", "A5",0,"G5", "F5",0,0,
+    "E5","D5","C5", "D5",0,"B4", "A4",0,0, 0,0,0,
+  ];
+  const chords = [ // akordy smyczkowe na takt: Am F Dm E / C F Dm E / Am F Dm E / Am...
+    [220,262,330],[175,220,262],[147,175,220],[165,208,247],
+    [131,165,196],[175,220,262],[147,175,220],[165,208,247],
+    [220,262,330],[175,220,262],[147,175,220],[165,208,247],
+    [220,262,330],[165,208,247],[220,262,330],[220,262,330],
+  ];
+  mapMusicStep = 0;
   mapMusicTimer = setInterval(() => {
     if (!settings.music) return;
-    const i = mapMusicStep++ % 16;
-    beep(harp[i], .34, "triangle", .05);
-    beep(harp[i] * 2, .2, "sine", .018);
-    if (bass[i]) beep(bass[i], .4, "sine", .055);
-    if (i % 4 === 2) cluck(); // ko ko!
-    if (i === 0 || i === 8) beep(1568, .5, "sine", .025); // magiczny dzwonek
-  }, 235);
+    const i = mapMusicStep++ % melody.length;
+    const bar = Math.floor(i / 3) % chords.length, beat = i % 3;
+    if (beat === 0) { // smyczkowy podkład + harfowe glissando na początku frazy
+      for (const f of chords[bar]) mapTone(f, 1.5, "sawtooth", .012);
+      mapTone(chords[bar][0] / 2, 1.5, "sine", .04);
+      if (bar % 4 === 0) [523,659,784,1047,1319].forEach((f,k)=>celesta(f,k*.07));
+    }
+    const note = melody[i];
+    if (note) celesta(N[note]);
+    if (i === melody.length - 3) cluck(); // jedno ciche „ko” na koniec frazy
+  }, 300);
 }
 function stopMapMusic() { if (mapMusicTimer) clearInterval(mapMusicTimer); mapMusicTimer = null; }
 
