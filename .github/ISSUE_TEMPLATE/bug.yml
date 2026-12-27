@@ -1,0 +1,16 @@
+name: 🐛 Błąd w grze
+description: Coś nie działa w drodze do Watykanu
+labels: [bug]
+body:
+  - type: textarea
+    id: opis
+    attributes:
+      label: Co się stało?
+      description: Rozdział, bohater i co robiłeś tuż przed błędem.
+    validations:
+      required: true
+  - type: input
+    id: urzadzenie
+    attributes:
+      label: Urządzenie i przeglądarka
+      placeholder: np. iPhone 15, Safari

@@ -1,0 +1,11 @@
+name: 💡 Pomysł na rozdział / mechanikę
+description: Nowy skrót dla Ogórczaka, Piotra, Marcina i Lucyfera
+labels: [enhancement]
+body:
+  - type: textarea
+    id: pomysl
+    attributes:
+      label: Twój pomysł
+      description: Jak ma działać i jak łączy się z fabułą Ziarna Północy?
+    validations:
+      required: true
