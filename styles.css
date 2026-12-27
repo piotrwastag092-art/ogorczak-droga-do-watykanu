@@ -225,3 +225,27 @@ body.high-contrast button{background:#111;border-color:#ffd23f;color:#fff}
 
 #mapAnim{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #mapNodes{position:absolute;inset:0}
+
+/* ===== SETKA: animowany wywiad z pokonaną postacią ===== */
+#setka{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(ellipse at center,rgba(5,8,20,.55),rgba(2,3,10,.92));backdrop-filter:blur(3px)}
+#setka[hidden]{display:none}
+.setka-frame{position:relative;width:min(920px,94vw);aspect-ratio:16/9;max-height:88vh;border-radius:18px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.8),0 0 0 1px rgba(255,210,63,.35);background:#000}
+.setka-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:setkaZoom 14s ease-in-out infinite alternate,setkaBreathe 3.6s ease-in-out infinite;transform-origin:50% 38%}
+@keyframes setkaZoom{from{transform:scale(1.02) translateX(-.6%)}to{transform:scale(1.14) translateX(.8%) translateY(-1.2%)}}
+@keyframes setkaBreathe{0%,100%{filter:brightness(1)}50%{filter:brightness(1.06)}}
+.setka-grain{position:absolute;inset:0;pointer-events:none;opacity:.16;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 1px,transparent 1px 3px);mix-blend-mode:overlay;animation:setkaGrain .5s steps(3) infinite}
+@keyframes setkaGrain{0%{transform:translateY(0)}50%{transform:translateY(1px)}100%{transform:translateY(-1px)}}
+.setka-rec{position:absolute;top:14px;left:16px;color:#ff4d4d;font:800 14px system-ui;letter-spacing:.14em;text-shadow:0 2px 8px #000;animation:setkaBlink 1.6s steps(1) infinite}
+.setka-rec span{color:#fff;background:rgba(180,20,20,.85);padding:2px 8px;border-radius:5px;margin-left:6px}
+@keyframes setkaBlink{0%,70%{opacity:1}71%,100%{opacity:.25}}
+.setka-lower{position:absolute;left:0;right:0;bottom:0;padding:44px 26px 18px;background:linear-gradient(transparent,rgba(3,5,14,.88) 38%);color:#fff}
+.setka-lower strong{display:block;font-size:clamp(20px,3.4vw,32px);text-shadow:0 2px 10px #000}
+.setka-lower small{display:block;color:#ffd23f;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin:2px 0 8px}
+.setka-lower p{font-size:clamp(15px,2.2vw,20px);line-height:1.45;max-width:78ch;text-shadow:0 2px 8px #000;min-height:2.9em}
+.setka-wave{display:flex;gap:3px;align-items:flex-end;height:20px;margin:6px 0}
+.setka-wave i{width:4px;background:#ffd23f;border-radius:2px;animation:setkaWave .7s ease-in-out infinite alternate}
+.setka-wave i:nth-child(2n){animation-duration:.5s}.setka-wave i:nth-child(3n){animation-duration:.9s}.setka-wave i:nth-child(4n){animation-duration:.62s}
+@keyframes setkaWave{from{height:4px;opacity:.5}to{height:19px;opacity:1}}
+#setkaChoices{display:flex;flex-wrap:wrap;gap:8px}
+#setkaChoices button,#setkaNext{background:rgba(255,210,63,.16);border:1px solid rgba(255,210,63,.6);color:#fff;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
+#setkaChoices button:hover,#setkaNext:hover{background:rgba(255,210,63,.32)}

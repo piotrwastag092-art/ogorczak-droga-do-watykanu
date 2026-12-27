@@ -431,6 +431,32 @@ function burst(x, y, color, count) {
 /* ---------- Dialogi z wyborami ---------- */
 let dialogQueue = [], dialogCurrent = null, dialogCallback = null;
 function say(speaker, img, text, choices) { dialogQueue.push({ speaker, img, text, choices }); }
+const SETKA_ROLES = {
+  indyk: "były Strażnik Skrótów · Pierogowy Księżyc", ges: "Gęś-kontrolerka · bileciki do kontroli",
+  krolowa: "Królowa Gęś · Jezioro Kaczek", tramwaj: "Duch Lodówkowego Tramwaju · peron duchów",
+  tungtung: "Rada Absurdu · Las Skrótów", tralalero: "Rada Absurdu · Jezioro Kaczek",
+  ballerina: "Rada Absurdu · supermarket", cappuccino: "Rada Absurdu · nocny pociąg",
+  patapim: "Rada Absurdu · katakumby", bombardiro: "Rada Absurdu · Plac św. Piotra",
+};
+let setkaTypeTimer = null;
+function renderSetka(line) {
+  const el = $("#setka"); el.hidden = false;
+  const img = $("#setkaImg");
+  img.src = `assets/setka-${line.setka}.jpg`;
+  $("#setkaName").textContent = line.speaker;
+  $("#setkaRole").textContent = SETKA_ROLES[line.setka] || "wywiad po walce";
+  const textEl = $("#setkaText"); textEl.textContent = "";
+  clearInterval(setkaTypeTimer);
+  let i = 0; const full = "„" + line.text + "”";
+  setkaTypeTimer = setInterval(() => { textEl.textContent = full.slice(0, ++i); if (i >= full.length) clearInterval(setkaTypeTimer); }, 18);
+  const choices = $("#setkaChoices"); choices.innerHTML = "";
+  $("#setkaNext").hidden = !!line.choices;
+  if (line.choices) for (const choice of line.choices) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = choice.label;
+    b.onclick = () => { if (choice.effect) choice.effect(); nextDialog(); };
+    choices.appendChild(b);
+  }
+}
 function startDialog(lines, callback) {
   dialogQueue = lines.slice(); dialogCallback = callback || null;
   state.mode = "dialog"; nextDialog();
@@ -439,12 +465,14 @@ function nextDialog() {
   dialogCurrent = dialogQueue.shift() || null;
   const box = $("#dialog");
   if (!dialogCurrent) {
-    box.hidden = true;
+    box.hidden = true; $("#setka").hidden = true;
     if (state.mode === "dialog") state.mode = "playing";
     const cb = dialogCallback; dialogCallback = null;
     if (cb) cb();
     return;
   }
+  if (dialogCurrent.setka) { box.hidden = true; renderSetka(dialogCurrent); return; }
+  $("#setka").hidden = true;
   box.hidden = false;
   $("#dialogSpeaker").textContent = dialogCurrent.speaker;
   $("#dialogText").textContent = dialogCurrent.text;
@@ -556,7 +584,7 @@ function talkNpc(npc) {
     startDialog([
       { speaker: "Gęś-kontrolerka", img: "ges", text: "Bileciki do kontroli. Paragraf trzeci… …To wy. Drużyna Lucyfera. Bileciki. Proszę. Spokojnie." },
       { speaker: "Piotr", img: "piotr", text: "Mamy bilet Marcina. Pretensji nie mamy. Sto lat to długo. Spokojnie." },
-      { speaker: "Gęś-kontrolerka", img: "ges", text: "Przepuściłam indyka bez biletu, bo płakał. Urzędowo: błąd. Po ludzku… po gęsiu: serce. Od tej pory liczę bilety, żeby nie liczyć lat. Weźcie drugą Łyżkę. I powodzenia, drużyno." },
+      { speaker: "Gęś-kontrolerka", img: "ges", setka: "ges", text: "Przepuściłam indyka bez biletu, bo płakał. Urzędowo: błąd. Po ludzku… po gęsiu: serce. Od tej pory liczę bilety, żeby nie liczyć lat. Weźcie drugą Łyżkę. I powodzenia, drużyno." },
     ], () => { state.spoons = Math.max(state.spoons, 2); fanfare(); advanceQuest(); });
     return;
   }
@@ -569,13 +597,13 @@ function talkNpc(npc) {
   }
   if (npc.id === "indykDuch" && q === 13) {
     startDialog([
-      { speaker: "Boss-indyk", img: "indyk", text: "Przyszliście po klucz. I po przeprosiny, które grzęzną mi w gardle jak ziarno. Sto lat byłem strażnikiem. Potem… tylko indykiem, który się bał." },
+      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "Przyszliście po klucz. I po przeprosiny, które grzęzną mi w gardle jak ziarno. Sto lat byłem strażnikiem. Potem… tylko indykiem, który się bał." },
       { speaker: "Ogórczak", img: "ogorczak", text: "Matka Kura nie zapomina swoich dzieci. Nawet tych, co zbłądzili na Księżyc i ukradli północ. Wracaj do kurnika, indyku. Tam jest ciepło.",
         choices: [
           { label: "❤️ „Wybaczamy. Wracaj do domu”", effect: () => bond(8) },
           { label: "🥄 „Klucz. I obiecaj: zero kradzieży czasu”", effect: () => addScore(200) },
         ] },
-      { speaker: "Boss-indyk", img: "indyk", text: "Klucz do bazyliki jest wasz. A ja… wracam do kurnika. Może ktoś jeszcze pamięta moje imię. Może Matka Kura." },
+      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "Klucz do bazyliki jest wasz. A ja… wracam do kurnika. Może ktoś jeszcze pamięta moje imię. Może Matka Kura." },
     ], () => { state.hasKey = true; toast("🗝️ Klucz do bazyliki"); advanceQuest(); });
     return;
   }
@@ -2417,6 +2445,13 @@ function defeatSideBoss(e) {
     : "👻 Duch tramwaju odjeżdża w pokoju. „Następna stacja: wieczność. Dziękuję, drużyno.” +80🥚 i pióro Strażnika");
   partySay(1, "Spokojnie. Legendy też znają skróty. Wyjścia.");
   fanfare();
+  const queen = e.bossId === "queenGoose";
+  setTimeout(() => { if (state.mode === "playing") startDialog([{
+    speaker: queen ? "Królowa Gęś" : "Duch Lodówkowego Tramwaju", img: queen ? "ges" : "lodowka",
+    setka: queen ? "krolowa" : "tramwaj",
+    text: queen ? "Abdykuję. Jezioro jest wasze, drużyno. Korona ciąży bardziej niż porażka. Dbajcie o kaczki. I o bilety. Zwłaszcza o bilety."
+                : "Następna stacja: wieczność. Sto lat jeździłem skrótami, których nikt nie pamiętał. Wy pamiętaliście. Dziękuję, drużyno.",
+  }]); }, 1400);
 }
 function updateSideBosses(dt) {
   const boss = zone().sideBoss;
@@ -2816,20 +2851,20 @@ function ensureDefeatedTurkey() {
 function talkDefeatedTurkey(npc) {
   if (state.questIdx === 9) {
     startDialog([
-      { speaker: "Pokonany boss-indyk", img: "indyk", text: "…Ała. Łyżka. Ziarno. Północ. Wszystko mi się kręci jak pieróg na Księżycu." },
+      { speaker: "Pokonany boss-indyk", img: "indyk", setka: "indyk", text: "…Ała. Łyżka. Ziarno. Północ. Wszystko mi się kręci jak pieróg na Księżycu." },
       { speaker: "Ogórczak", img: "ogorczak", text: "Indyku, nie chcemy cię skrzywdzić. Ziarno Północy wraca do drużyny, a ty… możesz wrócić do domu." },
-      { speaker: "Boss-indyk", img: "indyk", text: "Sto lat byłem strażnikiem. Potem tylko indykiem, który się bał, że Matka Kura o nim zapomni. Wziąłem Ziarno, żeby czas stanął. Żeby nikt nie zauważył, że mnie nie ma.",
+      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "Sto lat byłem strażnikiem. Potem tylko indykiem, który się bał, że Matka Kura o nim zapomni. Wziąłem Ziarno, żeby czas stanął. Żeby nikt nie zauważył, że mnie nie ma.",
         choices: [
           { label: "❤️ „Matka Kura pamięta. Zawsze pamiętała”", effect: () => bond(6) },
           { label: "🥄 „Oddaj Ziarno i jedź z nami pociągiem”", effect: () => addScore(150) },
         ] },
       { speaker: "Marcin", img: "marcin", text: "Czekaj. ZIARNO MAMY, ŁYŻKI MAMY, INDYK PŁACZE, A JA DALEJ NIE ROZUMIEM TEGO WTORKU!" },
       { speaker: "Piotr", img: "piotr", text: "Spokojnie. Pociąg do Rzymu. Znam skrót. Indyk też jedzie." },
-      { speaker: "Boss-indyk", img: "indyk", text: "…Dobrze. Ziarno jest wasze. Ja poczekam w katakumbach — tam jest klucz do bazyliki. I może… przebaczenie." },
+      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "…Dobrze. Ziarno jest wasze. Ja poczekam w katakumbach — tam jest klucz do bazyliki. I może… przebaczenie." },
     ], () => { state.hasSeed = true; state.spoons = Math.max(state.spoons, 3); advanceQuest(); });
     return true;
   }
-  startDialog([{ speaker: "Pokonany boss-indyk", img: "indyk", text: "Siedzę. Oddycham. Gwiazdki już prawie zniknęły. Katakumby, drużyno. Tam się spotkamy." }]);
+  startDialog([{ speaker: "Pokonany boss-indyk", img: "indyk", setka: "indyk", text: "Siedzę. Oddycham. Gwiazdki już prawie zniknęły. Katakumby, drużyno. Tam się spotkamy." }]);
   return true;
 }
 function effectiveQuestTarget() {
@@ -2901,6 +2936,8 @@ function brainrotDefeated(id) {
   toast(`🌀 Fragment Skrótu ${brainrotFragments()}/6 i +${b.loot}🥚 łupu. Lucyfer: „Fragment tak. Przyjaźń nie. Finał to zapamięta.”`);
   partySay(2, "POKONALIŚMY MEM. MEM, PIOTRZE. MEM!");
   fanfare(); updateHud(true); saveGame(true);
+  setTimeout(() => { if (state.mode === "playing") startDialog([{ speaker: b.name, img: b.img, setka: id,
+    text: "…Fragment macie. Dumę też. Ale zapamiętajcie: Rada Absurdu nie zapomina. Ani tych, co walczą, ani tych, co słuchają." }]); }, 1400);
 }
 function brainrotFight(id) {
   const b = BRAINROT[id];
@@ -2927,7 +2964,7 @@ function brainrotTalk(npc) {
     return true;
   }
   if (st.state === "defeated") {
-    startDialog([{ speaker: b.name, img, text: "…Fragment macie. Dumę też. Idźcie już. Północ nie poczeka. Znaczy — poczeka. Na tym polega problem." }]);
+    startDialog([{ speaker: b.name, img, setka: id, text: "…Fragment macie. Dumę też. Idźcie już. Północ nie poczeka. Znaczy — poczeka. Na tym polega problem." }]);
     return true;
   }
   if (st.state === "offended") {
@@ -3723,6 +3760,59 @@ function renderMap() {
     $("#mapNodes").appendChild(b);
   }
 }
+/* Magiczna muzyczka mapy: celesta + smyczki + harfa, walc w moll (oryginalna melodia) */
+let mapMusicTimer = null, mapMusicStep = 0;
+function mapTone(freq, dur, type, vol, delay = 0) {
+  if (!settings.sound) return;
+  ensureAudio(); if (!audioCtx) return;
+  const t0 = audioCtx.currentTime + delay;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
+  o.type = type; o.frequency.value = freq;
+  f.type = "lowpass"; f.frequency.value = type === "sawtooth" ? 900 : 5200;
+  g.gain.setValueAtTime(.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + .03);
+  g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(f).connect(g).connect(audioCtx.destination);
+  o.start(t0); o.stop(t0 + dur + .05);
+}
+function celesta(freq, delay = 0) { // czelesta jak z pozytywki czarodziejów
+  mapTone(freq, 1.15, "sine", .055, delay);
+  mapTone(freq * 2, .7, "sine", .02, delay);
+  mapTone(freq * 3.01, .32, "sine", .008, delay);
+}
+function startMapMusic() {
+  if (!settings.music || mapMusicTimer) return;
+  ensureAudio();
+  // Oryginalna melodia walca 3/4 w a-moll, 8 taktów (krok = ósemka)
+  const N = { A4:440, B4:494, C5:523, D5:587, E5:659, F5:698, G5:784, A5:880, B5:988, C6:1047, E6:1319, G4:392, E4:330, F4:349, D4:294, C4:262 };
+  const melody = [
+    "E5",0,"A5", "G5",0,"E5", "F5",0,"D5", "E5",0,0,
+    "C5",0,"E5", "A5",0,"G5", "F5","E5","D5", "B4",0,0,
+    "E5",0,"A5", "C6",0,"B5", "A5",0,"G5", "F5",0,0,
+    "E5","D5","C5", "D5",0,"B4", "A4",0,0, 0,0,0,
+  ];
+  const chords = [ // akordy smyczkowe na takt: Am F Dm E / C F Dm E / Am F Dm E / Am...
+    [220,262,330],[175,220,262],[147,175,220],[165,208,247],
+    [131,165,196],[175,220,262],[147,175,220],[165,208,247],
+    [220,262,330],[175,220,262],[147,175,220],[165,208,247],
+    [220,262,330],[165,208,247],[220,262,330],[220,262,330],
+  ];
+  mapMusicStep = 0;
+  mapMusicTimer = setInterval(() => {
+    if (!settings.music) return;
+    const i = mapMusicStep++ % melody.length;
+    const bar = Math.floor(i / 3) % chords.length, beat = i % 3;
+    if (beat === 0) { // smyczkowy podkład + harfowe glissando na początku frazy
+      for (const f of chords[bar]) mapTone(f, 1.5, "sawtooth", .012);
+      mapTone(chords[bar][0] / 2, 1.5, "sine", .04);
+      if (bar % 4 === 0) [523,659,784,1047,1319].forEach((f,k)=>celesta(f,k*.07));
+    }
+    const note = melody[i];
+    if (note) celesta(N[note]);
+    if (i === melody.length - 3) cluck(); // jedno ciche „ko” na koniec frazy
+  }, 300);
+}
+function stopMapMusic() { if (mapMusicTimer) clearInterval(mapMusicTimer); mapMusicTimer = null; }
 function openMap() {
   if (!state.hasMap && state.questIdx < 4) toast("🗺️ Mapa skrótów jest w Lesie. Ale podglądnąć można.");
   renderMap(); $("#worldMap").hidden = false; state.mode = "map"; startMapAnim();
@@ -3965,13 +4055,14 @@ function drawMapAnim(now) {
   }
 
   if (!reduced && !$("#worldMap").hidden) MAP_ANIM.raf = requestAnimationFrame(drawMapAnim);
+  startMapMusic();
 }
 function startMapAnim() {
   if (!MAP_ANIM.trainImg) { MAP_ANIM.trainImg = new Image(); MAP_ANIM.trainImg.src = "assets/pociag-mapa.png"; }
   stopMapAnim(); MAP_ANIM.t0 = performance.now(); MAP_ANIM.steam = []; MAP_ANIM.leaves = [];
   MAP_ANIM.raf = requestAnimationFrame(drawMapAnim);
 }
-function stopMapAnim() { if (MAP_ANIM.raf) cancelAnimationFrame(MAP_ANIM.raf); MAP_ANIM.raf = 0; }
+function stopMapAnim() { if (MAP_ANIM.raf) cancelAnimationFrame(MAP_ANIM.raf); MAP_ANIM.raf = 0; stopMapMusic(); }
 
 /* ---------- Audio: efekty + muzyka proceduralna ---------- */
 let audioCtx = null, musicTimer = null, musicStep = 0;
@@ -4222,6 +4313,7 @@ $("#startButton").onclick = () => startGame(false);
 $("#continueButton").onclick = () => startGame(true);
 $("#howButton").onclick = () => { $("#howTo").hidden = !$("#howTo").hidden; };
 $("#dialogNext").onclick = advanceDialog;
+$("#setkaNext").onclick = advanceDialog;
 $("#feedButton").onclick = careFeed;
 $("#petButton").onclick = carePet;
 $("#playButton").onclick = carePlay;

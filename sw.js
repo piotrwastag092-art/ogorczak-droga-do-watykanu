@@ -1,9 +1,11 @@
-const CACHE = "ogorczak-v69";
+const CACHE = "ogorczak-v71";
 const ASSETS = [
   ".", "index.html", "styles.css", "game.js", "manifest.webmanifest",
   "assets/ogorczak-3d.png", "assets/piotr-sprite.png", "assets/marcin-sprite.png", "assets/piotr-anim.png", "assets/marcin-anim.png", "assets/brainrot-tungtung.png", "assets/brainrot-tralalero.png", "assets/brainrot-ballerina.png", "assets/brainrot-cappuccino.png", "assets/brainrot-patapim.png", "assets/brainrot-bombardiro.png",
   "assets/lucyfer.png", "assets/kura.png", "assets/kaczka.png", "assets/ges.png", "assets/indyk.png",
-  "assets/bg-kurnik.jpg", "assets/bg-supermarket.jpg", "assets/bg-ksiezyc.jpg", "assets/bg-las.jpg", "assets/mapa-swiata.jpg", "assets/pociag-mapa.png", "assets/lodowka-tramwaj.png", "assets/portal.png", "assets/drogowskaz.png", "assets/domek-lucyfera.png", "assets/fontanna.png", "assets/stragan.png", "assets/biletomat.png", "assets/pierog.png", "assets/lucyfer-sen.png", "assets/lucyfer-jedzenie.png", "assets/lucyfer-zabawa.png", "assets/lucyfer-spacer.png",
+  "assets/bg-kurnik.jpg", "assets/bg-supermarket.jpg", "assets/bg-ksiezyc.jpg", "assets/bg-las.jpg", "assets/mapa-swiata.jpg", "assets/pociag-mapa.png",
+  "assets/setka-indyk.jpg","assets/setka-ges.jpg","assets/setka-krolowa.jpg","assets/setka-tramwaj.jpg",
+  "assets/setka-tungtung.jpg","assets/setka-tralalero.jpg","assets/setka-ballerina.jpg","assets/setka-cappuccino.jpg","assets/setka-patapim.jpg","assets/setka-bombardiro.jpg", "assets/lodowka-tramwaj.png", "assets/portal.png", "assets/drogowskaz.png", "assets/domek-lucyfera.png", "assets/fontanna.png", "assets/stragan.png", "assets/biletomat.png", "assets/pierog.png", "assets/lucyfer-sen.png", "assets/lucyfer-jedzenie.png", "assets/lucyfer-zabawa.png", "assets/lucyfer-spacer.png",
   "assets/bg-pociag.jpg", "assets/bg-katakumby.jpg", "assets/bg-bazylika.jpg", "assets/bg-watykan.jpg",
 ];
 self.addEventListener("install", (event) => {
