@@ -404,3 +404,6 @@ body.hud-normal .slot img{width:36px;height:36px}
   .hotbar{bottom:6px;transform:translateX(-50%) scale(.88)}
   .dialog{bottom:170px}
 }
+
+#act2TitleButton.locked{opacity:.55;filter:grayscale(.8)}
+#mapActSwitch{margin-right:8px}

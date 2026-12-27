@@ -13,6 +13,17 @@ Raz na sto lat, dokładnie o północy pasterki, Matka Kura wybiera nowych **Str
 > Marcin: „To nie jest skrót”.  
 > Kaczka-GPS: „Przeliczam trasę… Watykan. To zupełny przypadek”.
 
+## Wersja 9.0 — AKT II: Wielka Księga Smaków
+
+Po finale Aktu I świat zaczyna tracić **smak i kolor**: zupa smakuje jak woda, pierogi jak papier, a mapy blakną. **Frigo Camelo**, wielbłąd-lodówka i kapitan Arki, zamroził **Wielką Księgę Smaków**, bo wierzy, że tylko zamrożone smaki przetrwają Wielkie Zepsucie. Drużyna zbiera **6 Składników Legend** od nowych Strażników Smaku, odzyskuje Księgę i gotuje rzeczywistość od nowa w Kuchni Świata — z decyzją w finale (przywrócić smaki w pełni / oddać Frigo jedną stronę na wspomnienia).
+
+- **Animacja przejścia:** po finale (albo przyciskiem „Akt II” na ekranie tytułowym dla zapisów po finale) mapa Aktu I blaknie i traci kolor, atrament przepisów zalewa ją falami i układa w archipelag Aktu II w pełnych kolorach, z tytułem aktu. Pomijalna kliknięciem/klawiszem po 1 s.
+- **Postępy zachowane:** poziom, umiejętności, ekwipunek, jajka, więź z Lucyferem i sojusznicy Rady Absurdu (jako wspomnienia/bonusy) przechodzą do Aktu II. Między aktami przełączasz się na mapie (`M`); Akt I nie jest kasowany. Bez ukończonego Aktu I Akt II jest zablokowany (podgląd testowy: `?akt2=1`).
+- **Nowe światy (8):** Port Smaków, Dżungla Bananowa, Pustynia Sandałów, Miasto Tostów, Wyspa Ananasowa, Głębiny Jagodowe, Lodowa Arka i Kuchnia Świata — realistyczno-malarskie tła, żyjące poziomy, tematyczne przejścia portalowe, muzyka stref i walki w morskim klimacie.
+- **Nowi Strażnicy Smaku:** Chimpanzini Bananini (Słodycz), Lirili Larila (Woda), Rhino Toasterino (Chrupkość), Orangutini Ananasini (Ogień), Blueberrinni Octopusini (Głębia), Giraffa Celeste (Zapach) oraz antagonista Frigo Camelo. Każdy ma osobowość, moc, charakterystyczny ruch walki, kinową setkę, sygnaturowy chant i kwestie własnym czystym głosem; sojusz daje Składnik, bonus i moc pod `X`, pokonanie daje Składnik i łup.
+- **Nowa mapa archipelagu** z animowaną fizyką: fale oceanu, wodospady dżungli, kołyszące się palmy (tylko roślinność), rzeki, Arka Frigo płynąca dokładnie po wodzie wyznaczoną trasą morską, dryfujące chmury, dymiący wulkan, obracający się promień latarni i morski walc celesty. Markery stref w miejscach zgodnych z malowaną mapą.
+- **Rozgrywka:** 15 zadań głównych Aktu II z dialogami absurd-z-sensem, zadania poboczne, nowe przedmioty (banany, tosty, kokosy, Składniki Legend, Księga), kodeks i dziennik zaktualizowane, opieka nad Lucyferem wpływa na finał.
+
 ## Wersja 8.5 — dyskretny HUD, świat na pierwszym planie
 - Stałe okna nie zasłaniają już gry: pasek drużyny to jedna mała, półprzezroczysta pigułka (portrety, serca, jajka; szczegóły po najechaniu/kliknięciu), strefa i zegar mieszczą się w jednej linii, minimapa jest mniejsza i półprzezroczysta, przyciski i hotbar węższe, komunikaty mniejsze i krótsze.
 - Zadanie główne zwija się do pigułki 🎯 z celem i odległością (opis po kliknięciu/najechaniu; nowy cel miga i rozwija się na chwilę), a Lucyfer do pigułki 🐈‍⬛ z paskiem najniższego statu i więzią — pełna opieka po kliknięciu, a przy niskim głodzie/szczęściu/energii widget sam się rozwija z alertem.

@@ -35,6 +35,14 @@ const IMG_SRC = {
   brainrotTungtung: "assets/brainrot-tungtung.png", brainrotTralalero: "assets/brainrot-tralalero.png",
   brainrotBallerina: "assets/brainrot-ballerina.png", brainrotCappuccino: "assets/brainrot-cappuccino.png",
   brainrotPatapim: "assets/brainrot-patapim.png", brainrotBombardiro: "assets/brainrot-bombardiro.png",
+  bgPort: "assets/akt2-port.jpg", bgJungle: "assets/akt2-jungle.jpg", bgDesert: "assets/akt2-desert.jpg",
+  bgToasttown: "assets/akt2-toasttown.jpg", bgPineapple: "assets/akt2-pineapple.jpg", bgDeep: "assets/akt2-deep.jpg",
+  bgArk: "assets/akt2-ark.jpg", bgKitchen: "assets/akt2-kitchen.jpg",
+  brainrotChimpanzini: "assets/brainrot-chimpanzini.png", brainrotLirili: "assets/brainrot-lirili.png",
+  brainrotFrigo: "assets/brainrot-frigo.png", brainrotBlueberrinni: "assets/brainrot-blueberrinni.png",
+  brainrotOrangutini: "assets/brainrot-orangutini.png", brainrotRhino: "assets/brainrot-rhino.png",
+  brainrotGiraffa: "assets/brainrot-giraffa.png",
+  mapAct1: "assets/mapa-swiata.jpg", mapAct2: "assets/mapa-akt2.jpg",
 };
 const images = {};
 for (const [key, src] of Object.entries(IMG_SRC)) {
@@ -179,6 +187,78 @@ const ZONES = [
     enemies: [EN("kura", 800, 920), EN("kaczka", 1900, 900)],
     pickups: [...zoneEggs(8, 14), PK("herb", 700, 900), PK("herb", 1500, 920), PK("berry", 1200, 900), PK("pierogItem", 1800, 850), PK("golden", 2250, 880)],
     portal: { x: 2180, y: 430, to: "square", label: "Plac św. Piotra" } },
+  /* ===== AKT II: Wielka Księga Smaków (9.0) ===== */
+  { id: "port", act: 2, name: "⚓ Port Smaków", short: "Port", bg: "bgPort", ground: ["#8a7a5c", "#5c6e7a"], weather: "petals", map: [10, 86],
+    spawn: { x: 420, y: 800 },
+    props: [P("stragan", 1650, 620, 320, 100, "Stragan Kaczki-GPS"), P("drogowskaz", 1050, 700, 150, 34, "Drogowskaz smaków"),
+      { ...P("", 620, 520, 150, 42, "Pomost rybaka"), emoji: "🎣" },
+      P("portal", 2180, 380, 230, 70, "Portal do Dżungli Bananowej")],
+    npcs: [NPC("lucyfer", "Lucyfer", "lucyfer", 820, 700), NPC("kaczkaGps", "Kaczka-GPS", "kaczka", 1580, 760), NPC("rybak2", "Rybak Morszczuk", "kaczka", 700, 720)],
+    enemies: [EN("kaczka", 1700, 900), EN("kura", 1100, 920)],
+    pickups: [...zoneEggs(8, 21), PK("fish", 700, 880), PK("banana", 1250, 860), PK("berry", 2050, 900)],
+    portal: { x: 2180, y: 430, to: "jungle", label: "Dżungla Bananowa" } },
+  { id: "jungle", act: 2, name: "🍌 Dżungla Bananowa", short: "Dżungla", bg: "bgJungle", ground: ["#3d6b34", "#22401f"], weather: "fireflies", map: [19, 28],
+    spawn: { x: 320, y: 800 },
+    props: [P("drogowskaz", 1200, 640, 160, 36, "Drogowskaz"), { ...P("", 700, 520, 170, 46, "Wodospad bananowy"), emoji: "💦" },
+      P("portal", 2180, 380, 230, 70, "Portal na Pustynię Sandałów"),
+      { ...P("portal", 240, 430, 180, 58, "Portal do Portu Smaków"), to: "port" }],
+    npcs: [NPC("chimpanzini", "Chimpanzini Bananini", "brainrotChimpanzini", 1150, 800, "🍌"), NPC("lucyfer", "Lucyfer", "lucyfer", 620, 820)],
+    enemies: [EN("kura", 900, 900), EN("kaczka", 1750, 860), EN("kura", 2050, 920)],
+    pickups: [...zoneEggs(9, 22), PK("banana", 800, 900), PK("banana", 1500, 920), PK("berry", 1900, 880), PK("golden", 2250, 900)],
+    portal: { x: 2180, y: 430, to: "desert", label: "Pustynia Sandałów" } },
+  { id: "desert", act: 2, name: "🏜️ Pustynia Sandałów", short: "Pustynia", bg: "bgDesert", ground: ["#d9b878", "#a8844e"], weather: "dust", map: [47, 15],
+    spawn: { x: 320, y: 800 },
+    props: [P("fontanna", 1050, 600, 330, 108, "Oaza Lirili"), P("drogowskaz", 1600, 700, 160, 36, "Ślady sandałów"),
+      P("portal", 2180, 380, 230, 70, "Portal do Miasta Tostów"),
+      { ...P("portal", 240, 430, 180, 58, "Portal do Dżungli"), to: "jungle" }],
+    npcs: [NPC("lirili", "Lirili Larila", "brainrotLirili", 1250, 780, "🌵"), NPC("lucyfer", "Lucyfer", "lucyfer", 620, 840)],
+    enemies: [EN("kura", 900, 910), EN("ges", 1900, 880)],
+    pickups: [...zoneEggs(8, 23), PK("herb", 800, 920), PK("berry", 1500, 900), PK("fish", 1050, 920)],
+    portal: { x: 2180, y: 430, to: "toasttown", label: "Miasto Tostów" } },
+  { id: "toasttown", act: 2, name: "🍞 Miasto Tostów", short: "Miasto Tostów", bg: "bgToasttown", ground: ["#9a8266", "#66503c"], weather: "petals", map: [46, 53],
+    spawn: { x: 340, y: 820 },
+    props: [P("stragan", 950, 640, 320, 100, "Piekarnia Kaczki-GPS"), P("biletomat", 1600, 560, 190, 60, "Tostomat"),
+      P("portal", 2180, 380, 230, 70, "Portal na Wyspę Ananasową"),
+      { ...P("portal", 240, 430, 180, 58, "Portal na Pustynię"), to: "desert" }],
+    npcs: [NPC("rhino", "Rhino Toasterino", "brainrotRhino", 1350, 800, "🍞"), NPC("kaczkaGps", "Kaczka-GPS", "kaczka", 900, 780), NPC("piekarka", "Piekarka Kwoka", "kura", 1750, 720)],
+    enemies: [EN("kura", 700, 920), EN("kaczka", 1900, 900)],
+    pickups: [...zoneEggs(9, 24), PK("toast", 800, 900), PK("toast", 1550, 920), PK("grain", 2050, 880)],
+    portal: { x: 2180, y: 430, to: "pineapple", label: "Wyspa Ananasowa" } },
+  { id: "pineapple", act: 2, name: "🍍 Wyspa Ananasowa", short: "Wyspa", bg: "bgPineapple", ground: ["#6b8a4e", "#3c5a34"], weather: "fireflies", map: [73, 24],
+    spawn: { x: 320, y: 800 },
+    props: [P("drogowskaz", 1150, 660, 160, 36, "Drogowskaz wulkanu"), { ...P("", 1750, 470, 180, 48, "Wulkan przypraw"), emoji: "🌋" },
+      P("portal", 2180, 380, 230, 70, "Portal do Głębin Jagodowych"),
+      { ...P("portal", 240, 430, 180, 58, "Portal do Miasta Tostów"), to: "toasttown" }],
+    npcs: [NPC("orangutini", "Orangutini Ananasini", "brainrotOrangutini", 1300, 800, "🍍"), NPC("lucyfer", "Lucyfer", "lucyfer", 620, 840)],
+    enemies: [EN("kura", 900, 910), EN("ges", 1850, 900), EN("kaczka", 2050, 800)],
+    pickups: [...zoneEggs(8, 25), PK("coconut", 850, 920), PK("coconut", 1600, 900), PK("berry", 1200, 880), PK("golden", 2250, 880)],
+    portal: { x: 2180, y: 430, to: "deep", label: "Głębiny Jagodowe" } },
+  { id: "deep", act: 2, name: "🫐 Głębiny Jagodowe", short: "Głębiny", bg: "bgDeep", ground: ["#2e5a7a", "#1c3a54"], weather: "fireflies", map: [74, 80], dark: true,
+    spawn: { x: 340, y: 800 },
+    props: [P("fontanna", 1000, 600, 320, 105, "Źródło smaków"), { ...P("", 1700, 520, 170, 46, "Zatopiona skrzynia"), emoji: "🧰" },
+      P("portal", 2180, 380, 230, 70, "Portal na Lodową Arkę"),
+      { ...P("portal", 240, 430, 180, 58, "Portal na Wyspę"), to: "pineapple" }],
+    npcs: [NPC("blueberrinni", "Blueberrinni Octopusini", "brainrotBlueberrinni", 1300, 800, "🐙"), NPC("lucyfer", "Lucyfer", "lucyfer", 620, 850)],
+    enemies: [EN("kaczka", 900, 910), EN("kaczka", 1800, 880), EN("ges", 2050, 920)],
+    pickups: [...zoneEggs(8, 26), PK("berry", 850, 920), PK("berry", 1550, 900), PK("fish", 1150, 920), PK("golden", 2250, 900)],
+    portal: { x: 2180, y: 430, to: "ark", label: "Lodowa Arka" } },
+  { id: "ark", act: 2, name: "🧊 Lodowa Arka Frigo", short: "Arka", bg: "bgArk", ground: ["#7a8a9a", "#46545f"], weather: "snow", map: [87, 52],
+    spawn: { x: 340, y: 820 },
+    props: [{ ...P("", 1500, 500, 200, 54, "Koło sterowe Arki"), emoji: "☸️" }, P("stragan", 800, 640, 300, 95, "Spiżarnia Arki"),
+      P("portal", 2180, 380, 230, 70, "Portal do Kuchni Świata"),
+      { ...P("portal", 240, 430, 180, 58, "Portal do Głębin"), to: "deep" }],
+    npcs: [NPC("frigo", "Frigo Camelo", "brainrotFrigo", 1550, 760, "🧊"), NPC("lucyfer", "Lucyfer", "lucyfer", 620, 850)],
+    enemies: [EN("ges", 1000, 910), EN("kura", 1950, 900)],
+    pickups: [...zoneEggs(8, 27), PK("fish", 900, 920), PK("toast", 1850, 920), PK("golden", 2250, 880)],
+    portal: { x: 2180, y: 430, to: "kitchen", label: "Kuchnia Świata" } },
+  { id: "kitchen", act: 2, name: "🍲 Kuchnia Świata", short: "Kuchnia", bg: "bgKitchen", ground: ["#9a7a54", "#5f4630"], weather: "gold", map: [93, 15], dark: true,
+    spawn: { x: 420, y: 840 },
+    props: [{ ...P("", 1500, 480, 260, 70, "Wielki Garnek Świata"), emoji: "🍲" }, P("fontanna", 800, 640, 300, 100, "Fontanna bulionu"),
+      { ...P("portal", 240, 430, 180, 58, "Portal na Arkę"), to: "ark" }],
+    npcs: [NPC("giraffa", "Giraffa Celeste", "brainrotGiraffa", 1250, 780, "🦒"), NPC("lucyfer", "Lucyfer", "lucyfer", 700, 840)],
+    enemies: [],
+    pickups: [...zoneEggs(5, 28), PK("golden", 2100, 880), PK("berry", 600, 920)],
+    portal: null },
 ];
 const zoneById = (id) => ZONES.find((z) => z.id === id);
 
@@ -202,6 +282,25 @@ const QUESTS = [
   { zone: "square", title: "Przygotuj pasterkę: zapal 3 świece", desc: "Świece stoją na placu. Podejdź i naciśnij E przy każdej.", target: { x: 1250, y: 460 } },
   { zone: "square", title: "Wejdź do Bazyliki", desc: "Drzwi Północy czekają w środku. Lucyfer ma ostatnie zadanie.", target: { x: 2180, y: 410 } },
   { zone: "basilica", title: "Otwórz Drzwi Północy", desc: "Trzy Łyżki, Ziarno Północy i serce Strażnika. Podejdź do portalu.", target: { x: 1500, y: 470 } },
+];
+
+/* AKT II: zadania główne — Wielka Księga Smaków */
+const QUESTS2 = [
+  { zone: "port", title: "Porozmawiaj z Lucyferem o smakach", desc: "Zupa smakuje jak woda, a mapa blaknie. Lucyfer wyczuwa smaki, których nie widać.", target: { x: 820, y: 700 } },
+  { zone: "port", title: "Portal do Dżungli Bananowej", desc: "Pierwszy Składnik Legend: Słodycz Chimpanziniego.", target: { x: 2180, y: 430 } },
+  { zone: "jungle", title: "Zdobądź Składnik Słodyczy", desc: "Chimpanzini Bananini pilnuje słodyczy w rytmie dżungli.", target: { x: 1150, y: 800 } },
+  { zone: "jungle", title: "Portal na Pustynię Sandałów", desc: "Drugi Składnik: Woda Lirili Larila.", target: { x: 2180, y: 430 } },
+  { zone: "desert", title: "Zdobądź Składnik Wody", desc: "Lirili Larila czeka przy oazie. Bez pośpiechu przez piasek.", target: { x: 1250, y: 780 } },
+  { zone: "desert", title: "Portal do Miasta Tostów", desc: "Trzeci Składnik: Chrupkość Rhino Toasterino.", target: { x: 2180, y: 430 } },
+  { zone: "toasttown", title: "Zdobądź Składnik Chrupkości", desc: "Rhino Toasterino i tosty smakujące jak karton.", target: { x: 1350, y: 800 } },
+  { zone: "toasttown", title: "Portal na Wyspę Ananasową", desc: "Czwarty Składnik: Ogień Orangutiniego.", target: { x: 2180, y: 430 } },
+  { zone: "pineapple", title: "Zdobądź Składnik Ognia", desc: "Orangutini Ananasini widzi z góry, co Frigo chce wymazać.", target: { x: 1300, y: 800 } },
+  { zone: "pineapple", title: "Portal do Głębin Jagodowych", desc: "Piąty Składnik: Głębia Blueberrinniego.", target: { x: 2180, y: 430 } },
+  { zone: "deep", title: "Zdobądź Składnik Głębi", desc: "Blueberrinni Octopusini i osiem ramion pomocy.", target: { x: 1300, y: 800 } },
+  { zone: "deep", title: "Portal na Lodową Arkę", desc: "Frigo Camelo zamroził Księgę Smaków. Czas porozmawiać z kapitanem.", target: { x: 2180, y: 430 } },
+  { zone: "ark", title: "Skonfrontuj się z Frigo Camelo", desc: "Odzyskaj Wielką Księgę Smaków — rozmową albo łyżką.", target: { x: 1550, y: 760 } },
+  { zone: "ark", title: "Portal do Kuchni Świata", desc: "Szósty Składnik i Wielki Garnek czekają u Giraffy Celeste.", target: { x: 2180, y: 430 } },
+  { zone: "kitchen", title: "Ugotuj smaki świata od nowa", desc: "Giraffa Celeste, sześć Składników i decyzja o losie Księgi.", target: { x: 1250, y: 780 } },
 ];
 const ACHIEVEMENTS = [
   ["firstSteps", "🐾 Pierwsze kroki skrótu", "Rozpocznij przygodę"],
@@ -242,6 +341,11 @@ const ACHIEVEMENTS = [
   ["powerTrial", "🏅 Próba Mocy", "Ukończ próbę mocy sojusznika Rady Absurdu"],
   ["sahur", "🌅 Godzina Sahur", "Zbierz ziarno podczas Godziny Sahur Tunga Tunga"],
   ["codex", "📖 Kodeks Absurdu", "Poznaj wszystkie postacie z kodeksu w kolekcjach"],
+  ["act2Start", "🍲 Akt II: Księga Smaków", "Rozpocznij Akt II po finale Aktu I"],
+  ["seal1", "🧂 Pierwszy Składnik Legend", "Zdobądź Składnik Legend od Strażnika Smaku"],
+  ["seals6", "🍽️ Sześć Składników Legend", "Zbierz wszystkie Składniki Legend"],
+  ["act2Ally", "💛 Przyjaciel smaku", "Zdobądź sojusznika Strażników Smaku"],
+  ["act2Win", "🌈 Smaki uratowane", "Ukończ Akt II: Wielka Księga Smaków"],
 ];
 const DIFF = {
   easy: { label: "Łatwy", enemySpeed: .7, enemyHp: .7, damage: 1, hearts: 5, chase: 240 },
@@ -297,11 +401,14 @@ function freshState() {
     mini: null, photo: false, ngPlus: 0,
     feathersFound: [], hitStop: 0, slowmoT: 0, shake: 0,
     footprints: [], ambient: [], catGiftT: 55, cluckT: 14, bannerT: 0,
-    v6: defaultV6State(), v8: defaultV8State(),
+    v6: defaultV6State(), v8: defaultV8State(), act: 1, act2: defaultAct2State(),
   };
 }
 function zone() { return zoneById(state.zoneId); }
-function quest() { return QUESTS[Math.min(state.questIdx, QUESTS.length - 1)]; }
+function quest() {
+  if (state && state.act === 2) return QUESTS2[Math.min(state.act2.questIdx, QUESTS2.length - 1)];
+  return QUESTS[Math.min(state.questIdx, QUESTS.length - 1)];
+}
 function bondLevel() { return state.care.bond >= 80 ? 4 : state.care.bond >= 55 ? 3 : state.care.bond >= 30 ? 2 : 1; }
 
 function serializeState() {
@@ -313,7 +420,7 @@ function serializeState() {
       hasSeed: state.hasSeed, hasKey: state.hasKey, care: state.care, unlocked: state.unlocked,
       notes: state.notes, candlesLit: state.candlesLit, achievements: state.achievements,
       ngPlus: state.ngPlus, feathersFound: state.feathersFound, overdriveMeter: state.overdrive.meter,
-      v6: serializeV6(), v8: serializeV8(), slot: state.v6.slot || 1,
+      v6: serializeV6(), v8: serializeV8(), slot: state.v6.slot || 1, finished: !!state.finished, act: state.act || 1, act2: serializeAct2(),
       x: state.player.x, y: state.player.y,
   };
 }
@@ -353,6 +460,9 @@ function applySave(save) {
     ngPlus: save.ngPlus || 0, feathersFound: save.feathersFound || [],
   });
   state.overdrive.meter = clamp(save.overdriveMeter || 0, 0, 100);
+  state.act = save.act === 2 ? 2 : 1;
+  state.finished = !!save.finished || (save.ngPlus || 0) > 0;
+  state.act2 = mergeAct2State(save.act2);
   state.v6 = mergeV6State(save.v6);
   state.v8 = mergeV8State(save.v8);
   if (save.slot) state.v6.slot = save.slot;
@@ -381,6 +491,8 @@ function placeTeamAroundPlayer() {
 }
 function resetZoneEntities() {
   for (const z of ZONES) {
+    // Wrogowie przywołani dialogiem/walką nie wracają po wczytaniu zapisu ani NG+.
+    z.enemies = z.enemies.filter((e) => !e.brainrotId && !e.finaleGuard && !e.trialId && !e.survival && !e.eventChick);
     for (const e of z.enemies) { e.alive = true; e.x = e.homeX; e.y = e.homeY; e.hp = 0; e.chargeT = 0; e.telegraphT = 0; e.powerT = 0; e.powerCd = 2.2 + Math.random() * 2.4; e.stunT = 0; e.rootT = 0; e.slowT = 0; e.alpha = 1; }
     for (const n of z.npcs) { n.x = n.homeX; n.y = n.homeY; n.tx = n.homeX; n.ty = n.homeY; n.speechT = 0; }
     if (z.boss) { z.boss.alive = state.questIdx <= 8; z.boss.x = z.boss.homeX; z.boss.y = z.boss.homeY; z.boss.hp = 0; z.boss.summoned = false; z.boss.powerT = 0; z.boss.powerCd = 3; z.boss.stunT = 0; z.boss.rootT = 0; z.boss.slowT = 0; z.boss.alpha = 1; }
@@ -442,6 +554,10 @@ const SETKA_ROLES = {
   tungtung: "Rada Absurdu · Las Skrótów", tralalero: "Rada Absurdu · Jezioro Kaczek",
   ballerina: "Rada Absurdu · supermarket", cappuccino: "Rada Absurdu · nocny pociąg",
   patapim: "Rada Absurdu · katakumby", bombardiro: "Rada Absurdu · Plac św. Piotra",
+  chimpanzini: "Strażnik Słodyczy · Dżungla Bananowa", lirili: "Strażniczka Wody · Pustynia Sandałów",
+  rhino: "Strażnik Chrupkości · Miasto Tostów", orangutini: "Strażnik Ognia · Wyspa Ananasowa",
+  blueberrinni: "Strażnik Głębin · Głębiny Jagodowe", frigo: "Kapitan Arki-Lodówki · antagonista Aktu II",
+  giraffa: "Strażniczka Kuchni Świata · finał Aktu II",
 };
 /* 8.0: osobowość, moc, ruch i głos każdej postaci z filmową sceną. */
 const CHARACTER_PROFILES = {
@@ -495,6 +611,41 @@ const CHARACTER_PROFILES = {
     power: "Dzwonek tramwajowy, zimny podmuch z lodówki i znikanie między peronami.",
     movement: "Migocze, unosi się w chłodnej mgle i teleportuje przy dźwięku dzwonka.",
     trial: "Boss poboczny na peronie duchów.", voice: { pitch: .45, rate: .65, volume: .88 } },
+  chimpanzini: { name: "Chimpanzini Bananini", emoji: "🍌", catchphrase: "Chimpanzini Bananini!",
+    personality: "Małpka w skórce banana, Strażnik Słodyczy. Wierzy, że słodycz to banan zjedzony z przyjaciółmi, nie cukier.",
+    power: "Bananowa ślizgawka i rzut skórką: wrogowie ślizgają się i przewracają w rytmie dżungli.",
+    movement: "Skacze z gałęzi na gałąź, buja się i ślizga na skórkach.",
+    trial: "Rytm dżungli w mini-grze.", voice: { pitch: 1.3, rate: 1.15, volume: 1 } },
+  lirili: { name: "Lirili Larila", emoji: "🌵", catchphrase: "Lirili Larila… powoli, drużyno.",
+    personality: "Słoń-kaktus w sandałach, Strażniczka Wody. Spokojna jak oaza; pustynia pamięta każdy jej krok.",
+    power: "Kolce kaktusa i trąba wodna: fala wody odrzuca wrogów i leczy drużynę.",
+    movement: "Kroczy powoli w sandałach, kołysząc trąbą jak wahadłem.",
+    trial: "Zagadka o wodzie i cierpliwości.", voice: { pitch: 1.05, rate: .8, volume: .95 } },
+  rhino: { name: "Rhino Toasterino", emoji: "🍞", catchphrase: "Rhino Toasterino! Chrupkość to smak, który słychać!",
+    personality: "Nosorożec-toster, Strażnik Chrupkości. Śniadanie jest dla niego prawem, a gorący tost — dowodem miłości.",
+    power: "Szarża z gorącymi tostami: tosty leczą drużynę i ogłuszają wrogów chrupkością.",
+    movement: "Galopuje z parą z tostera, hamuje z piskiem jak przy śniadaniu.",
+    trial: "Rozgrzej Miasto Tostów.", voice: { pitch: .8, rate: .95, volume: 1 } },
+  orangutini: { name: "Orangutini Ananasini", emoji: "🍍", catchphrase: "Orangutini Ananasini!",
+    personality: "Orangutan-ananas, Strażnik Ognia. Z wyspy widzi całą mapę smaków i to, jak blakną bez Księgi.",
+    power: "Kokosowe bomby i odporność na ogień; z góry zawsze trafia w cel.",
+    movement: "Huśta się na lianach, zrzuca kokosy z precyzją kucharza.",
+    trial: "Wyścig po wyspie.", voice: { pitch: .7, rate: .9, volume: 1 } },
+  blueberrinni: { name: "Blueberrinni Octopusini", emoji: "🐙", catchphrase: "Blueberrinni Octopusini…",
+    personality: "Ośmiornica-jagoda, Strażnik Głębin. Woda wszystko pamięta, więc on pamięta każdy smak świata.",
+    power: "Atramentowa chmura i macki: oślepia wrogów i przyciąga skarby z głębin.",
+    movement: "Płynie falując mackami, zostawia atramentowe serca.",
+    trial: "Prezent z powierzchni.", voice: { pitch: 1.2, rate: .85, volume: .95 } },
+  frigo: { name: "Frigo Camelo", emoji: "🧊", catchphrase: "Frigo Camelo. Smaki przetrwają. W lodzie.",
+    personality: "Wielbłąd-lodówka, kapitan Arki. Zamroził Księgę Smaków ze strachu przed Wielkim Zepsuciem, nie ze złości.",
+    power: "Mroźny podmuch zamraża wodę i drużynę; Arka broni go lodowymi falami.",
+    movement: "Kroczy ciężko jak lodówka na pustyni, drzwiczki trzaskają w rytmie fal.",
+    trial: "Rozmowa albo walka na Arce.", voice: { pitch: .45, rate: .75, volume: 1 } },
+  giraffa: { name: "Giraffa Celeste", emoji: "🦒", catchphrase: "Giraffa Celeste. Idźcie za zapachem.",
+    personality: "Żyrafa-arbuz, Strażniczka Kuchni Świata. Z jej szyi widać wszystkie smaki — i to, jak blakną.",
+    power: "Promień zapachów z Wielkiego Garnka: leczy drużynę i pokazuje drogę do domu.",
+    movement: "Stąpa dostojnie, szyja kołysze się jak łyżka w garnku.",
+    trial: "Finał w Kuchni Świata.", voice: { pitch: 1.15, rate: .85, volume: .96 } },
 };
 let setkaTypeTimer = null;
 let setkaCurrentLine = null;
@@ -506,6 +657,10 @@ const SIGNATURE_VOICES = {
   patapim: "assets/voices/patapim.mp3", bombardiro: "assets/voices/bombardiro.mp3",
   indyk: "assets/voices/indyk.mp3", ges: "assets/voices/ges.mp3",
   krolowa: "assets/voices/krolowa.mp3", tramwaj: "assets/voices/tramwaj.mp3",
+  chimpanzini: "assets/voices/chimpanzini.mp3", lirili: "assets/voices/lirili.mp3",
+  rhino: "assets/voices/rhino.mp3", orangutini: "assets/voices/orangutini.mp3",
+  blueberrinni: "assets/voices/blueberrinni.mp3", frigo: "assets/voices/frigo.mp3",
+  giraffa: "assets/voices/giraffa.mp3",
 };
 const signatureAudio = {};
 let signatureCurrent = null, signatureTimer = null, signatureDone = null;
@@ -683,7 +838,8 @@ function chooseDialog(i) { const c = dialogCurrent && dialogCurrent.choices && d
 
 /* ---------- Zadania i fabuła ---------- */
 function advanceQuest() {
-  state.questIdx = Math.min(state.questIdx + 1, QUESTS.length - 1);
+  if (state.act === 2) state.act2.questIdx = Math.min(state.act2.questIdx + 1, QUESTS2.length - 1);
+  else state.questIdx = Math.min(state.questIdx + 1, QUESTS.length - 1);
   addScore(250);
   gainXp(40, "zadanie główne");
   toast(`🎯 Nowe zadanie: ${quest().title}`);
@@ -695,6 +851,7 @@ function bond(n) {
   if (bondLevel() >= 3) unlockAchievement("bond3");
 }
 function talkLucyfer() {
+  if (state.act === 2) return talkLucyferAct2();
   const q = state.questIdx;
   if (q === 0) {
     startDialog([
@@ -714,6 +871,7 @@ function talkLucyfer() {
   }
 }
 function interactProp(prop) {
+  if (state.act === 2 && act2InteractProp(prop)) return;
   const q = state.questIdx;
   if (prop.to) { usePortal({ to: prop.to, label: prop.label }); return; }
   if (prop.label && prop.label.includes("Ognisko")) { openV6Panel("craft"); return; }
@@ -753,6 +911,7 @@ function talkNpc(npc) {
   challengeProgress("talk", 1);
   if (npc.id === "lucyfer") return talkLucyfer();
   if (npc.id === "indykPokonany") return talkDefeatedTurkey(npc);
+  if (ACT2_CHARS[npc.id]) return act2Talk(npc);
   if (BRAINROT[npc.id]) return brainrotTalk(npc);
   if (sideQuestTalk(npc)) return;
   if (npc.id === "kruk" && q === 3) {
@@ -806,6 +965,7 @@ function talkNpc(npc) {
     konduktor: "Konduktor: „Następna stacja: Rzym, potem katakumby i klucz do bazyliki. Ziarno wieziemy bezpiecznie. Proszę nie karmić północy przed czasem”.",
     indykDuch: "Boss-indyk: „Klucz macie, więc idźcie otworzyć bazylikę. Dziękuję za przebaczenie — i za to, że ktoś jeszcze pamięta moje imię”.",
   };
+  if (state.act === 2 && npc.id === "kaczkaGps") lines.kaczkaGps = "Kaczka-GPS: „Trasa przez archipelag przeliczona: Port, Dżungla, Pustynia, Miasto Tostów, Wyspa, Głębiny, Arka i Kuchnia Świata. Za 0 metrów: mój sklep. Smaki nie wrócą same, drużyno”.";
   const rel = relationLevel(npc.id);
   const relLine = rel >= 3 ? " (Przyjaźń poziom 3: „Dla was zawsze mam czas, drużyno”.)" : rel >= 2 ? " (Relacja rośnie — NPC uśmiecha się na wasz widok.)" : "";
   startDialog([{ speaker: npc.name, img: npc.img || "kaczka", text: (lines[npc.id] || npcLineV6(npc.id)) + relLine,
@@ -870,6 +1030,7 @@ function winGame() {
     : `🌀 Rada Absurdu pozostała rozproszona (${councilAllies}/6 sojuszników, ${brainrotFragments()}/6 Fragmentów). `;
   $("#pauseText").textContent = ending + `Matka Kura wybrała nowych Strażników Skrótów. Czas: ${fmtTime(state.time)}${isRecord ? " (nowy rekord!)" : ` · Rekord: ${fmtTime(bestTime() || state.time)}`} · Wynik: ${state.score} · Więź z Lucyferem: poziom ${bondLevel()} · Notatki: ${state.notes}/8 · Złote pióra: ${state.feathersFound.length}/3${state.ngPlus ? ` · New Game+ x${state.ngPlus}` : ""}. Piotr: „Wiedziałem”. Marcin: „NIE WIEDZIAŁEŚ!”.`;
   $("#ngPlusButton").hidden = false;
+  const ab = $("#act2Button"); if (ab) ab.hidden = false;
   $("#pauseMenu").hidden = false;
   renderAchievements(); saveGame(true);
 }
@@ -1198,7 +1359,8 @@ function defeatEnemy(e) {
     state.v6.finaleGuardDone = true;
     toast("🌙 Strażniczy drób pokonany. Drzwi Północy czekają — E na portalu!");
   }
-  if (e.brainrotId) { brainrotDefeated(e.brainrotId); }
+  if (e.brainrotId && ACT2_CHARS[e.brainrotId]) { act2Defeated(e.brainrotId); }
+  else if (e.brainrotId) { brainrotDefeated(e.brainrotId); }
   else if (e.bossId) { defeatSideBoss(e); }
   else if (e.kind === "indyk" && state.zoneId === "moon") {
     state.spoons = Math.max(state.spoons, 3); state.hasSeed = true;
@@ -1315,7 +1477,7 @@ function collectPickup(pk) {
     if (state.notes >= 8) unlockAchievement("notes");
     addScore(200);
   }
-  if (["herb", "berry", "grain", "featherItem", "twig", "pierogItem"].includes(pk.kind)) {
+  if (["herb", "berry", "grain", "featherItem", "twig", "pierogItem", "banana", "toast", "coconut"].includes(pk.kind)) {
     addItem(pk.kind, 1);
     sideProgress("collect", pk.kind, 1);
   }
@@ -1405,7 +1567,12 @@ function doInteract() {
   } else if (t.type === "portal") usePortal(t.portal);
 }
 function portalUnlocked(to) {
-  const order = ZONES.map((z) => z.id);
+  const z = zoneById(to);
+  if (z && z.act === 2) {
+    if (state.act !== 2) return false;
+    const need2 = { port: 0, jungle: 1, desert: 3, toasttown: 5, pineapple: 7, deep: 9, ark: 11, kitchen: 13 };
+    return state.unlocked.includes(to) || state.act2.questIdx >= (need2[to] ?? 99);
+  }
   const needQuest = { forest: 2, market: 4, moon: 7, train: 10, catacombs: 12, square: 14, basilica: 16, village: 0, lake: 2, depot: 4, gardens: 14 };
   return state.unlocked.includes(to) || state.questIdx >= (needQuest[to] ?? 99);
 }
@@ -1431,6 +1598,14 @@ const PORTAL_THEMES = {
   gardens:   { color: "#ffb8d9", color2: "#9fe870", sky: "18,40,24",  motif: "petals" },
   square:    { color: "#ffd23f", color2: "#ffffff", sky: "44,34,10",  motif: "doves" },
   basilica:  { color: "#ffd23f", color2: "#b18cff", sky: "30,20,48",  motif: "rays" },
+  port:      { color: "#4fc3ff", color2: "#ffd23f", sky: "10,34,52",  motif: "splash" },
+  jungle:    { color: "#ffe14d", color2: "#9fe870", sky: "12,40,14",  motif: "leaves" },
+  desert:    { color: "#ffd9a0", color2: "#ff9f43", sky: "52,34,12",  motif: "feathers" },
+  toasttown: { color: "#ffb347", color2: "#fff0d6", sky: "44,28,12",  motif: "smoke" },
+  pineapple: { color: "#ffe14d", color2: "#ff7847", sky: "16,42,18",  motif: "leaves" },
+  deep:      { color: "#7a6cff", color2: "#4fc3ff", sky: "6,16,44",   motif: "splash" },
+  ark:       { color: "#b8ecff", color2: "#ffffff", sky: "16,30,48",  motif: "steam" },
+  kitchen:   { color: "#ffb347", color2: "#ff5d8f", sky: "48,24,10",  motif: "rays" },
 };
 let portalTransition = null;
 const ptReduced = () => !!(settings.reduceShake || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches));
@@ -1784,7 +1959,9 @@ function usePortal(portal) {
   if (travelTo(portal.to, true) === false) return;
   // Postęp fabuły po przejściu portalu zgodnego z zadaniem
   const advanceOn = { forest: 2, market: 4, moon: 7, train: 10, catacombs: 12, square: 14, basilica: 16, village: -1, lake: -1, depot: -1, gardens: -1 };
-  if (state.questIdx === advanceOn[portal.to]) advanceQuest();
+  const advanceOn2 = { jungle: 1, desert: 3, toasttown: 5, pineapple: 7, deep: 9, ark: 11, kitchen: 13 };
+  if (state.act === 2) { if (state.act2.questIdx === advanceOn2[portal.to]) advanceQuest(); }
+  else if (state.questIdx === advanceOn[portal.to]) advanceQuest();
 }
 function travelTo(zoneId, viaPortal, opts = {}) {
   if (portalTransition) return false; // 8.4: jedno przejście naraz
@@ -1793,6 +1970,11 @@ function travelTo(zoneId, viaPortal, opts = {}) {
   if (animate && !portalTransition) startPortalTransition(zoneId, opts);
   state.zoneId = zoneId;
   onEnterZone(zoneId);
+  // Zadanie portalowe zalicza też szybka podróż z mapy do celu.
+  if (state.act === 2) {
+    const advanceOn2 = { jungle: 1, desert: 3, toasttown: 5, pineapple: 7, deep: 9, ark: 11, kitchen: 13 };
+    if (state.act2.questIdx === advanceOn2[zoneId]) advanceQuest();
+  }
   if (!state.unlocked.includes(zoneId)) state.unlocked.push(zoneId);
   state.player.x = zone().spawn.x; state.player.y = zone().spawn.y;
   state.trail.length = 0;
@@ -1830,6 +2012,9 @@ const WEATHER_BY_ZONE = {
   train: ["snow", "wind", "sun"], catacombs: ["sun", "wind"],
   square: ["snow", "sun", "rain"], basilica: ["sun", "sun", "wind"],
   village: ["sun", "rain", "wind", "sun"], lake: ["rain", "sun", "wind"], depot: ["wind", "sun", "snow"], gardens: ["sun", "rain", "sun"],
+  port: ["sun", "wind", "rain"], jungle: ["rain", "sun", "wind"], desert: ["sun", "sun", "wind"],
+  toasttown: ["sun", "wind", "sun"], pineapple: ["sun", "rain", "wind"], deep: ["sun", "wind"],
+  ark: ["snow", "wind", "snow"], kitchen: ["sun", "sun", "wind"],
 };
 const WEATHER_LABEL = { sun: "☀️ słonecznie", rain: "🌧️ deszcz (ślisko!)", wind: "💨 wiatr", snow: "❄️ śnieg" };
 const SECRET_FEATHERS = [
@@ -1939,7 +2124,7 @@ function meowSound() { beepSlide(620, 980, .16, "sine", .05); setTimeout(() => b
 function bellSound() {
   [196, 294, 392].forEach((f, i) => setTimeout(() => beep(f, 1.6, "sine", .07), i * 420));
 }
-const STEP_FREQ = { farm: 130, forest: 105, market: 210, moon: 90, train: 170, catacombs: 150, square: 190, basilica: 230, village: 125, lake: 115, depot: 200, gardens: 120 };
+const STEP_FREQ = { farm: 130, forest: 105, market: 210, moon: 90, train: 170, catacombs: 150, square: 190, basilica: 230, village: 125, lake: 115, depot: 200, gardens: 120, port: 140, jungle: 100, desert: 95, toasttown: 180, pineapple: 115, deep: 85, ark: 160, kitchen: 210 };
 function stepSound() {
   const f = (STEP_FREQ[state.zoneId] || 140) * (0.9 + Math.random() * .25);
   beep(f, .05, "triangle", .016);
@@ -2014,6 +2199,7 @@ function updateAmbient(dt) {
 
 /* ---------- Żyjący NPC ---------- */
 function updateBrainrotNpc(npc, dt) {
+  if (ACT2_CHARS[npc.id]) return updateAct2Npc(npc, dt);
   if (!BRAINROT[npc.id]) return false;
   const p = state.player;
   const dp = Math.hypot(p.x - npc.x, p.y - npc.y);
@@ -2263,8 +2449,9 @@ function startMini(kind) {
     }
     state.mini = { kind, t: 0, limit: 50, idx: 0, pts, comments: 0 };
     state.mode = "playing";
-    toast("🦆 Kaczka-GPS: „Wyścig! Biegnijcie za znacznikami po kolei, a Tralalero odda Fragment!”");
-    partySay(2, "Wyścig o Fragment! BIEGNIEMY ZA ZNACZNIKAMI, DRUŻYNO!");
+    const pend2 = state.v6.brainrotPending && state.v6.brainrotPending.act2;
+    toast(pend2 ? "🦆 Kaczka-GPS: „Wyścig po wyspie! Biegnijcie za znacznikami, a Orangutini odda Składnik Ognia!”" : "🦆 Kaczka-GPS: „Wyścig! Biegnijcie za znacznikami po kolei, a Tralalero odda Fragment!”");
+    partySay(2, pend2 ? "Wyścig o Składnik Ognia! BIEGNIEMY ZA ZNACZNIKAMI, DRUŻYNO!" : "Wyścig o Fragment! BIEGNIEMY ZA ZNACZNIKAMI, DRUŻYNO!");
   } else if (kind === "feed") {
     const hens = [];
     for (let i = 0; i < 9; i++) hens.push({ x: clamp(p.x + (Math.random() - .5) * 700, 160, ZW - 160), y: clamp(p.y + (Math.random() - .5) * 380, 350, ZH - 90), phase: Math.random() * TAU, fedCd: 0, facing: 1 });
@@ -2284,8 +2471,11 @@ function startMini(kind) {
     state.mini = { kind, t: 0, notes: [], spawnT: .4, spawned: 0, total: 24, combo: 0, bestCombo: 0, hits: 0, score: 0 };
     state.mode = "mini";
     $("#miniPanel").hidden = false;
-    $("#miniTitle").textContent = "🎵 Rytm kolędy z chórem drobiu";
-    $("#miniInfo").textContent = "Kury śpiewają, gęś dyryguje, indyk udaje, że nie płacze. Naciskaj strzałki ← ↓ ↑ →, gdy nuta dotknie złotej linii.";
+    const pend2 = state.v6.brainrotPending && state.v6.brainrotPending.act2;
+    $("#miniTitle").textContent = pend2 ? "🍌 Rytm dżungli Chimpanziniego" : "🎵 Rytm kolędy z chórem drobiu";
+    $("#miniInfo").textContent = pend2
+      ? "Chimpanzini stuka bananami w rytm dżungli. Naciskaj strzałki ← ↓ ↑ →, gdy nuta dotknie złotej linii — Słodycz lubi rytm."
+      : "Kury śpiewają, gęś dyryguje, indyk udaje, że nie płacze. Naciskaj strzałki ← ↓ ↑ →, gdy nuta dotknie złotej linii.";
     $("#fishingBox").hidden = true; $("#rhythmBox").hidden = false;
     $("#miniStatus").textContent = "Combo: 0 · Trafienia: 0";
     document.querySelectorAll(".rhythm-note").forEach((n) => n.remove());
@@ -2300,7 +2490,8 @@ function endMini(rewarded) {
     const pend = state.v6.brainrotPending;
     if (pend && pend.mini === m.kind) {
       state.v6.brainrotPending = null;
-      if (!pend.combo || (m.bestCombo || 0) >= pend.combo || m.hits >= 12) brainrotAlly(pend.id);
+      if (pend.act2) act2Ally(pend.id);
+      else if (!pend.combo || (m.bestCombo || 0) >= pend.combo || m.hits >= 12) brainrotAlly(pend.id);
       else toast(`🩰 Ballerina: „Rytm prawie. Combo x${pend.combo} i serce. Spróbuj jeszcze raz, drużyno.”`);
     }
   }
@@ -2398,7 +2589,7 @@ function updateMini(dt) {
       state.eggs += reward; state.eggsTotal += reward;
       unlockAchievement("race"); addScore(400);
       toast(`🏆 Wyścig ukończony w ${m.t.toFixed(1)} s! Nagroda +${reward}🥚. Kaczka-GPS: „Trasa przeliczona. Jesteś szybszy niż absurd”`);
-      partySay(2, "WYGRALIŚMY WYŚCIG! FRAGMENT JEST NASZ?!");
+      partySay(2, state.act === 2 ? "WYGRALIŚMY WYŚCIG! SKŁADNIK OGNIA JEST NASZ?!" : "WYGRALIŚMY WYŚCIG! FRAGMENT JEST NASZ?!");
       endMini(true);
     } else if (m.t >= m.limit) {
       toast("🦆 Kaczka-GPS: „Czas minął, drużyno. Przeliczam trasę od nowa — spróbujcie jeszcze raz”");
@@ -2518,6 +2709,7 @@ function startNewGamePlus() {
     eggs: state.eggs, eggsTotal: state.eggsTotal, bond: state.care.bond,
     achievements: state.achievements, feathersFound: state.feathersFound,
     ngPlus: state.ngPlus + 1, score: state.score, v6: serializeV6(), v8: serializeV8(),
+    act2: JSON.parse(JSON.stringify(state.act2 || defaultAct2State())), finished: !!state.finished,
   };
   state = freshState();
   state.eggs = keep.eggs; state.eggsTotal = keep.eggsTotal;
@@ -2527,6 +2719,7 @@ function startNewGamePlus() {
   state.v6 = mergeV6State(keep.v6);
   state.v6.survival = null;
   state.v8 = mergeV8State(keep.v8);
+  state.act = 1; state.act2 = mergeAct2State(keep.act2); state.finished = keep.finished || state.ngPlus > 0;
   state.mode = "playing";
   resetZoneEntities();
   // reset pickups/candles
@@ -2618,6 +2811,11 @@ const ITEM_DEFS = {
   featherItem: { name: "Pióro Strażnika", icon: "🪶", desc: "Zaginione pióro festiwalu. Składnik amuletu i prezent" },
   amulet: { name: "Amulet piór", icon: "🧿", desc: "Pasywnie przyciąga jajka. Użyj: +50 Overdrive" },
   twig: { name: "Gałązka dworcowa", icon: "🪵", desc: "Pachnie pociągami i przygodą. Składnik craftingu" },
+  banana: { name: "Banan Chimpanziniego", icon: "🍌", desc: "Słodycz dżungli. +głód, +szczęście Lucyfera" },
+  toast: { name: "Tost Rhino", icon: "🍞", desc: "Chrupiący jak poranek. +serce, +głód" },
+  coconut: { name: "Kokos Orangutiniego", icon: "🥥", desc: "Mleko kokosowe z Wyspy Ananasowej. +energia" },
+  sealItem: { name: "Składnik Legend", icon: "🧂", desc: "Jeden z sześciu Składników Legend Wielkiej Księgi Smaków" },
+  bookItem: { name: "Wielka Księga Smaków", icon: "📖", desc: "Rozmrożona Księga. Pachnie wszystkimi smakami świata naraz" },
 };
 const RECIPES = [
   { id: "snackPower", name: "Przekąska mocy", icon: "🍯", needs: { grain: 2, pierogItem: 1 }, gives: { snackPower: 1 } },
@@ -2688,8 +2886,26 @@ const SIDE_QUESTS = [
     dialog: ["Sołtys Kogut: „Pióra wróciły, jezioro wolne, duch tramwaju odszedł w pokoju. FESTIWAL PRZED PASTERKĄ CZAS ZACZĄĆ!”",
       "Marcin: „FESTIWAL! PIEROGI! MUZYKA! …I północ dalej uratowana, prawda?!”",
       "Lucyfer: „Prawda. Sto lat służby i pierwszy festiwal od dekady. Tańczcie, strażnicy.”"] },
+  { id: "portFish", title: "Ryba z Portu Smaków", giver: "rybak2", zone: "port",
+    desc: "Ukończ mini-grę Łowienie ryb (G) w Porcie Smaków.",
+    objective: { type: "mini", target: "fishing", count: 1 }, reward: { eggs: 25, xp: 60, item: "toast" },
+    dialog: ["Rybak Morszczuk: „Ryby z portu smakują jak woda, odkąd Księga zamarzła. Złówcie jedną i sprawdźcie sami — a potem ratujcie smaki, drużyno.”"] },
+  { id: "jungleBananas", title: "Banany na zapas", giver: "rybak2", zone: "port",
+    desc: "Zbierz 2 banany (🍌) w Dżungli Bananowej.",
+    objective: { type: "collect", target: "banana", count: 2 }, reward: { eggs: 30, xp: 65, item: "banana" },
+    dialog: ["Rybak Morszczuk: „Port potrzebuje bananów, zanim słodycz całkiem zniknie ze świata. Dwa banany z dżungli, drużyno.”"] },
+  { id: "toastDelivery", title: "Tosty dla piekarki", giver: "piekarka", zone: "toasttown",
+    desc: "Przynieś piekarce 2 tosty (🍞) z Miasta Tostów.",
+    objective: { type: "deliver", target: "toast", count: 2 }, reward: { eggs: 30, xp: 70, item: "potion" },
+    dialog: ["Piekarka Kwoka: „Moje tosty smakują jak karton, odkąd Księga zamarzła. Przynieście dwa prawdziwe, a upiekę wam miksturę.”"] },
+  { id: "deepBerries", title: "Jagody z głębin", giver: "piekarka", zone: "toasttown",
+    desc: "Zbierz 3 jagody (🫐) — najlepiej z Głębin Jagodowych.",
+    objective: { type: "collect", target: "berry", count: 3 }, reward: { eggs: 35, xp: 75, item: "snackPower" },
+    dialog: ["Piekarka Kwoka: „Jagody z głębin jeszcze pamiętają smak. Trzy garście, a zrobię przekąskę mocy.”"] },
 ];
-const SPECIES = { kura: "🐔 Kura", kaczka: "🦆 Kaczka", ges: "🪿 Gęś", indyk: "🦃 Indyk", lucyfer: "🐈‍⬛ Kot Strażnik", kruk: "🐦‍⬛ Kruk", matkaKura: "🐔 Matka Kura", soltys: "🐓 Kogut sołtys", zielarka: "🦉 Sowa zielarka" };
+const SPECIES = { kura: "🐔 Kura", kaczka: "🦆 Kaczka", ges: "🪿 Gęś", indyk: "🦃 Indyk", lucyfer: "🐈‍⬛ Kot Strażnik", kruk: "🐦‍⬛ Kruk", matkaKura: "🐔 Matka Kura", soltys: "🐓 Kogut sołtys", zielarka: "🦉 Sowa zielarka",
+  chimpanzini: "🍌 Małpka-banan", lirili: "🌵 Słoń-kaktus", rhino: "🍞 Nosorożec-toster", orangutini: "🍍 Orangutan-ananas",
+  blueberrinni: "🐙 Ośmiornica-jagoda", frigo: "🧊 Wielbłąd-lodówka", giraffa: "🦒 Żyrafa-arbuz" };
 
 function defaultV6State() {
   return {
@@ -2779,6 +2995,10 @@ function useItem(id) {
   if (id === "pierogItem") { v.team.hunger = clamp(v.team.hunger + 42, 0, 100); state.hearts = Math.min(state.maxHearts, state.hearts + 1); toast("🥟 Pieróg podróżny przywraca siły. Ogórczak: „Smak domu. Teraz dojdziemy do bazyliki”"); }
   if (id === "potion") { state.hearts = Math.min(state.maxHearts + 2, state.hearts + 2); v.team.energy = clamp(v.team.energy + 16, 0, 100); toast("🧪 Mikstura północy błyszczy. Serca wracają."); burst(state.player.x, state.player.y - 80, "#b18cff", 22); }
   if (id === "snackPower") { v.buffT = 30; v.team.hunger = clamp(v.team.hunger + 20, 0, 100); toast("🍯 PRZEKĄSKA MOCY! Szybkość i obrażenia w górę na 30 s!"); bigBanner("🍯 PRZEKĄSKA MOCY 🍯", 1.4); }
+  if (id === "banana") { v.team.hunger = clamp(v.team.hunger + 22, 0, 100); state.care.happy = clamp(state.care.happy + 8, 0, 100); toast("🍌 Banan smakuje jak dżungla po deszczu. Lucyfer mruczy z zazdrości."); }
+  if (id === "toast") { v.team.hunger = clamp(v.team.hunger + 26, 0, 100); state.hearts = Math.min(state.maxHearts, state.hearts + 1); toast("🍞 Chrup! Tost Rhino leczy lepiej niż lekarstwo. Marcin: „SŁYSZĘ SMAK!”"); }
+  if (id === "coconut") { v.team.energy = clamp(v.team.energy + 24, 0, 100); v.team.hunger = clamp(v.team.hunger + 10, 0, 100); toast("🥥 Mleko kokosowe z Wyspy Ananasowej. Drużyna znów ma siły."); }
+  if (id === "sealItem" || id === "bookItem") { state.v6.inv[id] = (state.v6.inv[id] || 0) + 1; toast(`${ITEM_DEFS[id].icon} Tego się nie zjada, drużyno. To ratuje smaki świata.`); }
   if (id === "amulet") { gainOverdrive(50); state.v6.inv.amulet = (state.v6.inv.amulet || 0) + 1; toast("🧿 Amulet piór pulsuje. Overdrive +50, magnes jajek aktywny."); }
   beep(880, .12, "triangle", .05); updateHud(true); renderV6Panel();
   return true;
@@ -2849,6 +3069,8 @@ function npcLineV6(id) {
     zawiadowca: "Zawiadowczyni Gęś: „Pociąg do Rzymu odjeżdża z tego dworca, drużyno. Rozkład, bilety i serce — w tej kolejności. Prawie. Peron duchów omijajcie”.",
     mechanik: "Mechanik Kogut: „Stary tramwaj stuka nocą, bo jego duch nie może odjechać w spokoju. Jeśli go pokonacie, peron będzie bezpieczny. A ja wracam do herbaty”.",
     ogrodnik: "Ogrodnik Kogut: „Ogrody Watykańskie kwitną nawet przed północą, drużyno. Odpocznijcie przy fontannie, a potem idźcie do bazyliki — Pasterka jest już blisko”.",
+    rybak2: "Rybak Morszczuk: „Morze jeszcze pamięta smak soli, ale ryby już nie. Jak odzyskacie Księgę Smaków, pierwszy połów będzie dla Lucyfera. I dla was, drużyno”.",
+    piekarka: "Piekarka Kwoka: „W Mieście Tostów śniadanie jest prawem, a chrupkość — konstytucją. Pomóżcie Rhino, a miasto znów zapachnie porankiem”.",
   };
   return lines[id] || "…";
 }
@@ -2990,7 +3212,7 @@ function onEnterZone(zoneId, silent) {
   const z = zoneById(zoneId);
   if (z && !state.v6.collections.postcards.includes(zoneId)) {
     state.v6.collections.postcards.push(zoneId);
-    if (!silent) toast(`📮 Pocztówka ze strefy: ${z.name} (${state.v6.collections.postcards.length}/12)`);
+    if (!silent) toast(`📮 Pocztówka ze strefy: ${z.name} (${state.v6.collections.postcards.length}/20)`);
     if (state.v6.collections.postcards.length >= 6) unlockAchievement("collector");
     if (state.v6.collections.postcards.length >= 12) unlockAchievement("explorer");
   }
@@ -2999,6 +3221,10 @@ function onEnterZone(zoneId, silent) {
   challengeProgress("travel", 1);
   ensureDefeatedTurkey();
   brainrotOnEnterZone(zoneId);
+  if (z && z.act === 2) {
+    if (act2CharState("orangutini").state === "ally" && state.shield === 0) { state.shield = 1; if (!silent) toast("🍍 Orangutini czuwa: tarcza ognia na tę strefę"); }
+    if (zoneId === "deep" && act2CharState("blueberrinni").state === "ally" && !silent) toast("🐙 Blueberrinni: „Oddychajcie spokojnie, głębiny są wasze.”");
+  }
 }
 
 /* ---------- Wyzwania dzienne/tygodniowe (seed z daty) ---------- */
@@ -3332,6 +3558,14 @@ function renderV6Panel() {
         const profile = CHARACTER_PROFILES[id];
         return `<div class="v6-row"><div><b>${b.emoji} ${b.name}</b><small>${zoneById(b.zone).short} · ${stateLabel}${st.fragment ? " · 🌀 Fragment" : ""}${ensureV8().trials[id] ? ` · 🏅 Próba x${ensureV8().trials[id]}` : ""}<br><i>„${escHtml(profile.catchphrase)}”</i><br>Osobowość: ${escHtml(profile.personality)}<br>Moc: ${escHtml(profile.power)}<br>Bonus sojuszu: ${b.bonus} · moc sojusznika: X</small></div></div>`;
       }).join("");
+    html += `<h3>🍲 Akt II — Wielka Księga Smaków · Składniki Legend ${act2Seals()}/6${state.act2.book ? " · 📖 Księga odzyskana" : ""}</h3>
+      <p>Frigo Camelo zamroził Księgę Smaków w Arce-Lodówce. Strażnicy Smaku oddają Składniki Legend za przyjaźń albo po walce; sojusz daje moc X.</p>`
+      + Object.entries(ACT2_CHARS).map(([id, b]) => {
+        const st = act2CharState(id);
+        const stateLabel = { unknown: "❓ nieznany", ally: "💛 sojusznik", defeated: "⚔️ pokonany", offended: "😤 obrażony" }[st.state];
+        const profile = CHARACTER_PROFILES[id];
+        return `<div class="v6-row"><div><b>${b.emoji} ${b.name}</b><small>${zoneById(b.zone).short} · ${stateLabel}${b.seal ? ` · 🧂 ${b.seal}${st.seal ? " ✅" : ""}` : " · 📖 Księga Smaków"}<br><i>„${escHtml(profile.catchphrase)}”</i><br>Osobowość: ${escHtml(profile.personality)}<br>Moc: ${escHtml(profile.power)}<br>Bonus sojuszu: ${b.bonus} · moc sojusznika: X</small></div></div>`;
+      }).join("");
     const rels = Object.entries(v.relations).filter(([, p]) => p > 0);
     html += `<h3>💛 Relacje</h3>` + (rels.length
       ? rels.map(([id, p]) => `<div class="v6-row"><div><b>${escHtml(id)}</b><small>${"💛".repeat(relationLevel(id)) || "—"} poziom ${relationLevel(id)} (${p} pkt)${id === "kaczkaGps" && relationLevel(id) >= 2 ? " · zniżka w sklepie" : ""}</small></div></div>`).join("")
@@ -3366,11 +3600,11 @@ function renderV6Panel() {
         <button data-v6action="home" data-id="${item.id}" ${owned || state.eggs < item.cost ? "disabled" : ""}>${owned ? "Kupione ✅" : `${item.cost}🥚`}</button></div>`;
     }).join("");
   } else if (v6Tab === "collections") {
-    const codexIds = [...Object.keys(BRAINROT), "indyk", "ges", "krolowa", "tramwaj"];
-    const knownCodex = codexIds.filter((id) => BRAINROT[id] ? brainrotState(id).state !== "unknown" : true).length;
+    const codexIds = [...Object.keys(BRAINROT), "indyk", "ges", "krolowa", "tramwaj", ...Object.keys(ACT2_CHARS)];
+    const knownCodex = codexIds.filter((id) => BRAINROT[id] ? brainrotState(id).state !== "unknown" : ACT2_CHARS[id] ? act2CharState(id).state !== "unknown" : true).length;
     if (knownCodex >= codexIds.length) unlockAchievement("codex");
     html += `<h3>📖 Kodeks postaci (${knownCodex}/${codexIds.length})</h3>
-      <p>Rada Absurdu i pokonani z filmowymi scenami: osobowość, moc, ruch, catchphrase i status. Przycisk 🔊 przy nazwie odtwarza sygnaturowy głos postaci. Moc sojusznika Rady przywołujesz klawiszem X; po sojuszu porozmawiaj z postacią, by zacząć Próbę Mocy.</p>
+      <p>Rada Absurdu, Strażnicy Smaku i pokonani z filmowymi scenami: osobowość, moc, ruch, catchphrase i status. Przycisk 🔊 przy nazwie odtwarza sygnaturowy głos postaci. Moc sojusznika przywołujesz klawiszem X; po sojuszu z Radą porozmawiaj z postacią, by zacząć Próbę Mocy.</p>
       <div class="codex-grid">${codexIds.map((id) => {
         const profile = CHARACTER_PROFILES[id];
         const zoneName = BRAINROT[id] ? zoneById(BRAINROT[id].zone).short : SETKA_ROLES[id];
@@ -3386,7 +3620,7 @@ function renderV6Panel() {
     const species = Object.keys(SPECIES);
     html += `<h3>🐔 Album drobiu (${species.filter((id) => v.collections.species[id]).length}/${species.length})</h3>
       <div class="v6-grid">${species.map((id) => `<div class="${v.collections.species[id] ? "" : "locked"}">${v.collections.species[id] ? SPECIES[id] : "❓ Nieznany gatunek"}</div>`).join("")}</div>
-      <h3>📮 Pocztówki ze stref (${v.collections.postcards.length}/12)</h3>
+      <h3>📮 Pocztówki ze stref (${v.collections.postcards.length}/20)</h3>
       <div class="v6-grid">${ZONES.map((z) => `<div class="${v.collections.postcards.includes(z.id) ? "" : "locked"}">${v.collections.postcards.includes(z.id) ? "📮 " + z.short : "🔒 ???"}</div>`).join("")}</div>
       <h3>🏆 Trofea</h3>` + (v.collections.trophies.length
         ? v.collections.trophies.map((t) => `<div class="v6-row"><div><b>${escHtml(t)}</b></div></div>`).join("")
@@ -3464,7 +3698,9 @@ function renderSaveSlots() {
       const raw = localStorage.getItem(SLOT_KEY(n));
       if (!raw) { el.textContent = `Slot ${n}: pusty`; continue; }
       const s = JSON.parse(raw);
-      el.textContent = `Slot ${n}: ${zoneById(s.zoneId)?.short || s.zoneId} · zadanie ${(s.questIdx || 0) + 1}/18 · 🥚 ${s.eggs || 0} · poz. ${s.v6?.level || 1}`;
+      el.textContent = s.act === 2
+        ? `Slot ${n}: 🍲 Akt II · ${zoneById(s.zoneId)?.short || s.zoneId} · zadanie ${((s.act2 && s.act2.questIdx) || 0) + 1}/15 · 🥚 ${s.eggs || 0} · poz. ${s.v6?.level || 1}`
+        : `Slot ${n}: ${zoneById(s.zoneId)?.short || s.zoneId} · zadanie ${(s.questIdx || 0) + 1}/18 · 🥚 ${s.eggs || 0} · poz. ${s.v6?.level || 1}`;
     } catch (_) { el.textContent = `Slot ${n}: uszkodzony`; }
   }
 }
@@ -3583,8 +3819,10 @@ function talkDefeatedTurkey(npc) {
 }
 function effectiveQuestTarget() {
   const q = quest();
-  const talkNpcByQuest = { 0: "lucyfer", 3: "kruk", 6: "ges", 9: "indykPokonany", 11: "konduktor", 13: "indykDuch" };
-  const npcId = talkNpcByQuest[state.questIdx];
+  const talkNpcByQuest = state.act === 2
+    ? { 0: "lucyfer", 2: "chimpanzini", 4: "lirili", 6: "rhino", 8: "orangutini", 10: "blueberrinni", 12: "frigo", 14: "giraffa" }
+    : { 0: "lucyfer", 3: "kruk", 6: "ges", 9: "indykPokonany", 11: "konduktor", 13: "indykDuch" };
+  const npcId = talkNpcByQuest[state.act === 2 ? state.act2.questIdx : state.questIdx];
   if (npcId) {
     const z = zoneById(q.zone);
     const npc = z && z.npcs.find((n) => n.id === npcId);
@@ -3946,6 +4184,13 @@ function startEnemyPower(e, id) {
   else if (id === "tramwaj") { beep(1245, .16, "sine", .05); setTimeout(() => beep(1245, .16, "sine", .05), 190); }
   else if (id === "ges" || id === "krolowa") beep(1180, .18, "square", .035);
   else if (id === "indyk") cluck();
+  else if (id === "chimpanzini") [784, 988, 1175].forEach((f, i) => setTimeout(() => beep(f, .12, "triangle", .04), i * 90));
+  else if (id === "lirili") beepSlide(320, 140, .5, "sine", .05);
+  else if (id === "rhino") beepSlide(180, 520, .3, "square", .035);
+  else if (id === "orangutini") beepSlide(600, 200, .4, "triangle", .045);
+  else if (id === "blueberrinni") beepSlide(900, 300, .45, "sine", .04);
+  else if (id === "frigo") beepSlide(1400, 500, .6, "sine", .045);
+  else if (id === "giraffa") [659, 880, 1047].forEach((f, i) => setTimeout(() => beep(f, .16, "sine", .04), i * 110));
 }
 function executeEnemyPower(e, id) {
   const p = state.player;
@@ -3983,6 +4228,26 @@ function executeEnemyPower(e, id) {
   } else if (id === "ges") {
     addHazard({ kind: "ringWave", source: id, x: e.x, y: e.y, r: 25, maxR: 235, dur: .55, color: "#ffffff", effect: "whistle" });
     comicFloater(e.x, e.y - 170, "BILECIKI DO KONTROLI!");
+  } else if (id === "chimpanzini") {
+    addHazard({ kind: "vortex", source: id, x: e.powerX, y: e.powerY, r: 190, delay: .5, dur: 2.2, color: "#ffe14d", effect: "banana" });
+    comicFloater(e.x, e.y - 190, "🍌 ŚLIZGAWKA!");
+  } else if (id === "lirili") {
+    addHazard({ kind: "cone", source: id, x: e.x, y: e.y - 70, angle: Math.atan2(e.powerDy, e.powerDx), r: 380, delay: .62, dur: .35, color: "#7fd4ff", effect: "gust" });
+  } else if (id === "rhino") {
+    e.powerDashT = .5;
+    addHazard({ kind: "bomb", source: id, x: e.powerX, y: e.powerY, r: 110, delay: .8, dur: .35, color: "#ffb347" });
+    comicFloater(e.x, e.y - 190, "🍞 CHRUP!");
+  } else if (id === "orangutini") {
+    for (let i = 0; i < 3; i++) addHazard({ kind: "bomb", source: id, x: clamp(p.x + (i - 1) * 170, 130, ZW - 130), y: clamp(p.y + (i % 2 ? 80 : -70), 340, ZH - 90), r: 115, delay: .9 + i * .16, dur: .35, color: "#ff8a5c" });
+    comicFloater(e.x, e.y - 200, "🥥 KOKOSY!");
+  } else if (id === "blueberrinni") {
+    addHazard({ kind: "vortex", source: id, x: e.powerX, y: e.powerY, r: 220, delay: .55, dur: 2.6, color: "#7a6cff", effect: "ink" });
+  } else if (id === "frigo") {
+    addHazard({ kind: "cone", source: id, x: e.x, y: e.y - 80, angle: Math.atan2(e.powerDy, e.powerDx), r: 420, delay: .66, dur: .45, color: "#b8ecff", effect: "cold" });
+    addHazard({ kind: "ringWave", source: id, x: e.x, y: e.y, r: 30, maxR: 300, dur: .7, color: "#b8ecff", effect: "cold" });
+    comicFloater(e.x, e.y - 210, "🧊 ZAMRAŻAM SMAKI!");
+  } else if (id === "giraffa") {
+    addHazard({ kind: "ringWave", source: id, x: e.x, y: e.y, r: 30, maxR: 320, dur: .7, color: "#ffd98a" });
   }
 }
 /* Zwraca true, gdy wróg jest zajęty mocą i nie powinien używać zwykłego AI. */
@@ -4080,16 +4345,16 @@ function updateHazards(dt) {
   v.hazards = v.hazards.filter((h) => h.delay > 0 || h.t < h.dur);
 }
 function nextAllyPowerId() {
-  const allies = brainrotAllies();
+  const allies = state && state.act === 2 ? act2Allies() : brainrotAllies();
   if (!allies.length) return "";
   return allies[ensureV8().allyPowerIdx % allies.length];
 }
 function useAllyPower() {
   if (!state || state.mode !== "playing") return false;
   const v = ensureV8(), p = state.player;
-  const allies = brainrotAllies();
+  const allies = state.act === 2 ? act2Allies() : brainrotAllies();
   if (!allies.length) {
-    toast("🌀 Moc Rady (X): najpierw zdobądź sojusznika Rady Absurdu. Pokonani nie oddają mocy — tylko Fragment.");
+    toast(state.act === 2 ? "🍲 Moc Strażnika Smaku (X): najpierw zdobądź sojusznika Strażników Smaku." : "🌀 Moc Rady (X): najpierw zdobądź sojusznika Rady Absurdu. Pokonani nie oddają mocy — tylko Fragment.");
     return false;
   }
   if (v.allyPowerCd > 0) {
@@ -4128,12 +4393,38 @@ function useAllyPower() {
   } else if (id === "patapim") {
     for (const e of foes) if (Math.hypot(e.x - p.x, e.y - p.y) < 540) { e.rootT = Math.max(e.rootT || 0, 4); e.slowT = Math.max(e.slowT || 0, 5); damageEnemy(e, 1, "BRR BRR -1"); burst(e.x, e.y - 20, "#7fb069", 8); }
     beepSlide(140, 65, .6, "triangle", .07);
+  } else if (id === "chimpanzini") {
+    addHazard({ kind: "vortex", friendly: true, source: id, x: p.x, y: p.y, r: 320, dur: 1.8, color: "#ffe14d" });
+    for (const e of foes) if (Math.hypot(e.x - p.x, e.y - p.y) < 440) { e.stunT = Math.max(e.stunT || 0, 2.2); knockEnemy(e, p.x, p.y, 170); damageEnemy(e, 2, "🍌 -2"); }
+  } else if (id === "lirili") {
+    state.hearts = Math.min(state.maxHearts + 1, state.hearts + 2); state.shield += 1;
+    addHazard({ kind: "ringWave", friendly: true, source: id, x: p.x, y: p.y, r: 35, maxR: 430, dur: .7, color: "#7fd4ff" });
+    for (const e of foes) if (Math.hypot(e.x - p.x, e.y - p.y) < 430) { knockEnemy(e, p.x, p.y, 180); damageEnemy(e, 2, "💦 -2"); }
+  } else if (id === "rhino") {
+    state.hearts = Math.min(state.maxHearts + 1, state.hearts + 1); addItem("toast", 1, true);
+    for (const e of foes) if (Math.hypot(e.x - p.x, e.y - p.y) < 400) { e.stunT = Math.max(e.stunT || 0, 1.8); damageEnemy(e, 3, "🍞 CHRUP -3"); }
+    burst(p.x, p.y - 80, "#ffb347", 26);
+  } else if (id === "orangutini") {
+    const targets = foes.slice(0, 6);
+    if (targets.length) targets.forEach((e, i) => addHazard({ kind: "bomb", friendly: true, source: id, x: e.x, y: e.y, r: 125, delay: .5 + i * .14, dur: .35, color: "#ff8a5c" }));
+    state.shield += 1;
+  } else if (id === "blueberrinni") {
+    addHazard({ kind: "vortex", friendly: true, source: id, x: p.x, y: p.y, r: 340, dur: 2, color: "#7a6cff" });
+    for (const pk of zone().pickups) { if (!pk.taken && Math.hypot(pk.x - p.x, pk.y - p.y) < 620) { pk.x += (p.x - pk.x) * .8; pk.y += (p.y - pk.y) * .8; if (Math.hypot(pk.x - p.x, pk.y - p.y) < 95) collectPickup(pk); } }
+    for (const e of foes) if (Math.hypot(e.x - p.x, e.y - p.y) < 440) { e.slowT = Math.max(e.slowT || 0, 4); damageEnemy(e, 2, "🫐 -2"); }
+  } else if (id === "giraffa") {
+    state.hearts = state.maxHearts; state.shield += 1; bond(3);
+    addHazard({ kind: "ringWave", friendly: true, source: id, x: p.x, y: p.y, r: 35, maxR: 520, dur: .8, color: "#ffd98a" });
+    for (const e of foes) if (Math.hypot(e.x - p.x, e.y - p.y) < 520) { knockEnemy(e, p.x, p.y, 200); damageEnemy(e, 2, "🦒 -2"); }
+  } else if (id === "frigo") {
+    addHazard({ kind: "ringWave", friendly: true, source: id, x: p.x, y: p.y, r: 35, maxR: 480, dur: .75, color: "#b8ecff" });
+    for (const e of foes) if (Math.hypot(e.x - p.x, e.y - p.y) < 480) { e.stunT = Math.max(e.stunT || 0, 3); damageEnemy(e, 3, "🧊 -3"); }
   } else if (id === "bombardiro") {
     const targets = foes.slice(0, 6);
     if (targets.length) targets.forEach((e, i) => addHazard({ kind: "bomb", friendly: true, source: id, x: e.x, y: e.y, r: 125, delay: .55 + i * .14, dur: .35, color: "#ff8a5c" }));
     else for (let i = 0; i < 3; i++) addHazard({ kind: "bomb", friendly: true, source: id, x: p.x + (i - 1) * 190, y: p.y - 90, r: 125, delay: .55 + i * .14, dur: .35, color: "#ff8a5c" });
   }
-  toast(`🌀 Moc sojusznika: ${profile.name}. Następna moc za 45 s: ${CHARACTER_PROFILES[nextAllyPowerId()].name}.`);
+  toast(`${state.act === 2 ? "🍲" : "🌀"} Moc sojusznika: ${profile.name}. Następna moc za 45 s: ${CHARACTER_PROFILES[nextAllyPowerId()].name}.`);
   addShake(4); updateHud(true); saveGame(true);
   return true;
 }
@@ -4331,6 +4622,11 @@ function drawV8Hazards(time, visible) {
   }
 }
 function codexStatus(id) {
+  if (ACT2_CHARS[id]) {
+    const st = act2CharState(id);
+    return { unknown: "❓ nieznany", ally: "💛 sojusznik", defeated: "⚔️ pokonany", offended: "😤 obrażony" }[st.state]
+      + (st.seal ? " · 🧂 Składnik Legend" : "");
+  }
   if (BRAINROT[id]) {
     const st = brainrotState(id);
     return { unknown: "❓ nieznany", ally: "💛 sojusznik", defeated: "⚔️ pokonany", offended: "😤 obrażony" }[st.state]
@@ -4546,9 +4842,10 @@ function drawAnimatedBackground(time) {
 }
 function drawZoneLife(time) {
   const t = time / 1000, id = state.zoneId;
+  if (zone().act === 2) drawAct2ZoneLife(time);
   const R = (seed) => { const v = Math.sin(seed * 127.1) * 43758.5453; return v - Math.floor(v); };
   // chmury / mgła dryfująca (strefy zewnętrzne)
-  if (!["catacombs","basilica","market","train"].includes(id)) {
+  if (!["catacombs","basilica","market","train","deep","kitchen"].includes(id)) {
     ctx.fillStyle = "rgba(255,255,255,.10)";
     for (let i = 0; i < 7; i++) {
       const cx = ((R(i + 3) * 2600 + t * (9 + i * 3)) % 2800) - 200;
@@ -4840,7 +5137,7 @@ function draw(time, dt) {
       if (o.id === "patapim") {
         ctx.fillStyle = "rgba(174,231,255,.13)"; ctx.beginPath(); ctx.ellipse(o.x, o.y - 42 * s, 92 * s, 30 * s, 0, 0, TAU); ctx.fill();
       }
-      if (o.img && imgReady(images[o.img])) drawSpriteEx(images[o.img], o.x, o.y + bob + flyY, (o.id === "indykDuch" || o.id === "indykPokonany" || BRAINROT[o.id] ? 190 : 128) * s, o.facing || 1, alpha, tilt, scaleX, scaleY);
+      if (o.img && imgReady(images[o.img])) drawSpriteEx(images[o.img], o.x, o.y + bob + flyY, (o.id === "indykDuch" || o.id === "indykPokonany" || BRAINROT[o.id] || ACT2_CHARS[o.id] ? 190 : 128) * s, o.facing || 1, alpha, tilt, scaleX, scaleY);
       else if (o.emoji) { ctx.globalAlpha = alpha; ctx.font = `${92 * s}px serif`; ctx.textAlign = "center"; ctx.fillText(o.emoji, o.x, o.y - 36 + bob + flyY); ctx.globalAlpha = 1; }
       ctx.font = `${25 * s}px serif`; ctx.textAlign = "center";
       if (o.id === "tungtung") ctx.fillText("🎵", o.x + 58 * s, o.y - 150 * s + Math.sin(time / 240) * 6);
@@ -4916,6 +5213,16 @@ function draw(time, dt) {
           rot += Math.sin(time / 46) * .035 * (1 + wind * 2);
           scaleX *= 1 + Math.sin(time / 300) * .05 + wind * .1; stretchY *= 1 + wind * .12;
           if (Math.random() < .3) burst(o.x + (Math.random() - .5) * 130 * s, o.y - 26 * s, "#cfe8ff", 1);
+        } else if (ACT2_CHARS[o.brainrotId]) { // charakterystyczny ruch Strażnika Smaku
+          const ph = o.phase * 2.6;
+          if (o.brainrotId === "chimpanzini") { wob = Math.abs(Math.sin(ph)) * -26; rot += Math.sin(ph) * .14; }
+          else if (o.brainrotId === "lirili") { wob = Math.sin(ph * .5) * 3; stretchY = 1 + Math.sin(ph * .5) * .03; }
+          else if (o.brainrotId === "rhino") { wob = Math.abs(Math.sin(ph)) * -10; rot += Math.sin(ph) * .06; }
+          else if (o.brainrotId === "orangutini") { wob = Math.sin(ph * .8) * -14; rot += Math.sin(ph * .8) * .1; }
+          else if (o.brainrotId === "blueberrinni") { wob = Math.sin(ph * .7) * -12; scaleX = 1 + Math.sin(ph * .7) * .08; }
+          else if (o.brainrotId === "frigo") { wob = Math.abs(Math.sin(ph * .6)) * -6; rot += Math.round(Math.sin(ph * .6)) * .04; }
+          else if (o.brainrotId === "giraffa") { wob = Math.sin(ph * .5) * -8; rot += Math.sin(ph * .5) * .05; }
+          if (o.powerT > 0) { scaleX *= 1.12; stretchY *= .94; }
         } else if (o.brainrotId === "bombardiro") { // nurkowanie i zrzut jaj-bomb
           const dive = o.powerT > 0 ? Math.sin(wind * Math.PI) : 0;
           flyY += dive * 74; rot += (o.facing || 1) * dive * .34;
@@ -4932,7 +5239,7 @@ function draw(time, dt) {
         rot += wingFlap * .16;
         if (Math.random() < .16 * power) featherBurst(o.x + (Math.random() < .5 ? -1 : 1) * 44 * s, o.y - 62 * s, 1);
       }
-      const brainImg = o.brainrotId ? images[BRAINROT[o.brainrotId].img] : null;
+      const brainImg = o.brainrotId ? images[(BRAINROT[o.brainrotId] || ACT2_CHARS[o.brainrotId] || {}).img] : null;
       const enemyAlpha = (o.alpha ?? 1) * (o.hurt > 0 ? .55 : 1) * (o.bossId === "tramGhost" ? .72 + Math.sin(time / 180) * .18 : 1);
       if ((o.kind === "indyk" && zone().boss === o) || o.bossId === "queenGoose") {
         ctx.strokeStyle = o.bossId ? "rgba(207,227,255,.7)" : "rgba(255,179,92,.75)"; ctx.lineWidth = 4 * s;
@@ -4950,7 +5257,7 @@ function draw(time, dt) {
         ctx.restore();
       }
       if (brainImg && imgReady(brainImg)) drawSpriteEx(brainImg, o.x, o.y + wob + flyY, 240 * s, o.facing || 1, enemyAlpha, rot, scaleX, stretchY);
-      else if (o.brainrotId) { ctx.globalAlpha = enemyAlpha; ctx.font = `${110 * s}px serif`; ctx.textAlign = "center"; ctx.fillText(BRAINROT[o.brainrotId].emoji, o.x, o.y - 50 + wob + flyY); ctx.globalAlpha = 1; }
+      else if (o.brainrotId) { ctx.globalAlpha = enemyAlpha; ctx.font = `${110 * s}px serif`; ctx.textAlign = "center"; ctx.fillText((BRAINROT[o.brainrotId] || ACT2_CHARS[o.brainrotId]).emoji, o.x, o.y - 50 + wob + flyY); ctx.globalAlpha = 1; }
       else drawSpriteEx(images[o.kind], o.x, o.y + wob + flyY, h, o.facing || 1, enemyAlpha, rot, scaleX, stretchY);
       ctx.font = `${26 * s}px serif`; ctx.textAlign = "center";
       if (o.brainrotId === "bombardiro") {
@@ -5106,6 +5413,7 @@ function draw(time, dt) {
   ctx.drawImage(vignetteCanvas, 0, 0, view.w, view.h);
   drawQuestArrow();
   drawPortalTransition(time); // 8.4: przejście portalowe na wierzchu
+  drawActTransition(time); // 9.0: mapa magicznie zmienia się w archipelag Aktu II
 }
 function label(x, y, text) {
   ctx.font = "800 15px system-ui";
@@ -5164,8 +5472,9 @@ function updateHud(force) {
   setText("spoons", `🥄 ${state.spoons}/3`);
   setText("score", `⭐ ${state.score}`);
   setText("zoneName", `${zone().name} · ${WEATHER_LABEL[state.weather.kind]}`);
-  const mins = 18 * 60 + (state.questIdx / (QUESTS.length - 1)) * 360;
-  setText("clock", `🕛 ${String(Math.floor(mins / 60) % 24).padStart(2, "0")}:${String(Math.floor(mins % 60)).padStart(2, "0")} · do północy ${fmtTime(Math.max(0, (24 * 60 - mins) * 10))}`);
+  if (state.act === 2) setText("clock", `🍲 Akt II · Składniki ${act2Seals()}/6${state.act2.book ? " · 📖 Księga" : ""}`);
+  else { const mins = 18 * 60 + (state.questIdx / (QUESTS.length - 1)) * 360;
+  setText("clock", `🕛 ${String(Math.floor(mins / 60) % 24).padStart(2, "0")}:${String(Math.floor(mins % 60)).padStart(2, "0")} · do północy ${fmtTime(Math.max(0, (24 * 60 - mins) * 10))}`); }
   setText("questTitle", quest().title);
   setText("questDesc", quest().desc);
   const q = quest();
@@ -5208,7 +5517,7 @@ function updateHud(force) {
   if (allyBtn && allyBtn.classList) allyBtn.classList.toggle("ready", !!allyId && ensureV8().allyPowerCd <= 0);
   setText("allyPowerInfo", allyId
     ? `🌀 MOC X: ${CHARACTER_PROFILES[allyId].emoji} ${CHARACTER_PROFILES[allyId].name}${ensureV8().allyPowerCd > 0 ? ` · ${Math.ceil(ensureV8().allyPowerCd)} s` : " · GOTOWA"}`
-    : "🌀 MOC RADY X: zdobądź sojusznika");
+    : state.act === 2 ? "🍲 MOC SMAKU X: zdobądź sojusznika" : "🌀 MOC RADY X: zdobądź sojusznika");
   if (state.v6.survival) miniBanner(`🌙 Noc w kurniku · fala ${state.v6.survival.wave} · pokonani: ${state.v6.survival.kills} · wynik: ${state.v6.survival.score}`);
   if (force) renderParty();
 }
@@ -5216,25 +5525,40 @@ function renderAchievements() {
   $("#achievementsList").innerHTML = "<strong>🏆 Osiągnięcia</strong>" + ACHIEVEMENTS.map(([id, name, desc]) =>
     `<div class="${state.achievements[id] ? "" : "locked"}">${state.achievements[id] ? "✅" : "🔒"} <b>${name}</b> — ${desc}</div>`).join("");
 }
-const MAP_LABEL_UP = { basilica: true, catacombs: true, square: true };
+const MAP_LABEL_UP = { basilica: true, catacombs: true, square: true, desert: true, kitchen: true };
 const MAP_ROUTE = ["farm", "forest", "market", "moon", "train", "catacombs", "square", "basilica"];
 const MAP_BRANCHES = [["farm", "village"], ["village", "lake"], ["lake", "depot"], ["depot", "market"], ["gardens", "square"]];
+const MAP_ROUTE2 = ["port", "jungle", "desert", "toasttown", "pineapple", "deep", "ark", "kitchen"];
 function renderMap() {
+  const act2 = state.act === 2;
+  const img = document.querySelector(".map-stage > img");
+  if (img) img.src = act2 ? "assets/mapa-akt2.jpg" : "assets/mapa-swiata.jpg";
+  const title = $("#mapTitle"); if (title) title.textContent = act2 ? "🍲 Mapa Archipelagu Smaków — Akt II" : "🗺️ Mapa Skrótów — Akt I";
+  const legend = $("#mapLegend");
+  if (legend) legend.textContent = act2
+    ? "✦ odblokowana · 🔒 jeszcze śpi · 🧂 Strażnik Smaku spotkany · ❓ Strażnik czeka. Arka Frigo płynie po wodzie między wyspami. Kliknij odblokowaną strefę, aby podróżować skrótem Lucyfera."
+    : "✦ odblokowana · 🔒 jeszcze śpi · 🌀 Rada Absurdu spotkana · ❓ Rada Absurdu czeka. Złota linia = trasa fabuły, przerywana = strefy poboczne. Kliknij odblokowaną strefę, aby podróżować skrótem Lucyfera.";
+  const sw = $("#mapActSwitch");
+  if (sw) { sw.hidden = !(state.finished || state.act2.started || act2Unlocked()); sw.textContent = act2 ? "🌙 Wróć do Aktu I" : "🍲 Przejdź do Aktu II"; }
   const pts = (ids) => ids.map((id) => { const z = zoneById(id); return `${z.map[0]},${z.map[1]}`; }).join(" ");
   $("#mapNodes").innerHTML =
     `<svg class="map-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">` +
-    MAP_BRANCHES.map(([a, b]) => `<line x1="${zoneById(a).map[0]}" y1="${zoneById(a).map[1]}" x2="${zoneById(b).map[0]}" y2="${zoneById(b).map[1]}" class="branch" />`).join("") +
-    `<polyline points="${pts(MAP_ROUTE)}" class="main" /></svg>`;
-  for (const z of ZONES) {
+    (act2 ? "" : MAP_BRANCHES.map(([a, b]) => `<line x1="${zoneById(a).map[0]}" y1="${zoneById(a).map[1]}" x2="${zoneById(b).map[0]}" y2="${zoneById(b).map[1]}" class="branch" />`).join("")) +
+    `<polyline points="${pts(act2 ? MAP_ROUTE2 : MAP_ROUTE)}" class="main" /></svg>`;
+  for (const z of ZONES.filter((zz) => act2 ? zz.act === 2 : zz.act !== 2)) {
     const b = document.createElement("button");
     const unlocked = state.unlocked.includes(z.id) || portalUnlocked(z.id);
     b.type = "button";
     b.className = "map-node " + (z.id === state.zoneId ? "current" : unlocked ? "unlocked" : "locked");
     b.style.left = z.map[0] + "%"; b.style.top = z.map[1] + "%";
     const brainHere = Object.entries(BRAINROT).filter(([, b]) => b.zone === z.id);
-    const brainMark = brainHere.some(([id]) => brainrotState(id).state !== "unknown") ? "🌀" : brainHere.length ? "❓" : "";
+    const act2Here = Object.entries(ACT2_CHARS).filter(([, b]) => b.zone === z.id);
+    const brainMark = act2Here.length
+      ? (act2Here.some(([id]) => act2CharState(id).state !== "unknown") ? "🧂" : "❓")
+      : brainHere.some(([id]) => brainrotState(id).state !== "unknown") ? "🌀" : brainHere.length ? "❓" : "";
     b.innerHTML = `${unlocked ? "✦" : "🔒"}${brainMark}<small class="${MAP_LABEL_UP[z.id] ? "label-up" : ""}">${z.short}</small>`;
-    b.title = z.name + (brainHere.length ? ` · Rada Absurdu: ${brainHere.map(([id, b]) => `${b.name} (${brainrotState(id).state})`).join(", ")}` : "");
+    b.title = z.name + (brainHere.length ? ` · Rada Absurdu: ${brainHere.map(([id, b]) => `${b.name} (${brainrotState(id).state})`).join(", ")}` : "")
+      + (act2Here.length ? ` · Strażnik Smaku: ${act2Here.map(([id, b]) => `${b.name} (${act2CharState(id).state})`).join(", ")}` : "");
     b.onclick = () => {
       if (!unlocked) { toast("🔒 Strefa jeszcze śpi. Idź za zadaniem."); return; }
       stopMapAnim(); $("#worldMap").hidden = true;
@@ -5282,24 +5606,39 @@ function startMapMusic() {
     [220,262,330],[175,220,262],[147,175,220],[165,208,247],
     [220,262,330],[165,208,247],[220,262,330],[220,262,330],
   ];
+  const act2 = state && state.act === 2;
+  const melody2 = [
+    "G4",0,"C5", "E5",0,"G5", "A5",0,"G5", "E5",0,0,
+    "F5",0,"E5", "D5",0,"B4", "C5",0,"E5", "D5",0,0,
+    "G4",0,"C5", "E5",0,"A5", "G5","E5","D5", "C5",0,0,
+    "E5","D5","B4", "C5",0,0, 0,0,0, 0,0,0,
+  ];
+  const chords2 = [
+    [131,165,196],[175,220,262],[131,165,196],[165,208,247],
+    [175,220,262],[147,175,220],[131,165,196],[165,208,247],
+    [131,165,196],[175,220,262],[131,165,196],[165,208,247],
+    [131,165,196],[165,208,247],[131,165,196],[131,165,196],
+  ];
   mapMusicStep = 0;
   mapMusicTimer = setInterval(() => {
     if (!settings.music) return;
-    const i = mapMusicStep++ % melody.length;
-    const bar = Math.floor(i / 3) % chords.length, beat = i % 3;
+    const mel = act2 ? melody2 : melody, chd = act2 ? chords2 : chords;
+    const i = mapMusicStep++ % mel.length;
+    const bar = Math.floor(i / 3) % chd.length, beat = i % 3;
     if (beat === 0) { // smyczkowy podkład + harfowe glissando na początku frazy
-      for (const f of chords[bar]) mapTone(f, 1.5, "sawtooth", .012);
-      mapTone(chords[bar][0] / 2, 1.5, "sine", .04);
+      for (const f of chd[bar]) mapTone(f, 1.5, "sawtooth", .012);
+      mapTone(chd[bar][0] / 2, 1.5, "sine", .04);
+      if (act2 && bar % 2 === 0) mapTone(98, 1.4, "sine", .028); // morski bas fali
       if (bar % 4 === 0) [523,659,784,1047,1319].forEach((f,k)=>celesta(f,k*.07));
     }
-    const note = melody[i];
+    const note = mel[i];
     if (note) celesta(N[note]);
-    if (i === melody.length - 3) cluck(); // jedno ciche „ko” na koniec frazy
+    if (i === mel.length - 3 && !act2) cluck(); // jedno ciche „ko” na koniec frazy Aktu I
   }, 300);
 }
 function stopMapMusic() { if (mapMusicTimer) clearInterval(mapMusicTimer); mapMusicTimer = null; }
 function openMap() {
-  if (!state.hasMap && state.questIdx < 4) toast("🗺️ Mapa skrótów jest w Lesie. Ale podglądnąć można.");
+  if (state.act !== 2 && !state.hasMap && state.questIdx < 4) toast("🗺️ Mapa skrótów jest w Lesie. Ale podglądnąć można.");
   renderMap(); $("#worldMap").hidden = false; state.mode = "map"; startMapAnim();
 }
 function closeMap() { stopMapAnim(); $("#worldMap").hidden = true; if (state.mode === "map") state.mode = "playing"; }
@@ -5332,6 +5671,169 @@ function mapCurvePoint(pts, u) {
   const cr = (a, b, c, d) => .5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
   return { x: cr(p0[0], p1[0], p2[0], p3[0]), y: cr(p0[1], p1[1], p2[1], p3[1]) };
 }
+
+/* --- Animowana mapa Aktu II: ocean, wodospady, palmy, rzeki,
+       Arka płynąca dokładnie po wodzie, chmury, wulkan, latarnia --- */
+const MAP2_SHIP_ROUTE = [[19,83],[33,76],[50,71],[63,63],[69,50],[72,43],[80,40],[88,35],[91,29]];
+const MAP2_RIVERS = [
+  [[17,20],[18,28],[19,36],[19,42]],
+  [[27.5,14],[27.5,17],[28,20]],
+];
+function drawMapAnim2(now, cv, W, H, c, t, reduced) {
+  const X = (p) => p / 100 * W, Y = (p) => p / 100 * H, S = W / 860;
+  const tt = reduced ? 0 : t;
+  const mapImg = document.querySelector(".map-stage > img");
+  if (!MAP_ANIM.water2 && mapImg && mapImg.complete && mapImg.naturalWidth && /mapa-akt2/.test(mapImg.src)) {
+    try {
+      const off = document.createElement("canvas"); off.width = 200; off.height = 125;
+      const oc = off.getContext("2d"); oc.drawImage(mapImg, 0, 0, 200, 125);
+      const d = oc.getImageData(0, 0, 200, 125).data, pts = [];
+      for (let yy = 2; yy < 123; yy += 2) for (let xx = 2; xx < 198; xx += 2) {
+        const i = (yy * 200 + xx) * 4, r = d[i], g = d[i + 1], b = d[i + 2];
+        if (b > 95 && g > 80 && b > r + 28 && g > r + 12) pts.push([xx / 2, yy / 1.25]);
+      }
+      if (pts.length > 80) MAP_ANIM.water2 = pts;
+    } catch (_) {}
+  }
+  // Ocean: fale tylko na wodzie (punkty z maski kolorów malowanej mapy)
+  const waterPts = MAP_ANIM.water2 || [[24,88],[38,82],[55,76],[66,66],[70,52],[82,42],[92,34],[36,42],[58,34],[88,72],[24,58],[96,58]];
+  for (let i = 0; i < 90; i++) {
+    const seed = i * 37.7;
+    const wp = waterPts[Math.floor(seed * 13.13) % waterPts.length];
+    const bx = wp[0], by = wp[1];
+    const ph = tt * 1.15 + seed;
+    const wx = X(bx) + Math.sin(ph) * 5 * S, wy = Y(by) + Math.cos(ph * .8) * 2.5 * S;
+    const len = (10 + (seed % 16)) * S, a = .08 + .11 * (0.5 + 0.5 * Math.sin(ph * 1.7));
+    c.strokeStyle = `rgba(200,240,255,${a})`; c.lineWidth = 1.6 * S; c.lineCap = "round";
+    c.beginPath(); c.moveTo(wx - len / 2, wy);
+    c.quadraticCurveTo(wx, wy - 3.4 * S * Math.sin(ph), wx + len / 2, wy); c.stroke();
+  }
+  // Rzeki: płynące smugi
+  for (const river of MAP2_RIVERS) {
+    for (let i = 0; i < 6; i++) {
+      const u = ((tt * .05 + i / 6) % 1);
+      const p = mapCurve(river, u);
+      c.save(); c.translate(X(p.x), Y(p.y)); c.rotate(p.ang);
+      c.strokeStyle = `rgba(210,245,255,${.4 * Math.sin(u * Math.PI)})`; c.lineWidth = 2 * S; c.lineCap = "round";
+      c.beginPath(); c.moveTo(-7 * S, 0); c.lineTo(7 * S, 0); c.stroke(); c.restore();
+    }
+  }
+  // Palmy/dżungla: kołysze się TYLKO roślinność (maska zieleni jak w Akcie I)
+  if (mapImg && mapImg.complete && mapImg.naturalWidth && /mapa-akt2/.test(mapImg.src)) {
+    if (!MAP_ANIM.canopy2) {
+      const canopies = [
+        [11,15,6,7],[20,14,6,7],[27,20,5.5,7],[12,30,6,8],[24,31,6,8],[17,40,5,6],
+        [49,16,4.5,5],[42,46,5,6],[52,47,5,6],[46,58,5,6],[72,31,5.5,6.5],[66,28,4,5],
+        [10,84,4.5,5],
+      ];
+      MAP_ANIM.canopy2 = canopies.map(([cx, cy, rx, ry]) => {
+        const sx = (cx - rx) / 100 * mapImg.naturalWidth, sy = (cy - ry) / 100 * mapImg.naturalHeight;
+        const sw2 = Math.max(2, Math.round(rx * 2 / 100 * mapImg.naturalWidth)), sh2 = Math.max(2, Math.round(ry * 2 / 100 * mapImg.naturalHeight));
+        const off = document.createElement("canvas"); off.width = sw2; off.height = sh2;
+        const oc = off.getContext("2d");
+        oc.drawImage(mapImg, sx, sy, sw2, sh2, 0, 0, sw2, sh2);
+        try {
+          const data = oc.getImageData(0, 0, sw2, sh2), d = data.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            const veg = g - Math.max(r * .92, b * 1.05);
+            let a = clamp((veg - 2) / 34, 0, 1);
+            const px = (i / 4) % sw2 / sw2 * 2 - 1, py = Math.floor(i / 4 / sw2) / sh2 * 2 - 1;
+            const edge = clamp((1 - Math.sqrt(px * px + py * py)) / .22, 0, 1);
+            d[i + 3] = Math.round(255 * a * edge);
+          }
+          oc.putImageData(data, 0, 0);
+        } catch (_) {}
+        return { cx, cy, rx, ry, off };
+      });
+    }
+    const gust = .6 + .4 * Math.sin(tt * .23) * Math.sin(tt * .11 + 1.7);
+    for (const patch of MAP_ANIM.canopy2) {
+      const phase = tt * 1.1 - patch.cx * .15 - patch.cy * .04;
+      const swayX = Math.sin(phase) * 3.6 * S * gust;
+      const swayY = Math.cos(phase * .85) * 1.3 * S * gust;
+      c.save();
+      c.translate(X(patch.cx) + swayX, Y(patch.cy) + swayY); c.rotate(Math.sin(phase) * .02 * gust);
+      c.globalAlpha = .95;
+      c.drawImage(patch.off, -X(patch.rx), -Y(patch.ry), X(patch.rx) * 2, Y(patch.ry) * 2);
+      c.restore();
+    }
+  }
+  // Wodospady dżungli: woda spada, piana u podstawy
+  const falls = [[19,33,9],[5.5,30,8],[27.5,14,5]];
+  for (const [fx, fy, fh] of falls) {
+    for (let i = 0; i < 10; i++) {
+      const seed = i * 47.3 + fx * 13;
+      const u = ((tt * .55 + seed % 1) % 1);
+      const wx = X(fx) + Math.sin(seed) * 4.5 * S + u * 1.5 * S;
+      const wy = Y(fy + u * fh);
+      c.strokeStyle = `rgba(225,248,255,${.55 * Math.sin(u * Math.PI)})`;
+      c.lineWidth = 1.7 * S; c.lineCap = "round";
+      c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx + .8 * S, wy + (5 + u * 9) * S); c.stroke();
+    }
+    const foam = .5 + .5 * Math.sin(tt * 3.1 + fx);
+    c.fillStyle = `rgba(240,252,255,${.20 + .14 * foam})`;
+    c.beginPath(); c.ellipse(X(fx), Y(fy + fh), (7 + 2.5 * foam) * S, 2.6 * S, 0, 0, 7); c.fill();
+  }
+  // Wulkan: dym i lawa pulsuje
+  for (let i = 0; i < 12; i++) {
+    const u = (tt * .07 + (i * .37) % 1) % 1;
+    c.fillStyle = `rgba(235,235,240,${.26 * (1 - u)})`;
+    c.beginPath(); c.arc(X(76) + u * X(7) + Math.sin(u * 6 + i) * 6 * S, Y(13) - u * Y(9), (5 + u * 15) * S, 0, 7); c.fill();
+  }
+  const lava = .5 + .5 * Math.sin(tt * 2.4);
+  c.fillStyle = `rgba(255,110,40,${.35 + .3 * lava})`;
+  c.beginPath(); c.ellipse(X(75.6), Y(15.5), 9 * S, 3.4 * S, 0, 0, 7); c.fill();
+  // Latarnia Kuchni: obracający się promień światła
+  const beamA = tt * .55;
+  const bg2 = c.createRadialGradient(X(93), Y(7), 2, X(93), Y(7), 60 * S);
+  bg2.addColorStop(0, `rgba(255,230,160,${.5 + .2 * Math.sin(tt * 3)})`); bg2.addColorStop(1, "rgba(255,230,160,0)");
+  c.fillStyle = bg2; c.beginPath(); c.arc(X(93), Y(7), 60 * S, 0, 7); c.fill();
+  c.save(); c.translate(X(93), Y(7)); c.rotate(beamA);
+  const lg = c.createLinearGradient(0, 0, 190 * S, 0);
+  lg.addColorStop(0, "rgba(255,236,170,.34)"); lg.addColorStop(1, "rgba(255,236,170,0)");
+  c.fillStyle = lg;
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(190 * S, -17 * S); c.lineTo(190 * S, 17 * S); c.closePath(); c.fill();
+  c.restore();
+  // Chmury dryfujące
+  c.fillStyle = "rgba(255,255,255,.16)";
+  for (let i = 0; i < 7; i++) {
+    const cx = (((i * 23.7) % 110) + tt * (1.1 + i * .22)) % 118 - 9;
+    const cy = 6 + (i * 13.3) % 82;
+    c.beginPath(); c.ellipse(X(cx), Y(cy), (34 + (i % 3) * 16) * S, 9 * S, 0, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(X(cx) + 22 * S, Y(cy) + 3 * S, 24 * S, 7 * S, 0, 0, 7); c.fill();
+  }
+  // Arka Frigo płynie dokładnie po wodzie wyznaczoną trasą morską (tam i z powrotem)
+  const cycle = (tt * .016) % 1;
+  const su = cycle < .5 ? cycle * 2 : 2 - cycle * 2;
+  const back = cycle >= .5;
+  const p = mapCurve(MAP2_SHIP_ROUTE, clamp(su, 0, 1));
+  const bob = Math.sin(tt * 1.6) * 2.2 * S;
+  // kilwater
+  c.strokeStyle = "rgba(225,248,255,.5)"; c.lineWidth = 2 * S; c.lineCap = "round";
+  for (let i = 1; i <= 4; i++) {
+    const wp = mapCurve(MAP2_SHIP_ROUTE, clamp(su + (back ? i * .012 : -i * .012), 0, 1));
+    c.globalAlpha = .5 - i * .1;
+    c.beginPath(); c.ellipse(X(wp.x), Y(wp.y) + 7 * S, (10 + i * 6) * S, 3 * S, 0, 0, 7); c.stroke();
+  }
+  c.globalAlpha = 1;
+  if (MAP_ANIM.arkImg && MAP_ANIM.arkImg.complete && MAP_ANIM.arkImg.naturalWidth) {
+    const img = MAP_ANIM.arkImg;
+    const w = 66 * S, h = w * img.naturalHeight / img.naturalWidth;
+    c.save(); c.translate(X(p.x), Y(p.y) + bob);
+    c.rotate(Math.sin(tt * 1.3) * .045);
+    c.scale(back ? -1 : 1, 1);
+    c.shadowColor = "rgba(0,0,0,.4)"; c.shadowBlur = 5 * S; c.shadowOffsetY = 3 * S;
+    c.drawImage(img, -w / 2, -h * .82, w, h);
+    c.restore();
+  } else {
+    c.font = `${44 * S}px serif`; c.textAlign = "center";
+    c.fillText("⛵", X(p.x), Y(p.y) + bob);
+  }
+  if (!reduced && !$("#worldMap").hidden) MAP_ANIM.raf = requestAnimationFrame(drawMapAnim);
+  startMapMusic();
+}
+
 function drawMapAnim(now) {
   const cv = $("#mapAnim"); if (!cv) return;
   const stage = cv.parentElement, W = stage.clientWidth, H = stage.clientHeight;
@@ -5343,6 +5845,7 @@ function drawMapAnim(now) {
   const X = (p) => p / 100 * W, Y = (p) => p / 100 * H, S = W / 860; // skala względem projektu
   const reduced = settings.reduceShake || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const tt = reduced ? 0 : t;
+  if (state && state.act === 2) { drawMapAnim2(now, cv, W, H, c, t, reduced); return; }
 
   // --- Ocean: fale i błyski (lewa krawędź + dół) ---
   c.save();
@@ -5544,6 +6047,7 @@ function drawMapAnim(now) {
 }
 function startMapAnim() {
   if (!MAP_ANIM.trainImg) { MAP_ANIM.trainImg = new Image(); MAP_ANIM.trainImg.src = "assets/pociag-mapa.png"; }
+  if (!MAP_ANIM.arkImg) { MAP_ANIM.arkImg = new Image(); MAP_ANIM.arkImg.src = "assets/arka-mapa.png"; }
   stopMapAnim(); MAP_ANIM.t0 = performance.now(); MAP_ANIM.steam = []; MAP_ANIM.leaves = [];
   MAP_ANIM.raf = requestAnimationFrame(drawMapAnim);
 }
@@ -5574,6 +6078,9 @@ const SCALES = {
   moon: [196, 247, 294, 392], train: [247, 311, 370, 494], catacombs: [175, 220, 262, 349],
   square: [262, 349, 440, 523], basilica: [262, 330, 440, 659],
   village: [262, 330, 392, 494], lake: [220, 294, 370, 440], depot: [247, 294, 370, 440], gardens: [262, 349, 392, 587],
+  port: [294, 370, 440, 587], jungle: [220, 277, 330, 440], desert: [247, 294, 370, 494],
+  toasttown: [262, 330, 440, 523], pineapple: [294, 370, 466, 587], deep: [196, 247, 311, 392],
+  ark: [175, 220, 262, 349], kitchen: [262, 349, 440, 659],
 };
 /* 8.3: dynamiczna muzyka — magiczny walc celesty w eksploracji (jak mapa, lżejszy,
    tonacja strefy) + motyw walki (bębny/bas/szybkie ósemki), który płynnie wchodzi,
@@ -5636,6 +6143,11 @@ let lastTime = 0, accumulator = 0, fpsFrames = 0, fpsTime = 0, fpsValue = 60, lo
 const STEP = 1 / 60;
 function update(dt) {
   if (!state) return;
+  if (actTransition) {
+    actTransition.t += dt;
+    if (actTransition.t >= actTransition.dur) finishActTransition();
+    return;
+  }
   if (portalTransition) { // 8.4: świat czeka, aż drużyna przejdzie przez portal
     portalTransition.t += dt;
     if (portalTransition.t >= portalTransition.dur) portalTransition = null;
@@ -5739,6 +6251,7 @@ function togglePause(force) {
     if (state.mode === "playing") state.mode = "paused";
     $("#pauseTitle").textContent = "⏸️ Pauza";
     $("#ngPlusButton").hidden = state.mode !== "win" && !state.finished;
+    const ab = $("#act2Button"); if (ab) ab.hidden = !(state.finished || state.act2.started);
     $("#pauseText").textContent = `Czas: ${fmtTime(state.time)} · Wynik: ${state.score} · Zadanie: ${quest().title}`;
     renderAchievements(); syncSettingsUi(); renderSaveSlots();
   } else if (state.mode === "paused") state.mode = "playing";
@@ -5768,6 +6281,7 @@ function syncSettingsUi() {
 /* ---------- Wejście ---------- */
 let remapAction = null;
 window.addEventListener("keydown", (event) => {
+  if (actTransition) { skipActTransition(); return; }
   if (portalTransition) { skipPortalTransition(); return; } // 8.4: pomiń przejście (po 0,3 s), reszta klawiszy czeka
   const key = event.key.toLowerCase();
   if (["arrowleft", "arrowright", "arrowup", "arrowdown", " ", "tab"].includes(key)) event.preventDefault();
@@ -5825,6 +6339,7 @@ window.addEventListener("blur", () => { keys.clear(); joy.x = 0; joy.y = 0; });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { keys.clear(); joy.x = 0; joy.y = 0; } });
 canvas.addEventListener("pointerdown", (e) => {
   ensureAudio();
+  if (actTransition) { skipActTransition(); return; }
   if (portalTransition) { skipPortalTransition(); return; } // 8.4: pomiń przejście (po 0,3 s), bez ataku
   if (!state || state.mode !== "playing") return;
   if (state.mini && state.mini.kind === "feed") {
@@ -5921,11 +6436,563 @@ $("#photoButton").onclick = () => togglePhoto();
 $("#photoClose").onclick = () => togglePhoto(false);
 $("#photoDownload").onclick = downloadPhoto;
 $("#ngPlusButton").onclick = startNewGamePlus;
+{ const ab = $("#act2Button"); if (ab) ab.onclick = () => enterAct2();
+  const at = $("#act2TitleButton"); if (at) at.onclick = () => enterAct2();
+  const ms = $("#mapActSwitch"); if (ms) ms.onclick = () => switchAct(state.act === 2 ? 1 : 2); }
 $("#shakeToggle").onchange = (e) => { settings.shake = e.target.checked; saveSettings(); };
 $("#touchInteract").onclick = doInteract;
 $("#touchAttack").onclick = attack;
 $("#touchPet").onclick = carePet;
 $("#touchSwitch").onclick = switchHero;
+
+
+/* ================================================================
+   WERSJA 9.0 — AKT II: Wielka Księga Smaków.
+   Świat traci smak i kolor: Frigo Camelo zamroził Księgę Smaków
+   w Arce-Lodówce. Drużyna zbiera 6 Składników Legend od nowych
+   Strażników Smaku, odzyskuje Księgę i gotuje smaki od nowa.
+   Postępy Aktu I (poziom, umiejętności, ekwipunek, jajka, więź
+   z Lucyferem, sojusznicy Rady jako wspomnienia) zostają.
+   ================================================================ */
+const ACT2_CHARS = {
+  chimpanzini: { name: "Chimpanzini Bananini", zone: "jungle", img: "brainrotChimpanzini", emoji: "🍌", kind: "kura",
+    seal: "Słodycz", bonus: "+5% prędkości drużyny (rytm dżungli)", loot: 45, quest: 2 },
+  lirili: { name: "Lirili Larila", zone: "desert", img: "brainrotLirili", emoji: "🌵", kind: "ges",
+    seal: "Woda", bonus: "leczenie przy oazach i fontannach +serce", loot: 50, quest: 4 },
+  rhino: { name: "Rhino Toasterino", zone: "toasttown", img: "brainrotRhino", emoji: "🍞", kind: "indyk",
+    seal: "Chrupkość", bonus: "gorące tosty leczą drużynę (moc X + plecak)", loot: 55, quest: 6 },
+  orangutini: { name: "Orangutini Ananasini", zone: "pineapple", img: "brainrotOrangutini", emoji: "🍍", kind: "indyk",
+    seal: "Ogień", bonus: "odporność na ogień: tarcza przy wejściu do stref", loot: 60, quest: 8 },
+  blueberrinni: { name: "Blueberrinni Octopusini", zone: "deep", img: "brainrotBlueberrinni", emoji: "🐙", kind: "kaczka",
+    seal: "Głębia", bonus: "oddychanie pod wodą i skróty morskie (szybka podróż)", loot: 60, quest: 10 },
+  giraffa: { name: "Giraffa Celeste", zone: "kitchen", img: "brainrotGiraffa", emoji: "🦒", kind: "ges",
+    seal: "Zapach", bonus: "promień zapachów leczy drużynę (moc X)", loot: 70, quest: 14 },
+  frigo: { name: "Frigo Camelo", zone: "ark", img: "brainrotFrigo", emoji: "🧊", kind: "indyk",
+    seal: null, bonus: "mroźna moc Arki (moc X po sojuszu)", loot: 90, quest: 12 },
+};
+function defaultAct2State() {
+  return { questIdx: 0, chars: {}, seals: 0, book: false, ending: null, finished: false,
+    started: false, lastZone1: "basilica", lastZone2: "port" };
+}
+function mergeAct2State(saved) {
+  const base = defaultAct2State();
+  if (!saved || typeof saved !== "object") return base;
+  Object.assign(base, saved);
+  base.questIdx = clamp(base.questIdx || 0, 0, QUESTS2.length - 1);
+  if (!base.chars || typeof base.chars !== "object") base.chars = {};
+  return base;
+}
+function serializeAct2() { return state.act2; }
+function act2CharState(id) {
+  if (!state.act2.chars[id]) state.act2.chars[id] = { state: "unknown", seal: false, met: false };
+  return state.act2.chars[id];
+}
+function act2Seals() { return Object.keys(ACT2_CHARS).filter((id) => ACT2_CHARS[id].seal && act2CharState(id).seal).length; }
+function act2Allies() { return Object.keys(ACT2_CHARS).filter((id) => act2CharState(id).state === "ally"); }
+function act2Unlocked(save) {
+  if (typeof location !== "undefined" && /[?&]akt2=1/.test(location.search || "")) return true;
+  const sv = save || loadSave();
+  if (typeof state !== "undefined" && state && (state.finished || state.ngPlus > 0 || (state.act2 && state.act2.started))) return true;
+  return !!(sv && (sv.finished || (sv.ngPlus || 0) > 0 || (sv.act2 && sv.act2.started)));
+}
+function act2GainSeal(id) {
+  const b = ACT2_CHARS[id], st = act2CharState(id);
+  if (!b.seal || st.seal) return;
+  st.seal = true;
+  state.act2.seals = act2Seals();
+  addItem("sealItem", 1, true);
+  unlockAchievement("seal1");
+  if (act2Seals() >= 6) unlockAchievement("seals6");
+  addTrophy(`🧂 Składnik Legend: ${b.seal} (${b.name})`);
+  toast(`🧂 Składnik Legend: ${b.seal} — ${act2Seals()}/6. Strona Księgi Smaków znów pachnie!`);
+  // Szybka podróż z mapy też jest legalną drogą: nie zostawiaj zadania w tyle.
+  while (state.act2.questIdx <= b.quest && state.act2.questIdx < QUESTS2.length - 1) advanceQuest();
+}
+function act2Ally(id) {
+  const b = ACT2_CHARS[id], st = act2CharState(id);
+  if (st.state === "ally") return false;
+  st.state = "ally";
+  unlockAchievement("act2Ally");
+  gainXp(80, "Strażnicy Smaku");
+  toast(`💛 ${b.name} dołącza do drużyny jako sojusznik! Bonus: ${b.bonus}. Moc: klawisz X.`);
+  partySay(1, "Spokojnie. Kolejny Strażnik Smaku po naszej stronie.");
+  fanfare(); updateHud(true);
+  act2GainSeal(id);
+  if (id === "frigo") act2GainBook();
+  saveGame(true);
+  return true;
+}
+function act2Offend(id) {
+  const st = act2CharState(id);
+  if (st.state === "unknown") st.state = "offended";
+  toast(`😤 ${ACT2_CHARS[id].name} jest obrażony. Lucyfer: „Strażnicy Smaku mają uczucia. Prezent może pomóc”`);
+  updateHud(true);
+}
+function act2GainBook() {
+  if (state.act2.book) return;
+  state.act2.book = true;
+  addItem("bookItem", 1, true);
+  bigBanner("📖 WIELKA KSIĘGA SMAKÓW ODZYSKANA 📖", 2.4);
+  toast("📖 Księga Smaków rozmrożona! Zanieście ją do Kuchni Świata z sześcioma Składnikami Legend.");
+  fanfare();
+  while (state.act2.questIdx <= 12 && state.act2.questIdx < QUESTS2.length - 1) advanceQuest();
+  saveGame(true);
+}
+function act2Defeated(id) {
+  const b = ACT2_CHARS[id], st = act2CharState(id);
+  st.state = "defeated";
+  state.eggs += b.loot; state.eggsTotal += b.loot;
+  gainXp(90, "Strażnicy Smaku");
+  bigBanner(`${b.emoji} ${b.name.toUpperCase()} POKONANY ${b.emoji}`, 2.2);
+  toast(`⚔️ +${b.loot}🥚 łupu. Lucyfer: „Składnik mamy, sojusznika nie — Kuchnia to zapamięta”`);
+  fanfare(); updateHud(true);
+  act2GainSeal(id);
+  if (id === "frigo") act2GainBook();
+  saveGame(true);
+  setTimeout(() => { if (state.mode === "playing") startDialog([{ speaker: b.name, img: b.img, setka: id, voice: `${id}-defeated`,
+    text: "…Wygrałyście, drużyno. Smaki i tak wrócą, bo ktoś o nie walczył. Pamiętajcie tylko, żeby czasem smakować powoli." }]); }, 1400);
+}
+function act2Fight(id) {
+  const b = ACT2_CHARS[id];
+  const p = state.player;
+  const e = EN(b.kind, clamp(p.x + p.facing * 340, 180, ZW - 180), clamp(p.y - 60, 350, ZH - 90));
+  e.brainrotId = id; e.brainrotName = `${b.emoji} ${b.name}`;
+  zone().enemies.push(e);
+  ensureEnemy(e);
+  e.hp = Math.round(e.hp * (id === "frigo" ? 1.7 : 1.25)); e.maxHp = e.hp;
+  toast(`⚔️ ${b.name} staje do walki! Łyżka J, drużyno!`);
+  partySay(2, "STRAŻNIK SMAKU WALCZY O SKŁADNIK?! ŁYŻKA J!");
+  addShake(5); cluck();
+  return e;
+}
+function act2AllyLine(id) {
+  return {
+    chimpanzini: "Słodycz wraca, drużyno! Składnik wasz, a ja biegnę z wami — smaki znów będą prawdziwe!",
+    lirili: "Idę z wami, powoli i pewnie. Oaza zawsze poczeka z wodą, która znów będzie smakować jak woda.",
+    rhino: "Tosty chrupiące, Składnik wasz! Jak zgłodniejecie w drodze, mój toster zawsze ma dla was kromkę.",
+    orangutini: "Z góry widzę całą mapę i waszą odwagę. Składnik wasz — a ogień wulkanu was nie ruszy, dopóki ja czuwam.",
+    blueberrinni: "Płynę z wami wszystkimi ośmioma ramionami. Pod wodą będziecie oddychać jak u siebie w domu.",
+    giraffa: "Kuchnia pachnie jak dawniej, a ja widzę drogę do domu. Idźcie za zapachem, drużyno — zawsze was znajdę.",
+    frigo: "Może smak nie trzeba konserwować, tylko dzielić. Zostaję. Arka poczeka, aż sami zdecydujecie, co dalej.",
+  }[id] || "…";
+}
+function act2Talk(npc) {
+  const id = npc.id, b = ACT2_CHARS[id];
+  if (!b) return false;
+  const st = act2CharState(id), img = b.img;
+  seeSpecies(id);
+  if (id === "giraffa" && state.act2.questIdx >= 14 && !state.act2.finished && st.seal && state.act2.book) return act2Finale();
+  if (st.state === "ally") {
+    startDialog([
+      { speaker: b.name, img, voice: `${id}-allyline`, text: act2AllyLine(id) },
+      { speaker: "Lucyfer", img: "lucyfer", text: `Składniki: ${act2Seals()}/6${state.act2.book ? " · Księga Smaków odzyskana" : ""}. Moc ${b.name} przywołasz klawiszem X. Cel: ${quest().title}.` },
+    ]);
+    return true;
+  }
+  if (st.state === "defeated") {
+    startDialog([{ speaker: b.name, img, setka: id, voice: `${id}-defeated`, text: "…Wygrałyście uczciwie, więc idźcie dalej ratować smaki. Ja zostaję i pilnuję swojego miejsca na mapie — tym razem w kolorze." }]);
+    return true;
+  }
+  if (st.state === "offended") {
+    startDialog([{ speaker: b.name, img, text: "Jestem obrażony i mam ku temu powody. Składnika nie oddam, dopóki nie przeprosicie prezentem — albo nie wygracie go w walce.",
+      choices: [
+        { label: "🎁 Przeproś prezentem (ryba/pióro/5🥚)", effect: () => { if (giveGift(npc)) { st.state = "unknown"; toast(`💛 ${b.name} wybacza. Porozmawiaj jeszcze raz.`); } } },
+        { label: "⚔️ Walcz o Składnik", effect: () => act2Fight(id) },
+        { label: "👋 Odejdź", effect: () => {} },
+      ] }]);
+    return true;
+  }
+  const firstMet = !st.met; st.met = true;
+  const intro = {
+    chimpanzini: [
+      { speaker: b.name, img, voice: "chimpanzini-intro", chant: "chimpanzini", text: "Chimpanzini Bananini! Strażnik Słodyczy z Dżungli Bananowej. Świat traci smak, bo Frigo Camelo zamroził Wielką Księgę Smaków — moje banany smakują już jak wata. Pomóżcie mi w rytmie dżungli, a Składnik Legend jest wasz!" },
+      { speaker: "Marcin", img: "marcin", text: "MAŁPKA. W BANANIE. PILNUJE SŁODYCZY ŚWIATA. …Dobra, po Radzie Absurdu to już prawie normalne. Prawie!" },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Zasady są proste: powtórzycie rytm dżungli w mini-grze, a Chimpanzini odda Składnik Słodyczy i dołączy do nas. Możecie też walczyć — ale sojusznika wtedy nie będzie.",
+        choices: [
+          { label: "🎵 Rytm dżungli (mini-gra)", effect: () => { state.v6.brainrotPending = { id, mini: "rhythm", act2: true }; startMini("rhythm"); } },
+          { label: "🍌 Negocjuj: oddaj 15🥚 na banany", effect: () => { if (state.eggs >= 15) { state.eggs -= 15; act2Ally(id); } else toast("🥚 Za mało jajek na banany legendy"); } },
+          { label: "⚔️ Walcz o Składnik", effect: () => act2Fight(id) },
+        ] },
+    ],
+    lirili: [
+      { speaker: b.name, img, voice: "lirili-intro", chant: "lirili", text: "Lirili Larila, Strażniczka Wody. Słoń, kaktus i sandały — w tej kolejności. Bez Księgi Smaków nawet woda z oazy smakuje jak nic. Napijcie się i posłuchajcie: Składnik oddam tym, którzy nie spieszą się przez piasek." },
+      { speaker: "Piotr", img: "piotr", text: "Spokojnie. Pustynia uczy cierpliwości. My też umiemy powoli." },
+      { speaker: "Lirili Larila", img, text: "Zagadka, drużyno: co smakuje najlepiej, choć nie ma żadnego smaku — i bez czego żaden przepis nie działa?",
+        choices: [
+          { label: "💧 Woda", effect: () => { startDialog([{ speaker: b.name, img, voice: "lirili-allyline", text: "Tak. Woda. Składnik jest wasz, a ja idę z wami — powoli i pewnie, jak rzeka przez pustynię." }], () => act2Ally(id)); } },
+          { label: "🧂 Sól", effect: () => toast("🌵 Lirili: „Sól budzi smak, ale bez wody nie ma zupy. Pomyślcie jeszcze raz.”") },
+          { label: "⚔️ Walcz o Składnik", effect: () => act2Fight(id) },
+        ] },
+    ],
+    rhino: [
+      { speaker: b.name, img, voice: "rhino-intro", chant: "rhino", text: "Rhino Toasterino, Strażnik Chrupkości! W Mieście Tostów śniadanie jest prawem, a ja jestem jego nosorożcem. Bez Księgi Smaków tosty smakują jak karton. Rozgrzejcie miasto, a Składnik Legend będzie wasz." },
+      { speaker: "Marcin", img: "marcin", text: "NOSOROŻEC. TOSTER. Z TOSTAMI NA GRZBIECIE. I MAMY ROZGRZAĆ MIASTO. …Wiecie co? Po tym wszystkim śniadanie brzmi jak plan." },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Rhino odda Składnik Chrupkości, jeśli miasto znów zapachnie śniadaniem: przynieście mu 2 tosty z plecaka albo zapłaćcie 20 jajek na rozgrzanie piekarni. Walka też działa, ale chrupkość cierpi.",
+        choices: [
+          { label: "🍞 Oddaj 2 tosty z plecaka", effect: () => { if ((state.v6.inv.toast || 0) >= 2) { removeItem("toast", 2); act2Ally(id); } else toast("🍞 Brakuje tostów — zbierz je w Mieście Tostów"); } },
+          { label: "🥚 Zapłać 20🥚 na rozgrzanie piekarni", effect: () => { if (state.eggs >= 20) { state.eggs -= 20; act2Ally(id); } else toast("🥚 Za mało jajek"); } },
+          { label: "⚔️ Walcz o Składnik", effect: () => act2Fight(id) },
+        ] },
+    ],
+    orangutini: [
+      { speaker: b.name, img, voice: "orangutini-intro", chant: "orangutini", text: "Orangutini Ananasini, Strażnik Ognia! Wyspa, wulkan i ja — orangutan o sercu ananasa. Bez Księgi Smaków ogień nie przypieka, tylko grzeje. Udowodnijcie, że czujecie smak przygody, a Składnik jest wasz." },
+      { speaker: "Ogórczak", img: "ogorczak", text: "Orangutini, my już raz uratowaliśmy świat łyżką i przyjaźnią. Smak przygody czujemy codziennie. Wyścig po wyspie?" },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Wyścig z Kaczką-GPS o przyjaźń Orangutiniego — albo 2 kokosy z plecaka, albo walka. Wybierajcie, drużyno.",
+        choices: [
+          { label: "🦆 Wyścig po wyspie (mini-gra)", effect: () => { state.v6.brainrotPending = { id, mini: "race", act2: true }; startMini("race"); } },
+          { label: "🥥 Oddaj 2 kokosy", effect: () => { if ((state.v6.inv.coconut || 0) >= 2) { removeItem("coconut", 2); act2Ally(id); } else toast("🥥 Brakuje kokosów — zbierz je na wyspie"); } },
+          { label: "⚔️ Walcz o Składnik", effect: () => act2Fight(id) },
+        ] },
+    ],
+    blueberrinni: [
+      { speaker: b.name, img, voice: "blueberrinni-intro", chant: "blueberrinni", text: "Blueberrinni Octopusini, Strażnik Głębin. W głębinach smaki się nie gubią, bo woda wszystko pamięta. Księga Smaków zamarzła w Arce Frigo, a ja mam Składnik i osiem ramion do pomocy. Tylko nie pytajcie, które ramię jest które." },
+      { speaker: "Marcin", img: "marcin", text: "OŚMIORNICA. JAGODA. POD WODĄ. I MY TU ODDYCHAMY?! …Lucyfer, nie mów mi, że to normalne." },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Normalne nie, ale bezpieczne: Strażnik Głębin pozwala drużynie oddychać pod wodą. Oddajcie mu rybę z powierzchni jako prezent, a Składnik Głębi jest wasz.",
+        choices: [
+          { label: "🐟 Podaruj rybę z powierzchni", effect: () => { if (state.fish > 0) { state.fish--; act2Ally(id); } else toast("🐟 Brak ryby — złów ją w Porcie Smaków (G)"); } },
+          { label: "🥚 Zapłać 25🥚 w perłach", effect: () => { if (state.eggs >= 25) { state.eggs -= 25; act2Ally(id); } else toast("🥚 Za mało jajek"); } },
+          { label: "⚔️ Walcz o Składnik", effect: () => act2Fight(id) },
+        ] },
+    ],
+    frigo: [
+      { speaker: b.name, img, voice: "frigo-intro", chant: "frigo", text: "Frigo Camelo, kapitan Arki-Lodówki. Tak, zamroziłem Wielką Księgę Smaków. Nie ze złości — ze strachu. Nadchodzi Wielkie Zepsucie i tylko zamrożone smaki przetrwają. Zbierzcie Składniki, jeśli musicie. Księga i tak zostanie w lodzie." },
+      { speaker: "Marcin", img: "marcin", text: "WIELBŁĄD. LODÓWKA. KAPITAN. ZAMROZIŁ SMAK ŚWIATA, BO SIĘ BAŁ. …Piotrze, on brzmi jak indyk. Znowu ratujemy kogoś, kto się bał?" },
+      { speaker: "Piotr", img: "piotr", text: "Spokojnie, kapitanie. Smak, którego nikt nie próbuje, też znika. Tylko ciszej." },
+      { speaker: "Lucyfer", img: "lucyfer", text: `Frigo boi się, że świat zapomni prawdziwe smaki — jak indyk bał się zapomnienia. Mamy ${act2Seals()}/6 Składników. Przekonajcie go, że smaki żyją, gdy się nimi dzielimy — albo walczcie o Księgę.`,
+        choices: [
+          { label: "💬 „Smak żyje, gdy się nim dzielimy”", effect: () => {
+              if (act2Allies().length >= 3 || bondLevel() >= 3) {
+                startDialog([{ speaker: b.name, img, voice: "frigo-allyline", text: "…Dzielić, nie konserwować. Sto lat nikt mi tego nie powiedział — wszyscy tylko chcieli otwierać moją lodówkę. Księga jest wasza. I ja też płynę z wami, jeśli pozwolicie." }], () => act2Ally(id));
+              } else toast("🧊 Frigo: „Nie wierzę wam jeszcze. Zdobądźcie więcej sojuszników Strażników albo wzmocnijcie więź z Lucyferem.”");
+            } },
+          { label: "⚔️ Walcz o Księgę Smaków", effect: () => act2Fight(id) },
+          { label: "👋 Odejdź", effect: () => {} },
+        ] },
+    ],
+    giraffa: [
+      { speaker: b.name, img, voice: "giraffa-intro", chant: "giraffa", text: "Giraffa Celeste, Strażniczka Kuchni Świata. Z mojej szyi widać wszystkie smaki świata — i to, jak blakną bez Księgi. Przynieście Składniki Legend, a ugotujemy rzeczywistość od nowa." },
+      { speaker: "Lucyfer", img: "lucyfer", text: `Mamy ${act2Seals()}/6 Składników${state.act2.book ? " i Księgę Smaków" : ", ale bez Księgi Kuchnia nie ruszy"}. Giraffa odda ostatni Składnik, gdy drużyna będzie gotowa na finał.`,
+        choices: [
+          { label: "🦒 „Jesteśmy gotowi”", effect: () => { if (state.act2.book && act2Seals() >= 5) act2Ally(id); else toast("🍲 Giraffa: „Najpierw Księga i pięć Składników, drużyno. Kuchnia czeka.”"); } },
+          { label: "⚔️ Walcz o Składnik", effect: () => act2Fight(id) },
+          { label: "👋 Odejdź", effect: () => {} },
+        ] },
+    ],
+  };
+  if (!firstMet && intro[id] && intro[id][0]) delete intro[id][0].chant;
+  startDialog(intro[id] || [{ speaker: b.name, img, text: "…" }]);
+  return true;
+}
+function talkLucyferAct2() {
+  const q = state.act2.questIdx;
+  if (q === 0) {
+    startDialog([
+      { speaker: "Lucyfer 🐈‍⬛", img: "lucyfer", text: "Drużyno, mamy nowy problem i pachnie on… niczym. Dosłownie. Zupa smakuje jak woda, pierogi jak papier, a mapa świata blaknie, bo ktoś ukradł Wielką Księgę Smaków z Kuchni Świata." },
+      { speaker: "Marcin", img: "marcin", text: "ŚWIAT TRACI SMAK?! I KOLOR?! A my dopiero co uratowaliśmy północ! Czy ten świat nie może pobyć uratowany chociaż tydzień?!" },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Złodziejem jest Frigo Camelo, wielbłąd-lodówka i kapitan Arki. Zamroził Księgę, bo wierzy, że tylko zamrożone smaki przetrwają Wielkie Zepsucie. Boi się zapomnienia smaków — brzmi znajomo, prawda?" },
+      { speaker: "Piotr", img: "piotr", text: "Jak indyk. Spokojnie. Znam skrót przez archipelag." },
+      { speaker: "Lucyfer", img: "lucyfer", text: "Plan: zbieramy 6 Składników Legend od Strażników Smaku — Słodycz, Wodę, Chrupkość, Ogień, Głębię i Zapach — odzyskujemy Księgę z Arki i gotujemy smaki od nowa w Kuchni Świata. Ja prowadzę węchem: kot wyczuwa smaki, których nie widać. A wasze postępy z Aktu I zostają: poziom, umiejętności, ekwipunek i moja więź też.",
+        choices: [
+          { label: "🍲 „Gotujemy smaki świata od nowa”", effect: () => bond(6) },
+          { label: "🐟 „Najpierw ryba dla przewodnika”", effect: () => { if (state.fish > 0) { state.fish--; bond(8); state.care.happy = 100; toast("🐈‍⬛ Lucyfer: „Przewodnik nakarmiony. Węch ostry jak łyżka.”"); } else toast("🐟 Brak ryby — Lucyfer wzdycha teatralnie"); } },
+        ] },
+      { speaker: "Ogórczak", img: "ogorczak", text: "Czyli znów ratujemy świat, tylko tym razem od środka — od smaku. Razem, jak ogórki do słoika. Tylko tym razem słoik pachnie przyprawami!" },
+    ], advanceQuest);
+  } else {
+    startDialog([{ speaker: "Lucyfer 🐈‍⬛", img: "lucyfer", text: `Cel: ${quest().title}. ${quest().desc} Składniki Legend: ${act2Seals()}/6${state.act2.book ? " · Księga odzyskana" : ""}. Węch mówi: idziemy dobrze.` }]);
+  }
+}
+function act2InteractProp(prop) {
+  if (prop.label && prop.label.includes("Wielki Garnek")) {
+    if (state.act2.questIdx >= 14 && !state.act2.finished) { act2Finale(); return true; }
+    toast(`🍲 Wielki Garnek Świata czeka na Księgę i 6 Składników (${act2Seals()}/6${state.act2.book ? ", Księga jest" : ", Księgi brak"}).`);
+    return true;
+  }
+  if (prop.label && prop.label.includes("Koło sterowe")) {
+    toast("☸️ Koło sterowe Arki skrzypi lodem. Frigo: „Arka płynie tam, gdzie smaki nie psują się nigdy.”");
+    return true;
+  }
+  if (prop.label && prop.label.includes("Wodospad")) { toast("💦 Wodospad bananowy pachnie słodyczą. Chimpanzini: „Tu smakuje najlepiej!”"); return true; }
+  if (prop.label && prop.label.includes("Wulkan")) { toast("🌋 Wulkan przypraw dymi cynamonem. Orangutini: „Ogień bez Księgi tylko grzeje. Z Księgą — przypieka!”"); return true; }
+  if (prop.label && prop.label.includes("skrzynia")) {
+    if (!state.act2.chestOpened) { state.act2.chestOpened = true; state.eggs += 40; state.eggsTotal += 40; addItem("berry", 2); toast("🧰 Zatopiona skrzynia: +40🥚 i jagody z głębin!"); fanfare(); }
+    else toast("🧰 Skrzynia pusta. Głębiny oddały już swoje skarby.");
+    return true;
+  }
+  if (prop.img === "fontanna" && act2CharState("lirili").state === "ally") {
+    state.hearts = Math.min(state.maxHearts + 1, state.hearts + 1);
+    toast("💧 Oaza Lirili: woda znów smakuje jak woda. +serce");
+    burst(prop.x, prop.y - 60, "#7fd4ff", 18);
+    return true;
+  }
+  return false;
+}
+function act2Finale() {
+  if (act2Seals() < 6 || !state.act2.book) {
+    toast(`🍲 Kuchnia czeka: Składniki ${act2Seals()}/6${state.act2.book ? "" : ", brak Księgi Smaków"}.`);
+    return true;
+  }
+  const allies = act2Allies();
+  const careBonus = bondLevel() >= 3;
+  startDialog([
+    { speaker: "Giraffa Celeste", img: "brainrotGiraffa", voice: "giraffa-allyline", text: `Sześć Składników, Księga Smaków i drużyna, która nie poddała się, gdy świat smakował jak papier. Sojusznicy: ${allies.length ? allies.map((id) => ACT2_CHARS[id].name).join(", ") : "sama drużyna"}. Wielki Garnek czeka.` },
+    { speaker: "Lucyfer", img: "lucyfer", text: careBonus
+      ? "Węch mi mówi, że zupa wyjdzie idealnie — bo dbaliście o mnie przez całą drogę, a kot, o którego się dba, wyczuwa proporcje lepiej niż przepis. Wrzucamy Składniki: Słodycz, Wodę, Chrupkość, Ogień, Głębię i Zapach."
+      : "Wrzucamy Składniki: Słodycz, Wodę, Chrupkość, Ogień, Głębię i Zapach. Mój węch jest trochę głodny, ale drużyna da radę — jak zawsze." },
+    { speaker: "Frigo Camelo", img: "brainrotFrigo", text: "Zanim ugotujecie… jedna strona Księgi. Tylko jedna. Żebym mógł konserwować wspomnienia smaków, gdyby Wielkie Zepsucie naprawdę nadeszło. Albo przywróćcie wszystko od razu i pozwólcie mi nauczyć się dzielić." },
+    { speaker: "Marcin", img: "marcin", text: "DECZYJA O SMAKU ŚWIATA. ZNOWU MY. …Dobra. Dobra! Tylko mówcie powoli, bo to ważniejsze niż śniadanie. A śniadanie jest prawem." },
+    { speaker: "Piotr", img: "piotr", text: "Spokojnie. Smak wraca tak czy inaczej. Wybieramy tylko, jak zapamiętamy tę drogę.",
+      choices: [
+        { label: "🌈 Przywróć smaki od razu, w pełni", effect: () => { state.act2.ending = "full"; } },
+        { label: "📖 Oddaj Frigo jedną stronę na wspomnienia", effect: () => { state.act2.ending = "page"; } },
+      ] },
+    { speaker: "Ogórczak", img: "ogorczak", text: "Garnek bulgocze, kolory wracają na mapę, a zupa pachnie… zupą! Prawdziwą! Drużyno, ugotowaliśmy rzeczywistość od nowa!" },
+  ], winAct2);
+  return true;
+}
+function winAct2() {
+  state.act2.finished = true; state.mode = "win";
+  unlockAchievement("act2Win");
+  bellSound(); fanfare();
+  burst(state.player.x, state.player.y - 80, "#ffb347", 70);
+  const page = state.act2.ending === "page";
+  $("#pauseTitle").textContent = "🌈 Smaki świata uratowane!";
+  $("#pauseText").textContent = (page
+    ? "Frigo Camelo dostał jedną stronę Księgi Smaków i konserwuje na niej wspomnienia: smak pierwszego tostu, banan z dżungli i zupę, która znów smakuje jak zupa. Reszta świata gotuje w pełnych kolorach. "
+    : "Wielka Księga Smaków wróciła do Kuchni Świata w całości, a Frigo Camelo uczy się dzielić smakami zamiast je zamrażać. Arka-Lodówka wozi teraz lody dla całej drużyny. ")
+    + `Sojusznicy Strażników Smaku: ${act2Allies().length}/7 · Składniki Legend: ${act2Seals()}/6 · Więź z Lucyferem: poziom ${bondLevel()} · Wynik: ${state.score}. Piotr: „Wiedziałem, że będzie smacznie”. Marcin: „NIE WIEDZIAŁEŚ, ALE DOBRE!”`;
+  $("#ngPlusButton").hidden = false;
+  const ab = $("#act2Button"); if (ab) ab.hidden = true;
+  $("#pauseMenu").hidden = false;
+  renderAchievements(); saveGame(true);
+}
+function updateAct2Npc(npc, dt) {
+  const p = state.player;
+  const dp = Math.hypot(p.x - npc.x, p.y - npc.y);
+  npc.speechT = Math.max(0, npc.speechT - dt);
+  npc.greetCd = Math.max(0, npc.greetCd - dt);
+  npc.fxT = (npc.fxT ?? Math.random() * 2) - dt;
+  const near = dp < 260, t = state.time + npc.phase;
+  const wanderR = { chimpanzini: 170, lirili: 60, rhino: 120, orangutini: 150, blueberrinni: 130, frigo: 80, giraffa: 70 }[npc.id] || 100;
+  const speed = { chimpanzini: 2.6, lirili: .5, rhino: 1.6, orangutini: 1.4, blueberrinni: 1.1, frigo: .7, giraffa: .6 }[npc.id] || 1;
+  npc.phase += dt * (2 + speed);
+  const tx = near ? npc.homeX : npc.homeX + Math.cos(t * .5 * speed) * wanderR;
+  const ty = near ? npc.homeY : npc.homeY + Math.sin(t * .9 * speed) * wanderR * .38;
+  npc.facing = near ? (p.x >= npc.x ? 1 : -1) : (tx >= npc.x ? 1 : -1);
+  npc.x += (tx - npc.x) * Math.min(1, dt * (1 + speed));
+  npc.y += (ty - npc.y) * Math.min(1, dt * (1 + speed));
+  npc.moving = !near;
+  if (npc.fxT <= 0 && dp < 740) {
+    npc.fxT = .6;
+    const colors = { chimpanzini: "#ffe14d", lirili: "#7fd4ff", rhino: "#ffb347", orangutini: "#ff8a5c", blueberrinni: "#7a6cff", frigo: "#b8ecff", giraffa: "#ffd98a" };
+    burst(npc.x, npc.y - 110, colors[npc.id] || "#ffd23f", 3);
+  }
+  if (state.mode === "playing" && dp < 260 && npc.greetCd <= 0) {
+    npc.speech = CHARACTER_PROFILES[npc.id].catchphrase;
+    npc.speechT = 3.2; npc.greetCd = 30;
+  }
+  return true;
+}
+function drawAct2ZoneLife(time) {
+  const t = time / 1000, id = state.zoneId;
+  const R = (seed) => { const v = Math.sin(seed * 127.1) * 43758.5453; return v - Math.floor(v); };
+  if (["port", "jungle", "pineapple", "toasttown"].includes(id)) { // ptaki / mewy
+    ctx.strokeStyle = "rgba(20,26,48,.6)"; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+    for (let i = 0; i < 6; i++) {
+      const bx = ((R(i + 21) * 2600 + t * (36 + i * 7)) % 2700) - 150;
+      const by = 90 + R(i + 31) * 170 + Math.sin(t * 1.4 + i * 2) * 12;
+      const flap = Math.sin(t * 9 + i * 1.7) * 6;
+      ctx.beginPath(); ctx.moveTo(bx - 11, by - flap); ctx.quadraticCurveTo(bx - 4, by + 3, bx, by);
+      ctx.quadraticCurveTo(bx + 4, by + 3, bx + 11, by - flap); ctx.stroke();
+    }
+  }
+  if (id === "port" || id === "deep" || id === "ark") { // fale / bąbelki / refleksy wody
+    ctx.strokeStyle = "rgba(180,235,255,.45)"; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+    for (let i = 0; i < 44; i++) {
+      const wx = R(i + 101) * ZW + Math.sin(t * .9 + i * 2.1) * 26;
+      const wy = 560 + R(i + 111) * 470;
+      const len = 22 + R(i) * 52, ph = Math.sin(t * 2.2 + i * 1.9);
+      ctx.globalAlpha = .25 + .5 * Math.abs(ph);
+      ctx.beginPath(); ctx.moveTo(wx - len / 2, wy + ph * 2); ctx.lineTo(wx + len / 2, wy - ph * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    if (id === "deep") for (let i = 0; i < 36; i++) { // bąbelki w górę
+      const bx = R(i + 301) * ZW + Math.sin(t + i) * 18;
+      const by = 1050 - ((R(i + 311) * 900 + t * (26 + R(i) * 30)) % 950);
+      ctx.strokeStyle = "rgba(200,240,255,.55)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(bx, by, 3 + R(i + 5) * 6, 0, TAU); ctx.stroke();
+    }
+  }
+  if (id === "jungle" || id === "pineapple") { // liście i promienie
+    for (let i = 0; i < 5; i++) {
+      const lx = 260 + i * 460 + Math.sin(t * .24 + i * 1.8) * 70;
+      const grad = ctx.createLinearGradient(lx, 0, lx + 190, 640);
+      grad.addColorStop(0, "rgba(255,240,170,.13)"); grad.addColorStop(1, "rgba(255,240,170,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx + 95, 0); ctx.lineTo(lx + 300, 640); ctx.lineTo(lx + 130, 640); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(140,220,110,.75)";
+    for (let i = 0; i < 26; i++) {
+      const lx = (R(i + 41) * ZW + Math.sin(t * .8 + i) * 46 + t * 13) % ZW;
+      const ly = ((R(i + 51) * 760 + t * (17 + R(i) * 15)) % 820) + 60;
+      ctx.save(); ctx.translate(lx, ly); ctx.rotate(t * 1.6 + i);
+      ctx.beginPath(); ctx.ellipse(0, 0, 6, 2.8, 0, 0, TAU); ctx.fill(); ctx.restore();
+    }
+    if (id === "pineapple") for (let i = 0; i < 16; i++) { // dym wulkanu
+      const u = (t * .08 + R(i + 401)) % 1;
+      ctx.fillStyle = `rgba(200,190,190,${.20 * (1 - u)})`;
+      ctx.beginPath(); ctx.arc(1750 + Math.sin(u * 6 + i) * 30 + u * 90, 430 - u * 300, 16 + u * 52, 0, TAU); ctx.fill();
+    }
+  }
+  if (id === "desert") { // piasek na wietrze + migotanie oazy
+    ctx.fillStyle = "rgba(255,225,170,.5)";
+    for (let i = 0; i < 40; i++) {
+      const sx = (R(i + 501) * ZW + t * (60 + R(i) * 60)) % ZW;
+      const sy = 420 + R(i + 511) * 560 + Math.sin(t * 2 + i) * 10;
+      ctx.beginPath(); ctx.arc(sx, sy, 1.9, 0, TAU); ctx.fill();
+    }
+  }
+  if (id === "toasttown" || id === "kitchen") { // para z piekarni / garnka
+    for (let i = 0; i < 20; i++) {
+      const u = (t * .09 + R(i + 601)) % 1;
+      const sx = (id === "kitchen" ? 1500 : 500 + (i % 3) * 700) + Math.sin(u * 7 + i) * 24 + u * 50;
+      ctx.fillStyle = `rgba(250,245,235,${.18 * (1 - u)})`;
+      ctx.beginPath(); ctx.arc(sx, 380 - u * 260, 14 + u * 46, 0, TAU); ctx.fill();
+    }
+  }
+  if (id === "ark") { // śnieg i mroźna mgła
+    ctx.fillStyle = "rgba(240,250,255,.85)";
+    for (let i = 0; i < 50; i++) {
+      const sx = (R(i + 701) * ZW + Math.sin(t + i) * 30 + t * 14) % ZW;
+      const sy = ((R(i + 711) * 900 + t * (24 + R(i) * 26)) % 980) + 40;
+      ctx.beginPath(); ctx.arc(sx, sy, 2.2, 0, TAU); ctx.fill();
+    }
+  }
+}
+/* --- Animacja przejścia Akt I -> Akt II: mapa blaknie, atrament
+       przepisów zalewa ją i układa w archipelag w pełnych kolorach --- */
+let actTransition = null;
+function startAct2Transition() {
+  ensureAudio();
+  actTransition = { t: 0, dur: ptReduced() ? 1.6 : 6.4, done: false };
+  state.mode = "actTransition";
+  stopMapAnim(); $("#worldMap").hidden = true;
+  $("#titleScreen").hidden = true; $("#pauseMenu").hidden = true; $("#hud").hidden = false;
+  if (!musicTimer) musicTimer = setInterval(musicTick, 230);
+  fanfare();
+}
+function skipActTransition() {
+  if (actTransition && actTransition.t > 1) actTransition.t = actTransition.dur;
+}
+function finishActTransition() {
+  actTransition = null;
+  state.act = 2;
+  state.act2.started = true;
+  if (state.v6) state.v6.dayT = 8; // świt po Pasterce: Port Smaków budzi się do życia
+  unlockAchievement("act2Start");
+  if (!state.unlocked.includes("port")) state.unlocked.push("port");
+  state.mode = "playing";
+  travelTo(state.act2.lastZone2 && zoneById(state.act2.lastZone2) ? state.act2.lastZone2 : "port", false, { instant: true });
+  bigBanner("🍲 AKT II — WIELKA KSIĘGA SMAKÓW 🍲", 2.6);
+  saveGame(true);
+  if (state.act2.questIdx === 0) setTimeout(() => { if (state.mode === "playing") talkLucyferAct2(); }, 900);
+}
+function drawActTransition(time) {
+  const tr = actTransition; if (!tr) return;
+  const W = view.w, H = view.h, k = clamp(tr.t / tr.dur, 0, 1);
+  ctx.save();
+  ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+  const cover = (img, alpha, gray) => {
+    if (!imgReady(img)) return;
+    const sc = Math.max(W / imgW(img), H / imgH(img));
+    const w = imgW(img) * sc, h = imgH(img) * sc;
+    ctx.globalAlpha = alpha;
+    try { ctx.filter = gray > 0 ? `grayscale(${gray}) sepia(${gray * .4})` : "none"; } catch (_) {}
+    ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    try { ctx.filter = "none"; } catch (_) {}
+    ctx.globalAlpha = 1;
+  };
+  // faza 1: mapa Aktu I blaknie i traci kolor
+  const fade1 = clamp(k / .34, 0, 1);
+  ctx.fillStyle = "#0a1020"; ctx.fillRect(0, 0, W, H);
+  cover(images.mapAct1, 1, fade1);
+  // faza 2: atrament przepisów zalewa mapę falami od dołu
+  const flood = clamp((k - .3) / .38, 0, 1);
+  if (flood > 0) {
+    const level = H * (1 - flood * 1.08);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 24) ctx.lineTo(x, level + Math.sin(x / 90 + time / 260) * 16 + Math.sin(x / 37 + time / 170) * 7);
+    ctx.lineTo(W, H); ctx.closePath(); ctx.clip();
+    cover(images.mapAct2, 1, 0);
+    ctx.fillStyle = "rgba(20,90,140,.25)"; ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    // piana i iskry smaków na linii fali
+    for (let i = 0; i < 46; i++) {
+      const seed = i * 61.7;
+      const x = (seed % 1) * W + Math.sin(time / 300 + seed) * 20;
+      const y = level + Math.sin(x / 90 + time / 260) * 16 - (seed % 40);
+      ctx.fillStyle = `hsla(${(i * 47 + time / 14) % 360},95%,72%,.85)`;
+      ctx.beginPath(); ctx.arc(x, y, 2.6 + (seed % 3), 0, TAU); ctx.fill();
+    }
+  }
+  // faza 3: archipelag w pełnych kolorach + tytuł
+  const titleK = clamp((k - .68) / .2, 0, 1);
+  if (titleK > 0) {
+    ctx.fillStyle = `rgba(6,10,24,${.42 * titleK})`; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = titleK; ctx.textAlign = "center";
+    ctx.fillStyle = "#ffd98a"; ctx.font = `900 ${Math.round(H * .052)}px system-ui`;
+    ctx.fillText("AKT II", W / 2, H * .42);
+    ctx.fillStyle = "#ffffff"; ctx.font = `900 ${Math.round(H * .068)}px system-ui`;
+    ctx.fillText("Wielka Księga Smaków", W / 2, H * .52);
+    ctx.font = `${Math.round(H * .028)}px system-ui`; ctx.fillStyle = "#ffe9c4";
+    ctx.fillText("Świat traci smak i kolor. Drużyna gotuje rzeczywistość od nowa.", W / 2, H * .6);
+    ctx.globalAlpha = 1;
+  }
+  if (k < .3) {
+    ctx.globalAlpha = Math.sin(clamp(k / .3, 0, 1) * Math.PI); ctx.textAlign = "center";
+    ctx.fillStyle = "#ffffff"; ctx.font = `700 ${Math.round(H * .034)}px system-ui`;
+    ctx.fillText("Po finale… zupa zaczęła smakować jak woda.", W / 2, H * .86);
+    ctx.globalAlpha = 1;
+  }
+  if (tr.t > 1 && k < 1) {
+    ctx.globalAlpha = .75; ctx.textAlign = "right"; ctx.fillStyle = "#ffffff";
+    ctx.font = `${Math.round(H * .024)}px system-ui`;
+    ctx.fillText("klik / klawisz — pomiń", W - 22, H - 20);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+function enterAct2() {
+  const save = loadSave();
+  if (!act2Unlocked(save)) {
+    toast("🔒 Akt II odblokuje się po ukończeniu Aktu I (finał w Bazylice).");
+    return false;
+  }
+  if (!state || state.mode === "title") { applySave(save); }
+  if (state.act === 2 && state.act2.started) { // kontynuacja Aktu II bez animacji
+    state.mode = "playing";
+    $("#titleScreen").hidden = true; $("#hud").hidden = false; $("#pauseMenu").hidden = true;
+    if (!musicTimer) musicTimer = setInterval(musicTick, 230);
+    travelTo(zoneById(state.zoneId) && zoneById(state.zoneId).act === 2 ? state.zoneId : "port", false, { instant: true });
+    return true;
+  }
+  state.act2.lastZone1 = state.zoneId && zoneById(state.zoneId) && zoneById(state.zoneId).act !== 2 ? state.zoneId : "basilica";
+  startAct2Transition();
+  return true;
+}
+function switchAct(target) {
+  if (target === state.act) return;
+  if (target === 2) { enterAct2(); return; }
+  state.act2.lastZone2 = state.zoneId;
+  state.act = 1;
+  stopMapAnim(); $("#worldMap").hidden = true;
+  if (state.mode === "map") state.mode = "playing";
+  travelTo(state.act2.lastZone1 || "basilica", false, { instant: true });
+  toast("🌙 Akt I — Ziarno Północy. Postępy Aktu II zachowane.");
+  saveGame(true);
+}
 
 /* Przyciski 6.0 */
 $("#journalButton").onclick = () => toggleV6Panel("journal");
@@ -5957,6 +7024,11 @@ state.mode = "title";
 resize();
 syncSettingsUi();
 if (loadSave()) $("#continueButton").hidden = false;
+{ const at = $("#act2TitleButton");
+  if (at) { const unlocked = act2Unlocked();
+    at.hidden = false;
+    at.textContent = unlocked ? "🍲 Akt II: Wielka Księga Smaków" : "🔒 Akt II (ukończ Akt I)";
+    at.classList.toggle("locked", !unlocked); } }
 { const bt = bestTime(); if (bt) $("#bestTime").textContent = `⏱️ Najlepszy czas przejścia: ${fmtTime(bt)} — pobijesz go?`; }
 renderParty();
 requestAnimationFrame(loop);
@@ -5986,4 +7058,9 @@ window.__game = {
   useAllyPower, nextAllyPowerId, startBrainrotTrial, finishBrainrotTrial, triggerSahur, updateV8,
   addHazard, damageEnemy, enemySpecialId, combatThreat, musicTick, codexStatus, speakSetka, stopSetkaVoice, renderSetka,
   SIGNATURE_VOICES, playSignatureVoice, applyHudSettings, toggleHud, settings, stopSignatureVoice, preloadSignatureVoices, collectPickup, updateNpcs, updateEnemies, movePlayer,
+  // wersja 9.0 Akt II
+  QUESTS2, ACT2_CHARS, act2CharState, act2Seals, act2Allies, act2Ally, act2Fight, act2Talk, act2Finale, winAct2,
+  enterAct2, switchAct, act2Unlocked, defaultAct2State, mergeAct2State, serializeAct2, drawMapAnim, drawMapAnim2,
+  MAP2_SHIP_ROUTE, startAct2Transition, finishActTransition, applySave, serializeState,
+  get actTransition() { return actTransition; },
 };
