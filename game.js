@@ -922,7 +922,7 @@ function updatePickups(dt) {
 }
 function nearestInteract() {
   const p = state.player;
-  let best = null, bestD = 215;
+  let best = null, bestD = 300;
   for (const npc of zone().npcs) {
     const d = Math.hypot(p.x - npc.x, p.y - npc.y);
     if (d < bestD) { bestD = d; best = { type: "npc", npc, label: `Porozmawiaj: ${npc.name}` }; }
@@ -943,7 +943,17 @@ function nearestInteract() {
 }
 function doInteract() {
   if (state.mode === "dialog") return advanceDialog();
-  if (state.mode !== "playing" || !state.interactTarget) return;
+  if (state.mode !== "playing") return;
+  if (!state.interactTarget) {
+    // Łatwiejszy dialog: E w pobliżu celu zadania też działa
+    const q = quest();
+    if (q.zone === state.zoneId && Math.hypot(state.player.x - q.target.x, state.player.y - q.target.y) < 460) {
+      let npc = null, nd = 1e9;
+      for (const n of zone().npcs) { const d = Math.hypot(n.x - q.target.x, n.y - q.target.y); if (d < nd) { nd = d; npc = n; } }
+      if (npc && nd < 320) return talkNpc(npc);
+    }
+    return;
+  }
   const t = state.interactTarget;
   if (t.type === "npc") talkNpc(t.npc);
   else if (t.type === "prop") interactProp(t.prop);
