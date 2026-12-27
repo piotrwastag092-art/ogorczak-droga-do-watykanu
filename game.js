@@ -3863,26 +3863,41 @@ function drawMapAnim(now) {
     c.restore();
   }
 
-  // --- Pociąg z malowanej mapy jedzie po torach w górach ---
+  // --- Pociąg 1:1 po torze: każdy wagon osobno, perspektywa 3D ---
   const trainCycle = (tt * .02) % 1;
   const tu = trainCycle < .5 ? trainCycle * 2 : 2 - trainCycle * 2;
   const tBack = trainCycle >= .5;
-  const tp = mapCurve(MAP_TRAIN_ROUTE, tu);
   if (MAP_ANIM.trainImg && MAP_ANIM.trainImg.complete && MAP_ANIM.trainImg.naturalWidth) {
-    const img = MAP_ANIM.trainImg;
-    const len = W * .205, hgt = len * img.naturalHeight / img.naturalWidth;
-    // kąt toru: sprite jedzie w lewo; przy powrocie odwracamy
-    const ang = Math.atan2(.175 * H, .16 * W); // nachylenie toru na wiadukcie
-    c.save(); c.translate(X(tp.x), Y(tp.y));
-    c.rotate(tBack ? ang : -ang);
-    if (tBack) c.scale(-1, 1);
-    c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 6 * S; c.shadowOffsetY = 3 * S;
-    c.drawImage(img, -len / 2, -hgt * .94, len, hgt);
-    c.restore();
+    const img = MAP_ANIM.trainImg, NW = img.naturalWidth, NH = img.naturalHeight;
+    // segmenty sprite'a: lokomotywa + 4 wagony (ułamki szerokości)
+    const segs = [[0,.345],[.345,.51],[.51,.675],[.675,.835],[.835,1]];
+    const trainU = .82; // długość pociągu jako ułamek trasy toru
+    // środek lokomotywy: od tunelu (u=0) do końca toru (u=1)
+    const locoU = .06 + tu * .88;
+    const order = tBack ? [4,3,2,1,0] : [0,1,2,3,4];
+    for (const si of order) {
+      const [f0, f1] = segs[si], fw = f1 - f0;
+      // przesunięcie środka segmentu za lokomotywą wzdłuż toru
+      const behind = (f0 + fw / 2 - segs[0][1] / 2) * trainU;
+      const u = clamp(locoU + (tBack ? behind : -behind), 0, 1);
+      const p = mapCurve(MAP_TRAIN_ROUTE, u);
+      const pA = mapCurve(MAP_TRAIN_ROUTE, clamp(u - .02, 0, 1));
+      const pB = mapCurve(MAP_TRAIN_ROUTE, clamp(u + .02, 0, 1));
+      // kąt styczny toru w pikselach mapy
+      let ang = Math.atan2((pB.y - pA.y) / 100 * H, (pB.x - pA.x) / 100 * W);
+      // perspektywa: bliżej końca toru (niżej) pociąg większy, przy tunelu mniejszy
+      const persp = .68 + .42 * u;
+      const len = W * .205 * fw * persp / .91, hgt = len * NH / (NW * fw);
+      c.save(); c.translate(X(p.x), Y(p.y));
+      if (tBack) { c.rotate(ang + Math.PI); c.scale(-1, 1); }
+      else c.rotate(ang + Math.PI); // sprite jedzie w lewo, tor prowadzi w dół-lewo
+      c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 5 * S; c.shadowOffsetY = 3 * S;
+      c.drawImage(img, f0 * NW, 0, fw * NW, NH, -len / 2, -hgt * .94, len, hgt);
+      c.restore();
+    }
   }
-  // para z komina lokomotywy (przód pociągu)
   if (!reduced && Math.random() < .4 && MAP_ANIM.steam.length < 30) {
-    const front = mapCurve(MAP_TRAIN_ROUTE, clamp(tu + (tBack ? -.09 : .09), 0, 1));
+    const front = mapCurve(MAP_TRAIN_ROUTE, clamp(.06 + tu * .88, 0, 1));
     MAP_ANIM.steam.push({ x: front.x, y: front.y - 3.4, life: 0, r: 1.6 + Math.random() * 1.6 });
   }
   MAP_ANIM.steam = MAP_ANIM.steam.filter((s) => s.life < 2.4);
@@ -3893,13 +3908,33 @@ function drawMapAnim(now) {
   }
 
   if (!reduced && !$("#worldMap").hidden) MAP_ANIM.raf = requestAnimationFrame(drawMapAnim);
+  startMapMusic();
 }
 function startMapAnim() {
   if (!MAP_ANIM.trainImg) { MAP_ANIM.trainImg = new Image(); MAP_ANIM.trainImg.src = "assets/pociag-mapa.png"; }
   stopMapAnim(); MAP_ANIM.t0 = performance.now(); MAP_ANIM.steam = []; MAP_ANIM.leaves = [];
   MAP_ANIM.raf = requestAnimationFrame(drawMapAnim);
+  startMapMusic();
 }
-function stopMapAnim() { if (MAP_ANIM.raf) cancelAnimationFrame(MAP_ANIM.raf); MAP_ANIM.raf = 0; }
+function stopMapAnim() { if (MAP_ANIM.raf) cancelAnimationFrame(MAP_ANIM.raf); MAP_ANIM.raf = 0; stopMapMusic(); }
+/* Magiczna kurczakowa brainrot-muzyczka mapy: harfa + gdakanie + dzwonki */
+let mapMusicTimer = null, mapMusicStep = 0;
+function startMapMusic() {
+  if (!settings.music || mapMusicTimer) return;
+  ensureAudio();
+  const harp = [523, 659, 784, 1047, 784, 880, 1047, 1319, 1175, 1047, 880, 784, 659, 587, 659, 784];
+  const bass = [131, 0, 196, 0, 147, 0, 220, 0, 131, 0, 196, 0, 165, 0, 196, 0];
+  mapMusicTimer = setInterval(() => {
+    if (!settings.music) return;
+    const i = mapMusicStep++ % 16;
+    beep(harp[i], .34, "triangle", .05);
+    beep(harp[i] * 2, .2, "sine", .018);
+    if (bass[i]) beep(bass[i], .4, "sine", .055);
+    if (i % 4 === 2) cluck(); // ko ko!
+    if (i === 0 || i === 8) beep(1568, .5, "sine", .025); // magiczny dzwonek
+  }, 235);
+}
+function stopMapMusic() { if (mapMusicTimer) clearInterval(mapMusicTimer); mapMusicTimer = null; }
 
 /* ---------- Audio: efekty + muzyka proceduralna ---------- */
 let audioCtx = null, musicTimer = null, musicStep = 0;
