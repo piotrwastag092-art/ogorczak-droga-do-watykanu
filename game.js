@@ -1,6 +1,6 @@
 "use strict";
 /*
-  Ogórczak: Droga do Watykanu — Ziarno Północy (wersja 5.0)
+  Ogórczak: Droga do Watykanu — Ziarno Północy (wersja 8.0)
   Przygodowy otwarty świat 2.5D: 8 stref, swobodny ruch w 4 kierunkach,
   dialogi z wyborami, zadania, walka łyżką, opieka nad kotem Lucyferem,
   animacje proceduralne, żyjący NPC, pogoda i cykl światła, mini-gry,
@@ -66,7 +66,7 @@ const ZW = 2400, ZH = 1100;
 const P = (img, x, y, w, r = 46, label = "") => ({ img, x, y, w, r, label });
 const NPC = (id, name, img, x, y, emoji = "") => ({ id, name, img, x, y, emoji, homeX: x, homeY: y, phase: Math.random() * TAU, tx: x, ty: y, wanderT: 1 + Math.random() * 3, pauseT: 0, facing: 1, moving: false, speech: "", speechT: 0, greetCd: 0 });
 const PK = (kind, x, y) => ({ kind, x, y, taken: false, phase: Math.random() * TAU });
-const EN = (kind, x, y) => ({ kind, x, y, homeX: x, homeY: y, hp: 0, maxHp: 0, alive: true, phase: Math.random() * TAU, hurt: 0, touchCd: 0, vx: 0, vy: 0, facing: 1, chargeT: 0, telegraphT: 0, chargeCd: 2 + Math.random() * 2, chargeDx: 0, chargeDy: 0, peckT: Math.random() * 3 });
+const EN = (kind, x, y) => ({ kind, x, y, homeX: x, homeY: y, hp: 0, maxHp: 0, alive: true, phase: Math.random() * TAU, hurt: 0, touchCd: 0, vx: 0, vy: 0, facing: 1, chargeT: 0, telegraphT: 0, chargeCd: 2 + Math.random() * 2, chargeDx: 0, chargeDy: 0, peckT: Math.random() * 3, powerCd: 2.2 + Math.random() * 2.4, powerT: 0, powerKind: "", powerX: x, powerY: y, powerDx: 1, powerDy: 0, stunT: 0, rootT: 0, slowT: 0, alpha: 1 });
 
 function zoneEggs(n, seed) {
   const out = [];
@@ -238,6 +238,10 @@ const ACHIEVEMENTS = [
   ["brainrotAlly", "🌀 Przyjaciel absurdu", "Zdobądź sojusznika z Rady Absurdu"],
   ["brainrotDefeat", "⚔️ Pogromca memów", "Pokonaj postać z Rady Absurdu"],
   ["council", "👑 Rada Absurdu", "Zdobądź 5 sojuszników Rady Absurdu i zobacz specjalny finał"],
+  ["allyPower", "🌀 Moc sojusznika", "Przywołaj moc Rady Absurdu klawiszem X"],
+  ["powerTrial", "🏅 Próba Mocy", "Ukończ próbę mocy sojusznika Rady Absurdu"],
+  ["sahur", "🌅 Godzina Sahur", "Zbierz ziarno podczas Godziny Sahur Tunga Tunga"],
+  ["codex", "📖 Kodeks Absurdu", "Poznaj wszystkie postacie z kodeksu w kolekcjach"],
 ];
 const DIFF = {
   easy: { label: "Łatwy", enemySpeed: .7, enemyHp: .7, damage: 1, hearts: 5, chase: 240 },
@@ -263,7 +267,7 @@ let keys = new Set();
 let joy = { x: 0, y: 0, active: false };
 let particles = [], floaters = [];
 let staticCanvas = null, staticDirty = true, vignetteCanvas = null;
-let settings = { difficulty: "normal", quality: "high", music: true, sound: true, fps: false, shake: true,
+let settings = { difficulty: "normal", quality: "high", music: true, sound: true, voice: true, fps: false, shake: true,
   textScale: 1, highContrast: false,
   keymap: { interact: "e", attack: "j", overdrive: "f", activities: "g", photo: "p", switchHero: "q", map: "m", inventory: "i", journal: "tab" } };
 try { Object.assign(settings, JSON.parse(localStorage.getItem("ogorczak-settings") || "{}")); } catch (_) {}
@@ -272,7 +276,7 @@ const saveSettings = () => { try { localStorage.setItem("ogorczak-settings", JSO
 function freshState() {
   return {
     mode: "title", zoneId: "farm", questIdx: 0, heroIdx: 0,
-    player: { x: 420, y: 760, vx: 0, vy: 0, facing: 1, moving: false, invuln: 0, attackCd: 0, attackT: 0, abilityCd: 0, freezeT: 0, dashT: 0, animPhase: 0, stepT: 0, slipX: 0, slipY: 0 },
+    player: { x: 420, y: 760, vx: 0, vy: 0, facing: 1, moving: false, invuln: 0, attackCd: 0, attackT: 0, abilityCd: 0, freezeT: 0, dashT: 0, animPhase: 0, stepT: 0, slipX: 0, slipY: 0, stunT: 0, rootT: 0, slowT: 0 },
     trail: [], heading: { x: 1, y: 0 },
     companions: [
       { x: 350, y: 800, vx: 0, vy: 0, facing: 1, moving: false, phase: 0, wanderT: 2, wx: 0, wy: 0 },
@@ -293,7 +297,7 @@ function freshState() {
     mini: null, photo: false, ngPlus: 0,
     feathersFound: [], hitStop: 0, slowmoT: 0, shake: 0,
     footprints: [], ambient: [], catGiftT: 55, cluckT: 14, bannerT: 0,
-    v6: defaultV6State(),
+    v6: defaultV6State(), v8: defaultV8State(),
   };
 }
 function zone() { return zoneById(state.zoneId); }
@@ -309,7 +313,7 @@ function serializeState() {
       hasSeed: state.hasSeed, hasKey: state.hasKey, care: state.care, unlocked: state.unlocked,
       notes: state.notes, candlesLit: state.candlesLit, achievements: state.achievements,
       ngPlus: state.ngPlus, feathersFound: state.feathersFound, overdriveMeter: state.overdrive.meter,
-      v6: serializeV6(), slot: state.v6.slot || 1,
+      v6: serializeV6(), v8: serializeV8(), slot: state.v6.slot || 1,
       x: state.player.x, y: state.player.y,
   };
 }
@@ -350,6 +354,7 @@ function applySave(save) {
   });
   state.overdrive.meter = clamp(save.overdriveMeter || 0, 0, 100);
   state.v6 = mergeV6State(save.v6);
+  state.v8 = mergeV8State(save.v8);
   if (save.slot) state.v6.slot = save.slot;
   if (save.care) Object.assign(state.care, save.care);
   if (Number.isFinite(save.x) && Number.isFinite(save.y)) { state.player.x = save.x; state.player.y = save.y; }
@@ -376,10 +381,10 @@ function placeTeamAroundPlayer() {
 }
 function resetZoneEntities() {
   for (const z of ZONES) {
-    for (const e of z.enemies) { e.alive = true; e.x = e.homeX; e.y = e.homeY; e.hp = 0; e.chargeT = 0; e.telegraphT = 0; }
+    for (const e of z.enemies) { e.alive = true; e.x = e.homeX; e.y = e.homeY; e.hp = 0; e.chargeT = 0; e.telegraphT = 0; e.powerT = 0; e.powerCd = 2.2 + Math.random() * 2.4; e.stunT = 0; e.rootT = 0; e.slowT = 0; e.alpha = 1; }
     for (const n of z.npcs) { n.x = n.homeX; n.y = n.homeY; n.tx = n.homeX; n.ty = n.homeY; n.speechT = 0; }
-    if (z.boss) { z.boss.alive = state.questIdx <= 8; z.boss.x = z.boss.homeX; z.boss.y = z.boss.homeY; z.boss.hp = 0; z.boss.summoned = false; }
-    if (z.sideBoss) { const bd = state.v6 && state.v6.bossesDefeated[z.sideBoss.bossId]; z.sideBoss.alive = !bd; z.sideBoss.x = z.sideBoss.homeX; z.sideBoss.y = z.sideBoss.homeY; z.sideBoss.hp = 0; z.sideBoss.summoned = false; z.sideBoss.phase2 = false; }
+    if (z.boss) { z.boss.alive = state.questIdx <= 8; z.boss.x = z.boss.homeX; z.boss.y = z.boss.homeY; z.boss.hp = 0; z.boss.summoned = false; z.boss.powerT = 0; z.boss.powerCd = 3; z.boss.stunT = 0; z.boss.rootT = 0; z.boss.slowT = 0; z.boss.alpha = 1; }
+    if (z.sideBoss) { const bd = state.v6 && state.v6.bossesDefeated[z.sideBoss.bossId]; z.sideBoss.alive = !bd; z.sideBoss.x = z.sideBoss.homeX; z.sideBoss.y = z.sideBoss.homeY; z.sideBoss.hp = 0; z.sideBoss.summoned = false; z.sideBoss.phase2 = false; z.sideBoss.powerT = 0; z.sideBoss.powerCd = 3; z.sideBoss.stunT = 0; z.sideBoss.rootT = 0; z.sideBoss.slowT = 0; z.sideBoss.alpha = 1; }
   }
   staticDirty = true;
   if (typeof ensureDefeatedTurkey === "function") ensureDefeatedTurkey();
@@ -438,24 +443,117 @@ const SETKA_ROLES = {
   ballerina: "Rada Absurdu · supermarket", cappuccino: "Rada Absurdu · nocny pociąg",
   patapim: "Rada Absurdu · katakumby", bombardiro: "Rada Absurdu · Plac św. Piotra",
 };
+/* 8.0: osobowość, moc, ruch i głos każdej postaci z filmową sceną. */
+const CHARACTER_PROFILES = {
+  tungtung: { name: "Tung Tung Tung Sahur", emoji: "🪵", catchphrase: "TUNG. TUNG. TUNG… SAHUR!",
+    personality: "Punktualny, życzliwy i uparty drewniany budzik. Wierzy, że nikt nie powinien zaspać ani na sahur, ani na ratowanie północy.",
+    power: "Echo kentungana: rytmiczna fala dźwiękowa ogłusza i odrzuca wrogów; uderzenie kijem działa jak dzwon alarmowy.",
+    movement: "Sztywne kołysanie jak nakręcana zabawka i stukanie kijem w trzech uderzeniach.",
+    trial: "Zbierz 6 nut echa, zanim ucichnie rytm lasu.", voice: { pitch: .45, rate: .82, volume: 1 } },
+  tralalero: { name: "Tralalero Tralala", emoji: "🦈", catchphrase: "Tralalero tralala~!",
+    personality: "Pewny siebie rekin w niebieskich sneakersach. Uwielbia wyścigi, swagger i melodię, która zostaje w głowie na cały dzień.",
+    power: "Sprint na trzech nogach, wysokie skoki i soniczne ugryzienie; w wodzie i na lądzie jest tak samo szybki.",
+    movement: "Podskakujący bieg z płetwą machającą jak ręką i śpiewanymi nutkami.",
+    trial: "Dotknij 5 checkpointów wyścigu nad jeziorem.", voice: { pitch: 1.05, rate: 1.08, volume: .95 } },
+  ballerina: { name: "Ballerina Cappuccina", emoji: "🩰", catchphrase: "Pirouette, drużyno — rytm północy nie poczeka.",
+    personality: "Słodka romantyczka i diva w jednym: gracja baletnicy, serce artystki i przekonanie, że supermarket też jest sceną. Żona Cappuccino Assassino.",
+    power: "Wir espresso przyciąga i odrzuca, grand jeté przecina powietrze, a Espresso Beam błyszczy jak reflektor.",
+    movement: "Ciągłe obroty na palcach, pointy i iskry espresso wokół tutu.",
+    trial: "Zbierz 6 iskier espresso w rytmie tańca.", voice: { pitch: 1.65, rate: .94, volume: .9 } },
+  cappuccino: { name: "Cappuccino Assassino", emoji: "☕", catchphrase: "Sips quietly. Destroys completely.",
+    personality: "Cichy, gorzki i zdeterminowany cappuccino-ninja. Mąż Balleriny; mało mówi, ale dotrzymuje kontraktu co do słowa.",
+    power: "Dash między cieniami, teleport za plecy przeciwnika i precyzyjne cięcia dwiema katanami.",
+    movement: "Znika w cieniu i pojawia się krótkimi dashami, zostawiając smugę pianki.",
+    trial: "Pokonaj 4 cieniowe kury najemnika.", voice: { pitch: .55, rate: .72, volume: .82 } },
+  patapim: { name: "Brr Brr Patapim", emoji: "🌳", catchphrase: "Brr brr… Patapim.",
+    personality: "Małpa-drzewo i strażnik lasu. Ani dobry, ani zły: cichy, masywny i cierpliwy, dopóki ktoś nie obudzi korzeni.",
+    power: "Korzenie unieruchamiają, a mroźny puls obniża temperaturę i spowalnia wszystkich w zasięgu.",
+    movement: "Powolne kołysanie koroną, bujający się długi nos, liście i chłodna mgiełka.",
+    trial: "Zbierz 5 liści przebaczenia w katakumbach.", voice: { pitch: .3, rate: .62, volume: .95 } },
+  bombardiro: { name: "Bombardiro Crocodilo", emoji: "🐊", catchphrase: "BOMBARDIRO CROCODILO!",
+    personality: "Chaotyczny krokodyl-bombowiec i rywal Tralalero. Głośny jak alarm, ale po stu latach warty najbardziej marzy o spokoju.",
+    power: "Lata, nurkuje i zrzuca bomby obszarowe bez ostrzeżenia; ugryzienie kończy to, czego nie skończył nalot.",
+    movement: "Krąży wysoko nad ziemią ze śmigłem, cieniem i nagłymi nurkowaniami.",
+    trial: "Zbierz 5 jajek-celów z placu, zanim opadnie kurz.", voice: { pitch: .72, rate: 1.22, volume: 1 } },
+  indyk: { name: "Boss-indyk", emoji: "🦃", catchphrase: "Sto lat byłem strażnikiem. Potem… tylko indykiem, który się bał.",
+    personality: "Dawny strażnik o zranionej dumie. Ukradł Ziarno ze strachu przed zapomnieniem, nie z chęci władzy.",
+    power: "Wachlarz ogona, gdacząca fala i ciężka szarża; przyzywa kury, gdy czuje się osaczony.",
+    movement: "Dumnie rozkłada ogon, grzebie nogą i szarżuje z opuszczoną głową.",
+    trial: "Pokonany na Księżycu; jego próbą jest przebaczenie.", voice: { pitch: .85, rate: .9, volume: .95 } },
+  ges: { name: "Gęś-kontrolerka", emoji: "🪿", catchphrase: "Bileciki do kontroli. Serce — bezterminowo.",
+    personality: "Urzędowa strażniczka reguł z poczuciem winy. Raz przepuściła indyka bez biletu, bo płakał, i od stu lat próbuje to naprawić.",
+    power: "Kasownik biletów, gwizdek odprawiający falę i szyja-telegraf przed precyzyjną szarżą.",
+    movement: "Maszeruje jak konduktor, wyciąga szyję i kasuje niewidzialne bilety.",
+    trial: "Jej próbą była prawda: wyznanie i oddanie drugiej Łyżki.", voice: { pitch: 1.18, rate: .96, volume: .92 } },
+  krolowa: { name: "Królowa Gęś", emoji: "👑", catchphrase: "Jezioro jest moje. Bilety… niepotrzebne.",
+    personality: "Majestatyczna władczyni Jeziora Kaczek. Rozkazuje gęsiom, bo korona daje jej poczucie kontroli nad wodą i poddanymi.",
+    power: "Skrzydłowy podmuch odrzuca drużynę, a świta drobiu staje w jej obronie.",
+    movement: "Płynie i kroczy z uniesioną głową, trzepocząc skrzydłami jak wachlarzami.",
+    trial: "Boss poboczny nad Jeziorem Kaczek.", voice: { pitch: 1.32, rate: .84, volume: .96 } },
+  tramwaj: { name: "Duch Lodówkowego Tramwaju", emoji: "👻", catchphrase: "Następna stacja: wieczność.",
+    personality: "Widmowy strażnik trasy, który przez sto lat woził skróty i nie umiał odejść, bo nikt go nie pamiętał.",
+    power: "Dzwonek tramwajowy, zimny podmuch z lodówki i znikanie między peronami.",
+    movement: "Migocze, unosi się w chłodnej mgle i teleportuje przy dźwięku dzwonka.",
+    trial: "Boss poboczny na peronie duchów.", voice: { pitch: .62, rate: .68, volume: .86 } },
+};
 let setkaTypeTimer = null;
+let setkaCurrentLine = null;
+function stopSetkaVoice() {
+  try { if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel(); } catch (_) {}
+}
+function speakSetka(line) {
+  stopSetkaVoice();
+  if (!line || !settings.sound || settings.voice === false) return false;
+  try {
+    if (typeof speechSynthesis === "undefined" || typeof SpeechSynthesisUtterance === "undefined") return false;
+    const profile = CHARACTER_PROFILES[line.setka] || {};
+    const voiceCfg = profile.voice || { pitch: 1, rate: 1, volume: 1 };
+    const clean = String(line.text || "").replace(/[🐈‍⬛🪵🦈🩰☕🌳🐊🦃🪿👑👻🥚🥄🌙🌀]/g, "").replace(/\s+/g, " ").trim();
+    if (!clean) return false;
+    const utter = new SpeechSynthesisUtterance(clean);
+    utter.lang = "pl-PL";
+    utter.pitch = clamp(voiceCfg.pitch, 0, 2);
+    utter.rate = clamp(voiceCfg.rate, .5, 1.6);
+    utter.volume = clamp(voiceCfg.volume, 0, 1);
+    const voices = speechSynthesis.getVoices ? speechSynthesis.getVoices() : [];
+    const polish = voices.find((v) => /^pl([-_]|$)/i.test(v.lang || ""));
+    if (polish) utter.voice = polish;
+    speechSynthesis.speak(utter);
+    return true;
+  } catch (_) { return false; }
+}
+function syncSetkaVoiceButton() {
+  const btn = $("#setkaVoice");
+  if (!btn) return;
+  const on = settings.sound && settings.voice !== false;
+  btn.textContent = on ? "🔊" : "🔇";
+  btn.title = on ? "Wycisz głos postaci" : "Włącz głos postaci";
+  btn.setAttribute("aria-label", btn.title);
+}
 function renderSetka(line) {
+  setkaCurrentLine = line;
   const el = $("#setka"); el.hidden = false;
+  el.dataset.character = line.setka || "";
+  const frame = el.querySelector ? el.querySelector(".setka-frame") : null;
+  if (frame && frame.classList) { frame.classList.remove("film-restart"); void frame.offsetWidth; frame.classList.add("film-restart"); }
   const img = $("#setkaImg");
   img.src = `assets/setka-${line.setka}.jpg`;
+  img.alt = line.speaker || "";
   $("#setkaName").textContent = line.speaker;
-  $("#setkaRole").textContent = SETKA_ROLES[line.setka] || "wywiad po walce";
+  $("#setkaRole").textContent = SETKA_ROLES[line.setka] || "scena po walce";
   const textEl = $("#setkaText"); textEl.textContent = "";
   clearInterval(setkaTypeTimer);
   let i = 0; const full = "„" + line.text + "”";
-  setkaTypeTimer = setInterval(() => { textEl.textContent = full.slice(0, ++i); if (i >= full.length) clearInterval(setkaTypeTimer); }, 18);
+  setkaTypeTimer = setInterval(() => { textEl.textContent = full.slice(0, ++i); if (i >= full.length) clearInterval(setkaTypeTimer); }, 15);
   const choices = $("#setkaChoices"); choices.innerHTML = "";
   $("#setkaNext").hidden = !!line.choices;
   if (line.choices) for (const choice of line.choices) {
     const b = document.createElement("button"); b.type = "button"; b.textContent = choice.label;
-    b.onclick = () => { if (choice.effect) choice.effect(); nextDialog(); };
+    b.onclick = () => { stopSetkaVoice(); if (choice.effect) choice.effect(); nextDialog(); };
     choices.appendChild(b);
   }
+  syncSetkaVoiceButton();
+  speakSetka(line);
 }
 function startDialog(lines, callback) {
   dialogQueue = lines.slice(); dialogCallback = callback || null;
@@ -465,6 +563,7 @@ function nextDialog() {
   dialogCurrent = dialogQueue.shift() || null;
   const box = $("#dialog");
   if (!dialogCurrent) {
+    stopSetkaVoice(); setkaCurrentLine = null;
     box.hidden = true; $("#setka").hidden = true;
     if (state.mode === "dialog") state.mode = "playing";
     const cb = dialogCallback; dialogCallback = null;
@@ -472,6 +571,7 @@ function nextDialog() {
     return;
   }
   if (dialogCurrent.setka) { box.hidden = true; renderSetka(dialogCurrent); return; }
+  stopSetkaVoice(); setkaCurrentLine = null;
   $("#setka").hidden = true;
   box.hidden = false;
   $("#dialogSpeaker").textContent = dialogCurrent.speaker;
@@ -486,13 +586,13 @@ function nextDialog() {
     for (const choice of dialogCurrent.choices) {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = choice.label;
-      b.onclick = () => { if (choice.effect) choice.effect(); nextDialog(); };
+      b.onclick = () => { stopSetkaVoice(); if (choice.effect) choice.effect(); nextDialog(); };
       choices.appendChild(b);
     }
   }
 }
-function advanceDialog() { if (dialogCurrent && !dialogCurrent.choices) nextDialog(); }
-function chooseDialog(i) { const c = dialogCurrent && dialogCurrent.choices && dialogCurrent.choices[i]; if (c && c.effect) c.effect(); nextDialog(); }
+function advanceDialog() { if (dialogCurrent && !dialogCurrent.choices) { stopSetkaVoice(); nextDialog(); } }
+function chooseDialog(i) { const c = dialogCurrent && dialogCurrent.choices && dialogCurrent.choices[i]; stopSetkaVoice(); if (c && c.effect) c.effect(); nextDialog(); }
 
 /* ---------- Zadania i fabuła ---------- */
 function advanceQuest() {
@@ -789,6 +889,7 @@ function movePlayer(dt) {
   let dx = (keys.has("arrowright") || keys.has("d") ? 1 : 0) - (keys.has("arrowleft") || keys.has("a") ? 1 : 0) + joy.x;
   let dy = (keys.has("arrowdown") || keys.has("s") ? 1 : 0) - (keys.has("arrowup") || keys.has("w") ? 1 : 0) + joy.y;
   if (Math.abs(joy.x) < .18 && Math.abs(joy.y) < .18) { /* martwa strefa joysticka */ }
+  if (p.stunT > 0 || p.rootT > 0) { dx = 0; dy = 0; }
   const len = Math.hypot(dx, dy);
   if (len < .14) { dx = 0; dy = 0; }
   else if (len > 1) { dx /= len; dy /= len; }
@@ -799,6 +900,7 @@ function movePlayer(dt) {
   if (state.care.energy < 15) speed *= .92;
   if (state.v6.team.energy < 18) speed *= .88;
   if (state.v6.team.hunger < 18) speed *= .93;
+  if (p.slowT > 0) speed *= .55;
   const wantVx = dx * speed, wantVy = dy * speed * .82;
   if (state.weather.kind === "rain") {
     // Deszcz: śliska ziemia — drużyna lekko się ślizga i trudniej hamuje.
@@ -832,6 +934,9 @@ function movePlayer(dt) {
   p.abilityCd = Math.max(0, p.abilityCd - dt);
   p.freezeT = Math.max(0, p.freezeT - dt);
   p.dashT = Math.max(0, p.dashT - dt);
+  p.stunT = Math.max(0, (p.stunT || 0) - dt);
+  p.rootT = Math.max(0, (p.rootT || 0) - dt);
+  p.slowT = Math.max(0, (p.slowT || 0) - dt);
   state.comboT -= dt;
   if (state.comboT <= 0) state.combo = 0;
   if (p.moving && len > .12) {
@@ -1001,6 +1106,7 @@ function defeatEnemy(e) {
   challengeProgress("defeat", 1);
   sideProgress("defeat", e.kind, 1);
   if (e.survival && state.v6.survival) { state.v6.survival.kills++; state.v6.survival.score += 50 + state.v6.survival.wave * 10; }
+  if (e.trialId && ensureV8().trialRun && ensureV8().trialRun.id === e.trialId) ensureV8().trialRun.progress++;
   if (e.finaleGuard && !zone().enemies.some((x) => x.finaleGuard && x.alive && x !== e)) {
     state.v6.finaleGuardDone = true;
     toast("🌙 Strażniczy drób pokonany. Drzwi Północy czekają — E na portalu!");
@@ -1054,6 +1160,12 @@ function updateEnemies(dt) {
     if (!e.alive) continue;
     ensureEnemy(e);
     e.phase += dt * 6; e.hurt = Math.max(0, e.hurt - dt); e.touchCd = Math.max(0, e.touchCd - dt);
+    e.stunT = Math.max(0, (e.stunT || 0) - dt); e.rootT = Math.max(0, (e.rootT || 0) - dt); e.slowT = Math.max(0, (e.slowT || 0) - dt);
+    if (updateEnemyPower(e, dt)) {
+      if (e.touchCd <= 0 && Math.hypot(p.x - e.x, (p.y - e.y) * 1.5) < 62) { e.touchCd = 1; hurtPlayer(e.x); }
+      continue;
+    }
+    if (e.stunT > 0 || e.rootT > 0) continue;
     e.peckT -= dt; if (e.peckT <= -0.7) e.peckT = 1.6 + Math.random() * 2.6;
     e.chargeCd = Math.max(0, e.chargeCd - dt);
     if (state.overdrive.t > 0) {
@@ -1083,7 +1195,7 @@ function updateEnemies(dt) {
         if (dp < d.chase) { tx = p.x; ty = p.y; }
         else { tx = e.homeX + Math.sin(e.phase * .35) * 150; ty = e.homeY + Math.cos(e.phase * .27) * 60; }
         const dd = Math.hypot(tx - e.x, ty - e.y) || 1;
-        let sp = e.speed * (e.kind === "indyk" && e.hp <= e.maxHp / 3 ? 1.45 : 1);
+        let sp = e.speed * (e.kind === "indyk" && e.hp <= e.maxHp / 3 ? 1.45 : 1) * (e.slowT > 0 ? .5 : 1);
         if (state.weather.kind === "rain" && e.kind === "kaczka") sp *= 1.3; // kaczki kochają deszcz
         e.x += (tx - e.x) / dd * sp * dt;
         e.y += (ty - e.y) / dd * sp * .72 * dt;
@@ -1120,6 +1232,21 @@ function collectPickup(pk) {
     sideProgress("collect", pk.kind, 1);
   }
   if (pk.kind === "ticketItem") { state.tickets++; toast("🎟️ Bilet tramwajowy do kolekcji kieszeni"); }
+  if (pk.kind === "sahurGrain") {
+    const v = ensureV8();
+    if (v.sahurActiveT > 0) {
+      v.sahurCollected++;
+      state.eggs += 4; state.eggsTotal += 4;
+      toast(`🌅 Ziarno sahur ${v.sahurCollected}/5 · +4🥚`);
+      if (v.sahurCollected >= 5) {
+        v.sahurActiveT = 0; v.sahurT = 150; miniBanner("");
+        state.eggs += 35; state.eggsTotal += 35; bond(5); gainXp(60, "Godzina Sahur");
+        unlockAchievement("sahur");
+        toast("🌅 Godzina Sahur ukończona! +35🥚, więź z Lucyferem rośnie. Tung Tung: „TUNG. Tak się wstaje przed świtem.”");
+        fanfare();
+      }
+    } else { addItem("grain", 1); }
+  }
   if (pk.kind === "ticketMarcin") {
     state.tickets++;
     toast("🎟️ Znalazłeś bilet Marcina!");
@@ -1266,6 +1393,12 @@ const NPC_LINES = {
   zawiadowca: ["Rozkład jazdy jest święty. Duch tramwaju — mniej, więc go omijajcie.", "Peron duchów nie istnieje w rozkładzie. Proszę tam nie chodzić nocą."],
   mechanik: ["Tramwaj z lodówki to normalna sprawa. Duch w środku też, niestety.", "Klucz francuski, ziarno i cierpliwość — tyle trzeba na tym dworcu."],
   ogrodnik: ["Ogrody pamiętają wszystkie Pasterki. I wszystkie pierogi z kaplicy.", "Zioła rosną tu szybciej — święta ziemia i dobra woda z fontanny."],
+  tungtung: ["TUNG. TUNG. TUNG… SAHUR! Nikt nie zasypia na ratowanie północy.", "Rytm trzyma skróty w kupie. Raz, dwa, trzy — i droga się budzi."],
+  tralalero: ["Tralalero tralala~! Ta melodia zostaje w głowie. Tak miało być.", "Trampki czyste, jezioro szybkie, rekin gotowy do wyścigu."],
+  ballerina: ["Pirouette… supermarket ma dziś doskonałą akustykę.", "Cappuccino, kochanie, rytm północy zaczyna się od serca."],
+  cappuccino: ["…Cisza. Pianka. Katany. W tej kolejności.", "Sips quietly. Destroys completely."],
+  patapim: ["Brr brr… Patapim. Korzenie słuchają, nawet gdy las śpi.", "Chłodno? To tylko moje przebaczenie robi miejsce na wiosnę."],
+  bombardiro: ["BOMBARDIRO CROCODILO! …Przepraszam. Alarm mam wbudowany.", "Latam, bo warta trwa sto lat. Spokój też kiedyś przyleci."],
 };
 const NPC_GREET = {
   lucyfer: "Idziemy dalej za Ziarnem, drużyno. Północ poczeka — na tym polega problem, więc nie zwlekajmy.",
@@ -1283,6 +1416,12 @@ const NPC_GREET = {
   zawiadowca: "Bileciki… ach, to drużyna Lucyfera. Pociąg do Rzymu czeka, peron duchów omijajcie.",
   mechanik: "O, drużyna! Duch tramwaju znowu stuka nocą. Może wy go uspokoicie.",
   ogrodnik: "Witajcie w ogrodach watykańskich. Bazylika jest blisko — uważajcie na kaplicę. I na pierogi.",
+  tungtung: "TUNG. TUNG. TUNG… SAHUR! Drużyna na czas. Dobrze. Rytm was obudził.",
+  tralalero: "Tralalero tralala~! Przyszłyście po Fragment czy po wyścig? Oba brzmią świetnie.",
+  ballerina: "Ballerina Cappuccina wita drużynę. Scena jest wszędzie, gdzie bije serce.",
+  cappuccino: "…Cappuccino Assassino. Mówcie cicho i konkretnie.",
+  patapim: "Brr brr… Patapim. Korzenie was poznały, drużyno.",
+  bombardiro: "BOMBARDIRO CROCODILO! Stać! …To znaczy: witajcie. Warta mnie męczy.",
 };
 const PARTY_BANTER = [
   { who: 1, text: "Spokojnie. Znam skrót." },
@@ -1414,6 +1553,80 @@ function updateAmbient(dt) {
 }
 
 /* ---------- Żyjący NPC ---------- */
+function updateBrainrotNpc(npc, dt) {
+  if (!BRAINROT[npc.id]) return false;
+  const p = state.player;
+  const dp = Math.hypot(p.x - npc.x, p.y - npc.y);
+  npc.speechT = Math.max(0, npc.speechT - dt);
+  npc.greetCd = Math.max(0, npc.greetCd - dt);
+  npc.fxT = (npc.fxT ?? Math.random() * 2) - dt;
+  npc.catchT = (npc.catchT ?? 5 + Math.random() * 6) - dt;
+  const near = dp < 250;
+  const t = state.time + npc.phase;
+  if (npc.id === "tungtung") {
+    npc.phase += dt * 3.2;
+    npc.x += (npc.homeX - npc.x) * Math.min(1, dt * 2);
+    npc.y += (npc.homeY - npc.y) * Math.min(1, dt * 2);
+    npc.moving = false; npc.facing = near ? (p.x >= npc.x ? 1 : -1) : (Math.sin(t * .7) >= 0 ? 1 : -1);
+    if (npc.fxT <= 0 && dp < 720) { npc.fxT = .72; burst(npc.x + npc.facing * 48, npc.y - 72, "#d9a05b", 3); if (dp < 430) beep(110, .12, "sine", .025); }
+  } else if (npc.id === "tralalero") {
+    npc.phase += dt * (near ? 7 : 5);
+    const tx = near ? npc.homeX : npc.homeX + Math.cos(t * .85) * 190;
+    const ty = near ? npc.homeY : npc.homeY + Math.sin(t * 1.7) * 62;
+    npc.facing = tx >= npc.x ? 1 : -1;
+    npc.x += (tx - npc.x) * Math.min(1, dt * 3.2);
+    npc.y += (ty - npc.y) * Math.min(1, dt * 3.2);
+    npc.moving = true;
+    if (npc.fxT <= 0 && dp < 720) { npc.fxT = .55; burst(npc.x, npc.y - 105, "#7fd4ff", 2); }
+  } else if (npc.id === "ballerina") {
+    npc.phase += dt * 6.5;
+    const tx = npc.homeX + Math.cos(t * 1.15) * (near ? 18 : 82);
+    const ty = npc.homeY + Math.sin(t * 2.3) * (near ? 8 : 34);
+    npc.x += (tx - npc.x) * Math.min(1, dt * 3);
+    npc.y += (ty - npc.y) * Math.min(1, dt * 3);
+    npc.moving = true; npc.facing = Math.sin(t * 1.15) >= 0 ? 1 : -1;
+    if (npc.fxT <= 0 && dp < 720) { npc.fxT = .38; burst(npc.x, npc.y - 92, "#f6c177", 3); }
+  } else if (npc.id === "cappuccino") {
+    npc.phase += dt * 2;
+    npc.dashT = (npc.dashT ?? 2.4) - dt;
+    npc.alpha = Math.min(1, (npc.alpha ?? 1) + dt * 2.2);
+    if (!near && npc.dashT <= 0) {
+      npc.dashT = 2.5 + Math.random() * 1.4;
+      burst(npc.x, npc.y - 70, "#5b4636", 14);
+      const a = Math.random() * TAU;
+      npc.x = clamp(npc.homeX + Math.cos(a) * 150, 130, ZW - 130);
+      npc.y = clamp(npc.homeY + Math.sin(a) * 70, 340, ZH - 90);
+      npc.alpha = .16;
+      burst(npc.x, npc.y - 70, "#e8dcc8", 12);
+    }
+    npc.moving = false;
+    npc.facing = near ? (p.x >= npc.x ? 1 : -1) : npc.facing || 1;
+  } else if (npc.id === "patapim") {
+    npc.phase += dt * .75;
+    npc.x += (npc.homeX - npc.x) * Math.min(1, dt * .8);
+    npc.y += (npc.homeY - npc.y) * Math.min(1, dt * .8);
+    npc.moving = false; npc.facing = near ? (p.x >= npc.x ? 1 : -1) : 1;
+    if (npc.fxT <= 0 && dp < 720) { npc.fxT = .8; burst(npc.x, npc.y - 130, "#bfe8ff", 3); }
+  } else if (npc.id === "bombardiro") {
+    npc.phase += dt * 2.8;
+    const tx = npc.homeX + Math.cos(t * .62) * (near ? 70 : 230);
+    const ty = npc.homeY + Math.sin(t * 1.24) * (near ? 28 : 78);
+    npc.facing = tx >= npc.x ? 1 : -1;
+    npc.x += (tx - npc.x) * Math.min(1, dt * 2.2);
+    npc.y += (ty - npc.y) * Math.min(1, dt * 2.2);
+    npc.flyY = -118 + Math.sin(t * 2.1) * 18;
+    npc.moving = true;
+    if (npc.fxT <= 0 && dp < 760) { npc.fxT = .5; burst(npc.x - npc.facing * 70, npc.y - 105, "#cfd6ea", 2); }
+  }
+  if (state.mode === "playing" && dp < 250 && npc.greetCd <= 0) {
+    npc.speech = NPC_GREET[npc.id] || CHARACTER_PROFILES[npc.id].catchphrase;
+    npc.speechT = 3.4; npc.greetCd = 28; npc.catchT = Math.max(npc.catchT, 7);
+  } else if (state.mode === "playing" && dp < 620 && npc.catchT <= 0 && npc.speechT <= 0) {
+    npc.speech = CHARACTER_PROFILES[npc.id].catchphrase;
+    npc.speechT = 2.8; npc.catchT = 10 + Math.random() * 7;
+  }
+  return true;
+}
 function updateNpcs(dt) {
   const p = state.player;
   for (const npc of zone().npcs) {
@@ -1427,6 +1640,7 @@ function updateNpcs(dt) {
       }
       continue;
     }
+    if (updateBrainrotNpc(npc, dt)) continue;
     npc.phase += dt * 2.4;
     npc.speechT = Math.max(0, npc.speechT - dt);
     npc.greetCd = Math.max(0, npc.greetCd - dt);
@@ -1843,7 +2057,7 @@ function startNewGamePlus() {
   const keep = {
     eggs: state.eggs, eggsTotal: state.eggsTotal, bond: state.care.bond,
     achievements: state.achievements, feathersFound: state.feathersFound,
-    ngPlus: state.ngPlus + 1, score: state.score, v6: serializeV6(),
+    ngPlus: state.ngPlus + 1, score: state.score, v6: serializeV6(), v8: serializeV8(),
   };
   state = freshState();
   state.eggs = keep.eggs; state.eggsTotal = keep.eggsTotal;
@@ -1852,6 +2066,7 @@ function startNewGamePlus() {
   state.score = keep.score;
   state.v6 = mergeV6State(keep.v6);
   state.v6.survival = null;
+  state.v8 = mergeV8State(keep.v8);
   state.mode = "playing";
   resetZoneEntities();
   // reset pickups/candles
@@ -2653,7 +2868,8 @@ function renderV6Panel() {
       + Object.entries(BRAINROT).map(([id, b]) => {
         const st = brainrotState(id);
         const stateLabel = { unknown: "❓ nieznany", ally: "💛 sojusznik", defeated: "⚔️ pokonany", offended: "😤 obrażony" }[st.state];
-        return `<div class="v6-row"><div><b>${b.emoji} ${b.name}</b><small>${zoneById(b.zone).short} · ${stateLabel}${st.fragment ? " · 🌀 Fragment" : ""}<br>Bonus sojuszu: ${b.bonus}</small></div></div>`;
+        const profile = CHARACTER_PROFILES[id];
+        return `<div class="v6-row"><div><b>${b.emoji} ${b.name}</b><small>${zoneById(b.zone).short} · ${stateLabel}${st.fragment ? " · 🌀 Fragment" : ""}${ensureV8().trials[id] ? ` · 🏅 Próba x${ensureV8().trials[id]}` : ""}<br><i>„${escHtml(profile.catchphrase)}”</i><br>Osobowość: ${escHtml(profile.personality)}<br>Moc: ${escHtml(profile.power)}<br>Bonus sojuszu: ${b.bonus} · moc sojusznika: X</small></div></div>`;
       }).join("");
     const rels = Object.entries(v.relations).filter(([, p]) => p > 0);
     html += `<h3>💛 Relacje</h3>` + (rels.length
@@ -2689,6 +2905,23 @@ function renderV6Panel() {
         <button data-v6action="home" data-id="${item.id}" ${owned || state.eggs < item.cost ? "disabled" : ""}>${owned ? "Kupione ✅" : `${item.cost}🥚`}</button></div>`;
     }).join("");
   } else if (v6Tab === "collections") {
+    const codexIds = [...Object.keys(BRAINROT), "indyk", "ges", "krolowa", "tramwaj"];
+    const knownCodex = codexIds.filter((id) => BRAINROT[id] ? brainrotState(id).state !== "unknown" : true).length;
+    if (knownCodex >= codexIds.length) unlockAchievement("codex");
+    html += `<h3>📖 Kodeks postaci (${knownCodex}/${codexIds.length})</h3>
+      <p>Rada Absurdu i pokonani z filmowymi scenami: osobowość, moc, ruch, catchphrase i status. Moc sojusznika Rady przywołujesz klawiszem X; po sojuszu porozmawiaj z postacią, by zacząć Próbę Mocy.</p>
+      <div class="codex-grid">${codexIds.map((id) => {
+        const profile = CHARACTER_PROFILES[id];
+        const zoneName = BRAINROT[id] ? zoneById(BRAINROT[id].zone).short : SETKA_ROLES[id];
+        return `<article class="codex-card"><h4>${profile.emoji} ${escHtml(profile.name)}</h4>
+          <p class="codex-status">${escHtml(codexStatus(id))} · ${escHtml(zoneName)}</p>
+          <p class="catchphrase">„${escHtml(profile.catchphrase)}”</p>
+          <p><b>Osobowość:</b> ${escHtml(profile.personality)}</p>
+          <p><b>Moc:</b> ${escHtml(profile.power)}</p>
+          <p><b>Ruch:</b> ${escHtml(profile.movement)}</p>
+          ${BRAINROT[id] ? `<p><b>Próba Mocy:</b> ${escHtml(profile.trial)}</p>` : ""}
+        </article>`;
+      }).join("")}</div>`;
     const species = Object.keys(SPECIES);
     html += `<h3>🐔 Album drobiu (${species.filter((id) => v.collections.species[id]).length}/${species.length})</h3>
       <div class="v6-grid">${species.map((id) => `<div class="${v.collections.species[id] ? "" : "locked"}">${v.collections.species[id] ? SPECIES[id] : "❓ Nieznany gatunek"}</div>`).join("")}</div>
@@ -2961,8 +3194,16 @@ function brainrotTalk(npc) {
   seeSpecies("lucyfer");
   const img = b.img;
   if (st.state === "ally") {
-    startDialog([{ speaker: b.name, img, text: allyLine(id) },
-      { speaker: "Lucyfer", img: "lucyfer", text: "Fragment mamy, sojusznika też — Rada Absurdu znów rośnie w siłę, a to ułatwi finał w bazylice. Do zobaczenia na Pasterce, stary druhu." }]);
+    const profile = CHARACTER_PROFILES[id];
+    startDialog([
+      { speaker: b.name, img, text: allyLine(id) },
+      { speaker: "Lucyfer", img: "lucyfer", text: `Fragment mamy, sojusznika też. Moc ${b.name} przywołasz klawiszem X, gdy HUD pokaże gotowość. Możesz też przejść Próbę Mocy: ${profile.trial}`,
+        choices: [
+          { label: `🏅 Zacznij Próbę Mocy${ensureV8().trials[id] ? ` (ukończona x${ensureV8().trials[id]})` : ""}`, effect: () => setTimeout(() => startBrainrotTrial(id), 60) },
+          { label: "📖 Pokaż kodeks postaci (O)", effect: () => setTimeout(() => openV6Panel("collections"), 60) },
+          { label: "👋 Do zobaczenia na Pasterce", effect: () => {} },
+        ] },
+    ]);
     return true;
   }
   if (st.state === "defeated") {
@@ -3134,6 +3375,491 @@ function drawBrainrotAllies(time, visible) {
   });
 }
 
+
+
+/* ================================================================
+   WERSJA 8.0 — moce postaci, telegrafowane ataki, moc sojusznika X,
+   Próby Mocy Rady i Godzina Sahur. Bez shadowBlur; hazardy są tanie
+   geometrycznie i ograniczone liczbowo.
+   ================================================================ */
+function defaultV8State() {
+  return {
+    allyPowerCd: 0, allyPowerIdx: 0, hazards: [], trials: {}, trialRun: null,
+    sahurT: 70, sahurActiveT: 0, sahurCollected: 0, sahurCount: 0, sahurHintShown: false,
+  };
+}
+function mergeV8State(saved) {
+  const base = defaultV8State();
+  if (!saved) return base;
+  return {
+    ...base, ...saved,
+    allyPowerCd: clamp(Number(saved.allyPowerCd) || 0, 0, 45),
+    allyPowerIdx: Math.max(0, Math.floor(Number(saved.allyPowerIdx) || 0)),
+    hazards: [], trialRun: null, sahurActiveT: 0, sahurCollected: 0,
+    trials: { ...(saved.trials || {}) },
+  };
+}
+function serializeV8() {
+  const v = state.v8 || defaultV8State();
+  return { allyPowerCd: v.allyPowerCd, allyPowerIdx: v.allyPowerIdx, trials: v.trials,
+    sahurT: v.sahurT, sahurCount: v.sahurCount, sahurHintShown: v.sahurHintShown };
+}
+function ensureV8() {
+  if (!state.v8) state.v8 = defaultV8State();
+  if (!Array.isArray(state.v8.hazards)) state.v8.hazards = [];
+  if (!state.v8.trials) state.v8.trials = {};
+  return state.v8;
+}
+function damageEnemy(e, dmg, label) {
+  if (!e || !e.alive || dmg <= 0) return false;
+  ensureEnemy(e);
+  e.hp -= dmg; e.hurt = .35;
+  featherBurst(e.x, e.y - 60, 6);
+  burst(e.x, e.y - 60, "#ffffff", 5);
+  if (label) floaters.push({ x: e.x, y: e.y - 112, text: label, life: .95, color: "#ffd23f" });
+  if (e.hp <= 0) defeatEnemy(e);
+  return true;
+}
+function knockEnemy(e, fromX, fromY, force) {
+  const dx = e.x - fromX, dy = e.y - fromY, d = Math.hypot(dx, dy) || 1;
+  const resist = e.kind === "indyk" || e.bossId ? .35 : 1;
+  e.x = clamp(e.x + dx / d * force * resist, 90, ZW - 90);
+  e.y = clamp(e.y + dy / d * force * .62 * resist, 320, ZH - 70);
+}
+function knockPlayer(fromX, fromY, force) {
+  const p = state.player, dx = p.x - fromX, dy = p.y - fromY, d = Math.hypot(dx, dy) || 1;
+  p.x = clamp(p.x + dx / d * force, 90, ZW - 90);
+  p.y = clamp(p.y + dy / d * force * .62, 300, ZH - 70);
+}
+function addHazard(h) {
+  const v = ensureV8();
+  v.hazards.push({ t: 0, delay: 0, dur: 1, r: 120, hitDone: false, friendly: false, ...h });
+  if (v.hazards.length > 36) v.hazards.shift();
+  return v.hazards[v.hazards.length - 1];
+}
+function enemySpecialId(e) {
+  if (e.brainrotId) return e.brainrotId;
+  if (e.bossId === "queenGoose") return "krolowa";
+  if (e.bossId === "tramGhost") return "tramwaj";
+  if (e.kind === "indyk" && zone().boss === e) return "indyk";
+  if (e.kind === "ges") return "ges";
+  return "";
+}
+function startEnemyPower(e, id) {
+  const p = state.player;
+  const dp = Math.hypot(p.x - e.x, p.y - e.y) || 1;
+  e.powerKind = id;
+  e.powerX = p.x; e.powerY = p.y;
+  e.powerDx = (p.x - e.x) / dp; e.powerDy = (p.y - e.y) / dp;
+  e.powerT = id === "bombardiro" ? .85 : id === "cappuccino" ? .62 : id === "tralalero" ? .55 : .78;
+  e.powerCd = 4.6 + Math.random() * 2.2;
+  e.facing = e.powerDx >= 0 ? 1 : -1;
+  const profile = CHARACTER_PROFILES[id];
+  if (profile) comicFloater(e.x, e.y - 190, profile.catchphrase.length > 34 ? profile.emoji + " MOC!" : profile.catchphrase);
+  if (id === "tungtung") { beep(110, .22, "sine", .07); setTimeout(() => beep(110, .22, "sine", .07), 180); setTimeout(() => beep(82, .3, "sine", .08), 360); }
+  else if (id === "tralalero") [659, 784, 988].forEach((f, i) => setTimeout(() => beep(f, .14, "triangle", .045), i * 110));
+  else if (id === "ballerina") [880, 1109, 1319].forEach((f, i) => setTimeout(() => beep(f, .18, "sine", .04), i * 90));
+  else if (id === "cappuccino") beepSlide(720, 180, .28, "sine", .035);
+  else if (id === "patapim") beepSlide(150, 70, .55, "triangle", .06);
+  else if (id === "bombardiro") beepSlide(980, 240, .5, "square", .035);
+  else if (id === "tramwaj") { beep(1245, .16, "sine", .05); setTimeout(() => beep(1245, .16, "sine", .05), 190); }
+  else if (id === "ges" || id === "krolowa") beep(1180, .18, "square", .035);
+  else if (id === "indyk") cluck();
+}
+function executeEnemyPower(e, id) {
+  const p = state.player;
+  e.powerT = 0;
+  if (id === "tungtung") {
+    addHazard({ kind: "ringWave", source: id, x: e.x, y: e.y, r: 30, maxR: 285, dur: .62, color: "#d9a05b" });
+    addShake(5);
+  } else if (id === "tralalero") {
+    e.powerDashT = .42;
+    burst(e.x, e.y - 50, "#7fd4ff", 16);
+  } else if (id === "ballerina") {
+    addHazard({ kind: "vortex", source: id, x: e.powerX, y: e.powerY, r: 205, delay: .55, dur: 2.3, color: "#f6c177" });
+  } else if (id === "cappuccino") {
+    burst(e.x, e.y - 70, "#5b4636", 20);
+    e.x = clamp(p.x - p.facing * 105, 100, ZW - 100);
+    e.y = clamp(p.y + 8, 330, ZH - 80);
+    e.alpha = .18;
+    addHazard({ kind: "slash", source: id, x: e.x, y: e.y - 45, r: 145, delay: .32, dur: .28, color: "#e8dcc8" });
+    beepSlide(180, 900, .18, "sine", .04);
+  } else if (id === "patapim") {
+    addHazard({ kind: "roots", source: id, x: e.powerX, y: e.powerY, r: 165, delay: .8, dur: 2.6, color: "#7fb069" });
+  } else if (id === "bombardiro") {
+    for (let i = 0; i < 3; i++) {
+      addHazard({ kind: "bomb", source: id, x: clamp(p.x + (i - 1) * 175 + (Math.random() - .5) * 60, 130, ZW - 130),
+        y: clamp(p.y + (i % 2 ? 95 : -75), 340, ZH - 90), r: 112, delay: 1 + i * .16, dur: .35, color: "#ff8a5c" });
+    }
+    comicFloater(e.x, e.y - 210, "BOMBARDIRO CROCODILO!");
+  } else if (id === "indyk") {
+    addHazard({ kind: "cone", source: id, x: e.x, y: e.y - 55, angle: Math.atan2(e.powerDy, e.powerDx), r: 330, delay: .62, dur: .3, color: "#ffb35c", effect: "gobble" });
+  } else if (id === "krolowa") {
+    addHazard({ kind: "cone", source: id, x: e.x, y: e.y - 65, angle: Math.atan2(e.powerDy, e.powerDx), r: 360, delay: .62, dur: .35, color: "#cfe3ff", effect: "gust" });
+  } else if (id === "tramwaj") {
+    addHazard({ kind: "cone", source: id, x: e.x, y: e.y - 80, angle: Math.atan2(e.powerDy, e.powerDx), r: 370, delay: .66, dur: .45, color: "#aee7ff", effect: "cold" });
+    beep(1245, .2, "sine", .05);
+  } else if (id === "ges") {
+    addHazard({ kind: "ringWave", source: id, x: e.x, y: e.y, r: 25, maxR: 235, dur: .55, color: "#ffffff", effect: "whistle" });
+    comicFloater(e.x, e.y - 170, "BILECIKI DO KONTROLI!");
+  }
+}
+/* Zwraca true, gdy wróg jest zajęty mocą i nie powinien używać zwykłego AI. */
+function updateEnemyPower(e, dt) {
+  const id = enemySpecialId(e);
+  e.powerCd = Math.max(0, (e.powerCd ?? 3) - dt);
+  e.alpha = Math.min(1, (e.alpha ?? 1) + dt * 2.4);
+  if (e.powerDashT > 0) {
+    e.powerDashT -= dt;
+    e.x = clamp(e.x + e.powerDx * 760 * dt, 90, ZW - 90);
+    e.y = clamp(e.y + e.powerDy * 560 * dt, 320, ZH - 70);
+    if (Math.random() < .75) burst(e.x, e.y - 35, "#7fd4ff", 1);
+    if (Math.hypot(state.player.x - e.x, (state.player.y - e.y) * 1.45) < 78 && !e.powerHitDone) {
+      e.powerHitDone = true;
+      comicFloater(e.x, e.y - 180, "TRALALERO! UGRYZIENIE!");
+      hurtPlayer(e.x);
+      knockPlayer(e.x, e.y, 85);
+    }
+    if (e.powerDashT <= 0) e.powerHitDone = false;
+    return true;
+  }
+  if (e.powerT > 0) {
+    e.powerT -= dt;
+    if (id === "ballerina") e.phase += dt * 18;
+    if (id === "cappuccino") e.alpha = Math.max(.16, e.powerT);
+    if (id === "bombardiro") { e.x += Math.sin(e.phase * 1.4) * 55 * dt; e.y += Math.cos(e.phase * 1.1) * 24 * dt; }
+    if (e.powerT <= 0) executeEnemyPower(e, id);
+    return true;
+  }
+  if (!id || state.overdrive.t > 0 || state.player.freezeT > 0 || e.stunT > 0 || e.rootT > 0) return false;
+  const dp = Math.hypot(state.player.x - e.x, state.player.y - e.y);
+  const range = id === "bombardiro" ? 760 : id === "ges" ? 430 : 640;
+  if (e.powerCd <= 0 && dp > 105 && dp < range) { startEnemyPower(e, id); return true; }
+  return false;
+}
+function playerInHazard(h, radiusScale = 1) {
+  const p = state.player;
+  return Math.hypot(p.x - h.x, (p.y - h.y) * 1.35) < h.r * radiusScale;
+}
+function updateHazards(dt) {
+  const v = ensureV8(), p = state.player;
+  for (const h of v.hazards) {
+    if (h.delay > 0) { h.delay -= dt; continue; }
+    h.t += dt;
+    if (h.kind === "ringWave") {
+      h.r += (h.maxR / h.dur) * dt;
+      if (!h.friendly && !h.hitDone) {
+        const d = Math.hypot(p.x - h.x, (p.y - h.y) * 1.35);
+        if (Math.abs(d - h.r) < 46) {
+          h.hitDone = true;
+          knockPlayer(h.x, h.y, h.effect === "whistle" ? 105 : 135);
+          if (h.source === "tungtung") { p.stunT = Math.max(p.stunT, .55); comicFloater(p.x, p.y - 150, "TUNG! OGŁUSZENIE!"); }
+          hurtPlayer(h.x);
+        }
+      }
+    } else if (h.kind === "vortex") {
+      if (!h.friendly && playerInHazard(h)) {
+        const dx = h.x - p.x, dy = h.y - p.y, d = Math.hypot(dx, dy) || 1;
+        const pull = h.t > h.dur - .35 ? -260 : 150;
+        p.x = clamp(p.x + dx / d * pull * dt, 90, ZW - 90);
+        p.y = clamp(p.y + dy / d * pull * .68 * dt, 300, ZH - 70);
+        if (d < 58 && !h.hitDone) { h.hitDone = true; comicFloater(p.x, p.y - 150, "WIR ESPRESSO!"); hurtPlayer(h.x); }
+      }
+    } else if (h.kind === "roots") {
+      if (!h.friendly && !h.hitDone && playerInHazard(h)) {
+        h.hitDone = true; p.rootT = Math.max(p.rootT, 1.25); p.slowT = Math.max(p.slowT, 2.2);
+        comicFloater(p.x, p.y - 150, "KORZENIE PATAPIMA!");
+        burst(p.x, p.y - 25, "#7fb069", 18);
+      }
+    } else if (h.kind === "bomb" && !h.exploded) {
+      h.exploded = true;
+      burst(h.x, h.y - 35, "#ff8a5c", 28); featherBurst(h.x, h.y - 45, 8); addShake(6);
+      beepSlide(220, 55, .35, "square", .06);
+      if (h.friendly) {
+        for (const e of allEnemies()) if (e.alive && Math.hypot(e.x - h.x, (e.y - h.y) * 1.35) < h.r) damageEnemy(e, 4, "💥 -4");
+      } else if (playerInHazard(h)) { hurtPlayer(h.x); knockPlayer(h.x, h.y, 120); }
+    } else if (h.kind === "slash" && !h.hitDone) {
+      h.hitDone = true;
+      burst(h.x, h.y, "#e8dcc8", 18);
+      if (!h.friendly && playerInHazard(h)) { comicFloater(p.x, p.y - 150, "CIĘCIE KATANY!"); hurtPlayer(h.x); }
+    } else if (h.kind === "cone" && !h.hitDone) {
+      h.hitDone = true;
+      const dx = p.x - h.x, dy = (p.y - h.y) * 1.2, d = Math.hypot(dx, dy);
+      let da = Math.atan2(dy, dx) - h.angle;
+      while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+      if (!h.friendly && d < h.r && Math.abs(da) < .62) {
+        if (h.effect === "cold") { p.slowT = Math.max(p.slowT, 2.6); comicFloater(p.x, p.y - 150, "ZIMNY PODMUCH Z LODÓWKI!"); }
+        if (h.effect === "gust") comicFloater(p.x, p.y - 150, "PODMUCH SKRZYDEŁ!");
+        if (h.effect === "gobble") comicFloater(p.x, p.y - 150, "GDZIE JEST ZIARNO?!");
+        knockPlayer(h.x, h.y, h.effect === "gust" ? 175 : 125);
+        hurtPlayer(h.x);
+      }
+    }
+  }
+  v.hazards = v.hazards.filter((h) => h.delay > 0 || h.t < h.dur);
+}
+function nextAllyPowerId() {
+  const allies = brainrotAllies();
+  if (!allies.length) return "";
+  return allies[ensureV8().allyPowerIdx % allies.length];
+}
+function useAllyPower() {
+  if (!state || state.mode !== "playing") return false;
+  const v = ensureV8(), p = state.player;
+  const allies = brainrotAllies();
+  if (!allies.length) {
+    toast("🌀 Moc Rady (X): najpierw zdobądź sojusznika Rady Absurdu. Pokonani nie oddają mocy — tylko Fragment.");
+    return false;
+  }
+  if (v.allyPowerCd > 0) {
+    toast(`🌀 Moc ${CHARACTER_PROFILES[nextAllyPowerId()].name} ładuje się jeszcze ${Math.ceil(v.allyPowerCd)} s.`);
+    return false;
+  }
+  const id = nextAllyPowerId();
+  const profile = CHARACTER_PROFILES[id];
+  v.allyPowerIdx = (v.allyPowerIdx + 1) % Math.max(1, allies.length);
+  v.allyPowerCd = 45;
+  unlockAchievement("allyPower");
+  bigBanner(`${profile.emoji} ${profile.catchphrase}`, 1.7);
+  const foes = allEnemies().filter((e) => e.alive);
+  if (id === "tungtung") {
+    addHazard({ kind: "ringWave", friendly: true, source: id, x: p.x, y: p.y, r: 35, maxR: 470, dur: .7, color: "#d9a05b" });
+    for (const e of foes) if (Math.hypot(e.x - p.x, e.y - p.y) < 470) { e.stunT = Math.max(e.stunT || 0, 2.6); knockEnemy(e, p.x, p.y, 130); damageEnemy(e, 2, "TUNG! -2"); }
+    beep(82, .45, "sine", .09);
+  } else if (id === "tralalero") {
+    state.v6.buffT = Math.max(state.v6.buffT, 5); p.dashT = Math.max(p.dashT, .65);
+    for (const e of foes) if (Math.hypot(e.x - p.x, e.y - p.y) < 390) { knockEnemy(e, p.x, p.y, 190); damageEnemy(e, 2, "TRALALA! -2"); }
+    [659, 784, 988, 1319].forEach((f, i) => setTimeout(() => beep(f, .16, "triangle", .05), i * 95));
+  } else if (id === "ballerina") {
+    addHazard({ kind: "vortex", friendly: true, source: id, x: p.x, y: p.y, r: 300, dur: 1.6, color: "#f6c177" });
+    for (const pk of zone().pickups) {
+      if (pk.taken) continue;
+      const d = Math.hypot(pk.x - p.x, pk.y - p.y);
+      if (d < 560) { pk.x += (p.x - pk.x) * .72; pk.y += (p.y - pk.y) * .72; if (Math.hypot(pk.x - p.x, pk.y - p.y) < 95) collectPickup(pk); }
+    }
+    for (const e of foes) if (Math.hypot(e.x - p.x, e.y - p.y) < 430) { knockEnemy(e, p.x, p.y, 175); damageEnemy(e, 2, "PIROUETTE! -2"); }
+    burst(p.x, p.y - 80, "#f6c177", 30);
+  } else if (id === "cappuccino") {
+    addHazard({ kind: "slash", friendly: true, source: id, x: p.x, y: p.y - 55, r: 380, dur: .4, color: "#e8dcc8" });
+    for (const e of foes) if (Math.hypot(e.x - p.x, e.y - p.y) < 380) damageEnemy(e, 4, "☕ -4");
+    beepSlide(160, 1100, .22, "sine", .05);
+  } else if (id === "patapim") {
+    for (const e of foes) if (Math.hypot(e.x - p.x, e.y - p.y) < 540) { e.rootT = Math.max(e.rootT || 0, 4); e.slowT = Math.max(e.slowT || 0, 5); damageEnemy(e, 1, "BRR BRR -1"); burst(e.x, e.y - 20, "#7fb069", 8); }
+    beepSlide(140, 65, .6, "triangle", .07);
+  } else if (id === "bombardiro") {
+    const targets = foes.slice(0, 6);
+    if (targets.length) targets.forEach((e, i) => addHazard({ kind: "bomb", friendly: true, source: id, x: e.x, y: e.y, r: 125, delay: .55 + i * .14, dur: .35, color: "#ff8a5c" }));
+    else for (let i = 0; i < 3; i++) addHazard({ kind: "bomb", friendly: true, source: id, x: p.x + (i - 1) * 190, y: p.y - 90, r: 125, delay: .55 + i * .14, dur: .35, color: "#ff8a5c" });
+  }
+  toast(`🌀 Moc sojusznika: ${profile.name}. Następna moc za 45 s: ${CHARACTER_PROFILES[nextAllyPowerId()].name}.`);
+  addShake(4); updateHud(true); saveGame(true);
+  return true;
+}
+const TRIAL_DEFS = {
+  tungtung: { kind: "collect", total: 6, icon: "🎵", label: "nut echa", time: 45 },
+  tralalero: { kind: "collect", total: 5, icon: "👟", label: "checkpointów wyścigu", time: 42 },
+  ballerina: { kind: "collect", total: 6, icon: "✨", label: "iskier espresso", time: 45 },
+  cappuccino: { kind: "defeat", total: 4, icon: "☕", label: "cieniowych kur", time: 55 },
+  patapim: { kind: "collect", total: 5, icon: "🍃", label: "liści przebaczenia", time: 50 },
+  bombardiro: { kind: "collect", total: 5, icon: "🥚", label: "jajek-celów", time: 42 },
+};
+function startBrainrotTrial(id) {
+  if (!state || state.mode !== "playing" && state.mode !== "dialog") return false;
+  if (brainrotState(id).state !== "ally") { toast("🏅 Próba Mocy jest tylko dla sojuszników Rady Absurdu."); return false; }
+  const v = ensureV8(), def = TRIAL_DEFS[id], profile = CHARACTER_PROFILES[id], p = state.player;
+  const targets = [];
+  if (def.kind === "collect") {
+    for (let i = 0; i < def.total; i++) {
+      const a = i / def.total * TAU + Math.random() * .5;
+      targets.push({ x: clamp(p.x + Math.cos(a) * (260 + (i % 3) * 150), 150, ZW - 150),
+        y: clamp(p.y + Math.sin(a) * (150 + (i % 2) * 110), 350, ZH - 90), taken: false, phase: Math.random() * TAU });
+    }
+  } else {
+    for (let i = 0; i < def.total; i++) {
+      const e = EN("kura", clamp(p.x + (i - 1.5) * 190, 160, ZW - 160), clamp(p.y - 230 + (i % 2) * 110, 350, ZH - 90));
+      e.trialId = id; e.hp = 2; e.maxHp = 2;
+      zone().enemies.push(e);
+    }
+  }
+  v.trialRun = { id, zoneId: state.zoneId, kind: def.kind, total: def.total, progress: 0, t: def.time, targets };
+  state.mode = "playing";
+  bigBanner(`🏅 PRÓBA MOCY: ${profile.name}`, 2);
+  toast(`🏅 ${profile.trial} Czas: ${def.time} s. Nagroda za pierwszą próbę: 60🥚 i 100 XP.`);
+  partySay(2, `PRÓBA MOCY ${profile.name.toUpperCase()}! ROZUMIEM ZASADY I PANIKUJĘ ZGODNIE Z NIMI!`);
+  updateHud(true);
+  return true;
+}
+function finishBrainrotTrial(success) {
+  const v = ensureV8(), run = v.trialRun;
+  if (!run) return false;
+  const profile = CHARACTER_PROFILES[run.id];
+  if (run.kind === "defeat") zone().enemies = zone().enemies.filter((e) => !(e.trialId === run.id && e.alive));
+  v.trialRun = null;
+  miniBanner("");
+  if (success) {
+    const first = !v.trials[run.id];
+    v.trials[run.id] = (v.trials[run.id] || 0) + 1;
+    const eggs = first ? 60 : 20;
+    state.eggs += eggs; state.eggsTotal += eggs;
+    gainXp(first ? 100 : 30, "Próba Mocy");
+    if (first) { addTrophy(`🏅 Próba Mocy: ${profile.name}`); unlockAchievement("powerTrial"); }
+    toast(`🏅 Próba Mocy ukończona: ${profile.name}. +${eggs}🥚. „${profile.catchphrase}”`);
+    fanfare(); burst(state.player.x, state.player.y - 90, "#ffd23f", 34);
+  } else {
+    toast(`🏅 Próba Mocy ${profile.name} nie wyszła tym razem. Porozmawiaj z sojusznikiem i spróbuj jeszcze raz — północ poczeka, bo musi.`);
+  }
+  updateHud(true); saveGame(true);
+  return success;
+}
+function updateBrainrotTrial(dt) {
+  const v = ensureV8(), run = v.trialRun;
+  if (!run) return;
+  if (run.zoneId !== state.zoneId) { finishBrainrotTrial(false); return; }
+  run.t -= dt;
+  if (run.kind === "collect") {
+    for (const t of run.targets) {
+      if (!t.taken && Math.hypot(state.player.x - t.x, state.player.y - t.y) < 72) {
+        t.taken = true; run.progress++;
+        burst(t.x, t.y - 35, "#ffd23f", 14); beep(880 + run.progress * 70, .1, "triangle", .045);
+      }
+    }
+  }
+  const def = TRIAL_DEFS[run.id];
+  miniBanner(`🏅 Próba Mocy ${CHARACTER_PROFILES[run.id].name}: ${run.progress}/${run.total} ${def.label} · ${Math.ceil(Math.max(0, run.t))} s`);
+  if (run.progress >= run.total) finishBrainrotTrial(true);
+  else if (run.t <= 0) finishBrainrotTrial(false);
+}
+function triggerSahur() {
+  const v = ensureV8(), p = state.player;
+  v.sahurActiveT = 30; v.sahurCollected = 0; v.sahurCount++;
+  state.v6.team.energy = clamp(state.v6.team.energy + 28, 0, 100);
+  state.v6.team.hunger = clamp(state.v6.team.hunger + 18, 0, 100);
+  state.care.energy = clamp(state.care.energy + 22, 0, 100);
+  state.v6.buffT = Math.max(state.v6.buffT, 12);
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * TAU;
+    zone().pickups.push(PK("sahurGrain", clamp(p.x + Math.cos(a) * (230 + (i % 3) * 130), 150, ZW - 150),
+      clamp(p.y + Math.sin(a) * 190, 350, ZH - 90)));
+  }
+  bigBanner("🌅 GODZINA SAHUR 🌅", 2.4);
+  toast("🪵 Tung Tung budzi drużynę przed świtem: zbierz 5 ziaren sahur w 30 s. Energia i szybkość rosną — nikt nie zasypia na ratowanie północy!");
+  partySay(1, "Spokojnie. Sahur to posiłek przed świtem. Jemy, budzimy się i idziemy dalej.");
+  [110, 110, 110, 82].forEach((f, i) => setTimeout(() => beep(f, .24, "sine", .07), i * 210));
+  updateHud(true);
+  return true;
+}
+function updateSahur(dt) {
+  const v = ensureV8();
+  if (v.sahurActiveT > 0) {
+    v.sahurActiveT -= dt;
+    miniBanner(`🌅 Godzina Sahur: ziarno ${v.sahurCollected}/5 · ${Math.ceil(Math.max(0, v.sahurActiveT))} s`);
+    if (v.sahurActiveT <= 0) {
+      miniBanner("");
+      if (v.sahurCollected < 5) toast("🌅 Godzina Sahur minęła. Tung Tung: „TUNG. Następnym razem wstawajcie szybciej, drużyno.”");
+      v.sahurT = 150;
+    }
+    return;
+  }
+  if (brainrotState("tungtung").state !== "ally") {
+    if (!v.sahurHintShown && brainrotState("tungtung").state !== "unknown") {
+      v.sahurHintShown = true;
+      toast("🪵 Godzina Sahur odblokuje się po sojuszu z Tung Tung Tung Sahurem w Lesie Skrótów.");
+    }
+    return;
+  }
+  v.sahurT -= dt;
+  if (v.sahurT <= 0) triggerSahur();
+}
+function updateV8(dt) {
+  const v = ensureV8();
+  v.allyPowerCd = Math.max(0, v.allyPowerCd - dt);
+  updateHazards(dt);
+  updateBrainrotTrial(dt);
+  updateSahur(dt);
+}
+function drawV8Hazards(time, visible) {
+  const v = ensureV8();
+  for (const h of v.hazards) {
+    if (!visible(h.x, h.y)) continue;
+    ctx.save();
+    if (h.kind === "bomb") {
+      const pulse = 1 + Math.sin(time / 90) * .08;
+      ctx.strokeStyle = h.friendly ? "rgba(159,232,112,.95)" : "rgba(255,93,143,.95)";
+      ctx.fillStyle = h.friendly ? "rgba(159,232,112,.16)" : "rgba(255,93,143,.18)";
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(h.x, h.y, h.r * pulse, h.r * .42 * pulse, 0, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(h.x - h.r * .55, h.y); ctx.lineTo(h.x + h.r * .55, h.y);
+      ctx.moveTo(h.x, h.y - h.r * .3); ctx.lineTo(h.x, h.y + h.r * .3); ctx.stroke();
+      ctx.font = "34px serif"; ctx.textAlign = "center"; ctx.fillText("🥚", h.x, h.y - 70 - Math.max(0, h.delay) * 55);
+    } else if (h.kind === "roots") {
+      ctx.strokeStyle = "rgba(127,176,105,.9)"; ctx.fillStyle = "rgba(70,110,55,.18)"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.ellipse(h.x, h.y, h.r, h.r * .42, 0, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 9; i++) {
+        const a = i / 9 * TAU + Math.sin(time / 500 + i) * .08;
+        const grow = h.delay > 0 ? .35 : 1;
+        ctx.beginPath(); ctx.moveTo(h.x, h.y);
+        ctx.quadraticCurveTo(h.x + Math.cos(a) * h.r * .55, h.y + Math.sin(a) * h.r * .22 - 18,
+          h.x + Math.cos(a) * h.r * grow, h.y + Math.sin(a) * h.r * .42 * grow - (h.delay > 0 ? 0 : 26));
+        ctx.stroke();
+      }
+    } else if (h.kind === "vortex") {
+      ctx.strokeStyle = h.friendly ? "rgba(246,193,119,.9)" : "rgba(255,150,190,.9)";
+      ctx.lineWidth = 5;
+      for (let arm = 0; arm < 3; arm++) {
+        ctx.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const t = i / 24, a = arm * TAU / 3 + t * 4.6 + time / 180;
+          const rr = 18 + t * h.r;
+          const x = h.x + Math.cos(a) * rr, y = h.y - 35 + Math.sin(a) * rr * .38;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.font = "30px serif"; ctx.textAlign = "center"; ctx.fillText("☕", h.x, h.y - 42);
+    } else if (h.kind === "ringWave") {
+      ctx.strokeStyle = h.color || "#ffd23f"; ctx.globalAlpha = clamp(1 - h.r / h.maxR, .15, .9); ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.ellipse(h.x, h.y - 28, h.r, h.r * .42, 0, 0, TAU); ctx.stroke();
+      ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(h.x, h.y - 28, Math.max(8, h.r - 24), Math.max(4, (h.r - 24) * .42), 0, 0, TAU); ctx.stroke();
+    } else if (h.kind === "slash") {
+      ctx.strokeStyle = "rgba(232,220,200,.95)"; ctx.lineWidth = 8; ctx.lineCap = "round";
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.r * (.55 + Math.abs(i) * .18), i * .55 - .8, i * .55 + .8); ctx.stroke();
+      }
+    } else if (h.kind === "cone") {
+      ctx.fillStyle = h.effect === "cold" ? "rgba(174,231,255,.24)" : h.effect === "gust" ? "rgba(207,227,255,.22)" : "rgba(255,179,92,.24)";
+      ctx.strokeStyle = h.color || "#ffd23f"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(h.x, h.y);
+      ctx.ellipse(h.x, h.y, h.r, h.r * .62, 0, h.angle - .62, h.angle + .62);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  const run = v.trialRun;
+  if (run && run.kind === "collect") {
+    const def = TRIAL_DEFS[run.id];
+    for (const t of run.targets) {
+      if (t.taken || !visible(t.x, t.y)) continue;
+      const pulse = 1 + Math.sin(time / 220 + t.phase) * .14;
+      ctx.strokeStyle = "rgba(255,210,63,.92)"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(t.x, t.y + 8, 52 * pulse, 18 * pulse, 0, 0, TAU); ctx.stroke();
+      ctx.font = "42px serif"; ctx.textAlign = "center";
+      ctx.fillText(def.icon, t.x, t.y - 28 + Math.sin(time / 300 + t.phase) * 7);
+    }
+  }
+}
+function codexStatus(id) {
+  if (BRAINROT[id]) {
+    const st = brainrotState(id);
+    return { unknown: "❓ nieznany", ally: "💛 sojusznik", defeated: "⚔️ pokonany", offended: "😤 obrażony" }[st.state]
+      + (st.fragment ? " · 🌀 Fragment Skrótu" : "") + (ensureV8().trials[id] ? ` · 🏅 Próba x${ensureV8().trials[id]}` : "");
+  }
+  if (id === "indyk") return state.hasSeed || state.questIdx >= 9 ? "⚔️ pokonany · czeka na przebaczenie" : "🦃 boss Pierogowego Księżyca";
+  if (id === "ges") return state.questIdx >= 7 ? "💛 sojuszniczka po wyznaniu" : "🪿 kontrolerka supermarketu";
+  if (id === "krolowa") return state.v6.bossesDefeated.queenGoose ? "⚔️ pokonana · abdykowała" : "👑 boss Jeziora Kaczek";
+  if (id === "tramwaj") return state.v6.bossesDefeated.tramGhost ? "⚔️ pokonany · odjechał w pokoju" : "👻 boss peronu duchów";
+  return "";
+}
 
 /* ---------- Renderowanie (bez shadowBlur) ---------- */
 function resize() {
@@ -3524,6 +4250,7 @@ function draw(time, dt) {
     else if (pk.kind === "ticketMarcin") { ctx.font = `${38 * s}px serif`; ctx.textAlign = "center"; ctx.fillText("🎟️", pk.x, pk.y + bob); }
     else if (pk.kind === "pierog") drawSprite(images.pierog, pk.x, pk.y + 16 + bob, 56 * s, 1);
     else if (pk.kind === "gift") { ctx.font = `${40 * s}px serif`; ctx.textAlign = "center"; ctx.fillText("🎁", pk.x, pk.y + bob); }
+    else if (pk.kind === "sahurGrain") { ctx.font = `${38 * s}px serif`; ctx.textAlign = "center"; ctx.fillText("🌾", pk.x, pk.y + bob); }
     else if (ITEM_DEFS[pk.kind]) { ctx.font = `${34 * s}px serif`; ctx.textAlign = "center"; ctx.fillText(ITEM_DEFS[pk.kind].icon, pk.x, pk.y + bob); }
     else if (pk.kind === "ticketItem") { ctx.font = `${36 * s}px serif`; ctx.textAlign = "center"; ctx.fillText("🎟️", pk.x, pk.y + bob); }
     else drawSprite(images[pk.kind === "golden" ? "zloteJajko" : pk.kind], pk.x, pk.y + 14 + bob, 52 * s, 1);
@@ -3596,6 +4323,7 @@ function draw(time, dt) {
 
   drawV6World(time, visible);
   drawBrainrotAllies(time, visible);
+  drawV8Hazards(time, visible);
   for (const d of drawables) {
     const o = d.o, s = depthScale(d.y);
     if (d.kind === "prop") {
@@ -3611,11 +4339,38 @@ function draw(time, dt) {
       const glow = o.img === "portal" ? .92 + Math.sin(time / 380) * .08 : 1;
       drawSprite(images[o.img], o.x, o.y + 16, o.w * s * glow, 1);
     } else if (d.kind === "npc") {
-      const bob = o.moving ? Math.abs(Math.sin(o.phase * 2.6)) * -6 : Math.sin(time / 520 + o.phase) * 2.4;
-      drawShadow(o.x, o.y + 6, 34 * s * (1 + bob / 60));
-      const tilt = o.moving ? Math.sin(o.phase * 2.6) * .055 : Math.sin(time / 900 + o.phase) * .02;
-      if (o.img && imgReady(images[o.img])) drawSpriteEx(images[o.img], o.x, o.y + bob, (o.id === "indykDuch" || o.id === "indykPokonany" || BRAINROT[o.id] ? 190 : 128) * s, o.facing || 1, 1, tilt);
-      else if (o.emoji) { ctx.font = `${92 * s}px serif`; ctx.textAlign = "center"; ctx.fillText(o.emoji, o.x, o.y - 36 + bob); }
+      let bob = o.moving ? Math.abs(Math.sin(o.phase * 2.6)) * -6 : Math.sin(time / 520 + o.phase) * 2.4;
+      let tilt = o.moving ? Math.sin(o.phase * 2.6) * .055 : Math.sin(time / 900 + o.phase) * .02;
+      let scaleX = 1, scaleY = 1, alpha = o.alpha ?? 1, flyY = 0;
+      if (o.id === "tungtung") { bob = Math.abs(Math.sin(o.phase * 3)) * -4; tilt = Math.round(Math.sin(o.phase * 3)) * .055; }
+      else if (o.id === "tralalero") { bob = Math.abs(Math.sin(o.phase * 2.2)) * -22; tilt = Math.sin(o.phase * 2.2) * .1 * (o.facing || 1); }
+      else if (o.id === "ballerina") { bob = Math.abs(Math.sin(o.phase * 2)) * -10; tilt = Math.sin(o.phase * 2) * .16; scaleX = .72 + Math.abs(Math.cos(o.phase * 2)) * .38; }
+      else if (o.id === "cappuccino") { bob = Math.sin(time / 700 + o.phase) * 1.5; tilt = -.05 * (o.facing || 1); }
+      else if (o.id === "patapim") { bob = Math.sin(time / 1100 + o.phase) * 2; tilt = Math.sin(time / 1300 + o.phase) * .045; scaleY = 1 + Math.sin(time / 1100) * .018; }
+      else if (o.id === "bombardiro") { flyY = o.flyY || -118; bob = Math.sin(time / 260 + o.phase) * 5; tilt = Math.sin(time / 520 + o.phase) * .08; }
+      else if (o.id === "ges") { bob = Math.abs(Math.sin(o.phase * 2.4)) * -5; tilt = Math.sin(o.phase * 2.4) * .07; }
+      else if (o.id === "indykDuch" || o.id === "indykPokonany") { tilt = Math.sin(time / 800 + o.phase) * .035; scaleX = 1.05; }
+      drawShadow(o.x, o.y + 6, (o.id === "bombardiro" ? 58 : 34) * s * (1 + bob / 60));
+      if (o.id === "indykDuch" || o.id === "indykPokonany") {
+        ctx.strokeStyle = "rgba(255,179,92,.75)"; ctx.lineWidth = 4 * s;
+        for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(o.x, o.y - 58 * s); ctx.lineTo(o.x + i * 24 * s, o.y - (142 - Math.abs(i) * 12) * s); ctx.stroke(); }
+      }
+      if (o.id === "patapim") {
+        ctx.fillStyle = "rgba(174,231,255,.13)"; ctx.beginPath(); ctx.ellipse(o.x, o.y - 42 * s, 92 * s, 30 * s, 0, 0, TAU); ctx.fill();
+      }
+      if (o.img && imgReady(images[o.img])) drawSpriteEx(images[o.img], o.x, o.y + bob + flyY, (o.id === "indykDuch" || o.id === "indykPokonany" || BRAINROT[o.id] ? 190 : 128) * s, o.facing || 1, alpha, tilt, scaleX, scaleY);
+      else if (o.emoji) { ctx.globalAlpha = alpha; ctx.font = `${92 * s}px serif`; ctx.textAlign = "center"; ctx.fillText(o.emoji, o.x, o.y - 36 + bob + flyY); ctx.globalAlpha = 1; }
+      ctx.font = `${25 * s}px serif`; ctx.textAlign = "center";
+      if (o.id === "tungtung") ctx.fillText("🎵", o.x + 58 * s, o.y - 150 * s + Math.sin(time / 240) * 6);
+      else if (o.id === "tralalero") ctx.fillText("🎶", o.x + 58 * s, o.y - 165 * s + Math.sin(time / 210) * 7);
+      else if (o.id === "ballerina") ctx.fillText("✨", o.x + Math.cos(time / 260) * 58 * s, o.y - 128 * s + Math.sin(time / 260) * 18);
+      else if (o.id === "cappuccino") ctx.fillText("☕", o.x - 54 * s, o.y - 142 * s);
+      else if (o.id === "patapim") ctx.fillText("🍃", o.x + Math.sin(time / 700) * 58 * s, o.y - 158 * s + Math.cos(time / 900) * 10);
+      else if (o.id === "bombardiro") {
+        ctx.save(); ctx.translate(o.x, o.y + flyY - 132 * s); ctx.rotate(time / 45);
+        ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 4 * s;
+        ctx.beginPath(); ctx.moveTo(-42 * s, 0); ctx.lineTo(42 * s, 0); ctx.moveTo(0, -12 * s); ctx.lineTo(0, 12 * s); ctx.stroke(); ctx.restore();
+      } else if (o.id === "ges") ctx.fillText("🎟️", o.x + 48 * s, o.y - 128 * s + Math.sin(time / 300) * 4);
       if (o.id === "indykPokonany") {
         ctx.font = `${26 * s}px serif`; ctx.textAlign = "center";
         for (let i = 0; i < 3; i++) {
@@ -3623,9 +4378,8 @@ function draw(time, dt) {
           ctx.fillText("⭐", o.x + Math.cos(a) * 44 * s, o.y - 178 * s + Math.sin(a) * 10);
         }
       }
-      else { ctx.font = `${84 * s}px serif`; ctx.textAlign = "center"; ctx.fillText(o.emoji, o.x, o.y - 40 + bob); }
-      label(o.x, o.y - 148 * s, o.name);
-      if (o.speechT > 0 && o.speech) speechBubble(o.x, o.y - 168 * s, o.speech);
+      label(o.x, o.y + flyY - 148 * s, o.name);
+      if (o.speechT > 0 && o.speech) speechBubble(o.x, o.y + flyY - 168 * s, o.speech);
     } else if (d.kind === "enemy") {
       drawShadow(o.x, o.y + 6, (o.kind === "indyk" ? 74 : 42) * s);
       const h = (o.bossId ? 255 : o.kind === "indyk" ? 215 : o.kind === "ges" ? 132 : 112) * s;
@@ -3633,19 +4387,47 @@ function draw(time, dt) {
       const peck = o.peckT < 0 ? Math.sin((o.peckT + .7) / .7 * Math.PI) : 0; // dziobanie
       const telegraph = o.telegraphT > 0;
       const charging = o.chargeT > 0;
-      const wob = dancing ? Math.abs(Math.sin(o.phase * 1.8)) * -16 : Math.sin(o.phase) * 4 - peck * 6;
-      const rot = dancing ? Math.sin(o.phase * 1.8) * .22
+      let wob = dancing ? Math.abs(Math.sin(o.phase * 1.8)) * -16 : Math.sin(o.phase) * 4 - peck * 6;
+      let flyY = 0, scaleX = telegraph ? 1.06 : 1;
+      if (o.brainrotId === "tungtung") wob = Math.abs(Math.sin(o.phase * 2.4)) * -5;
+      else if (o.brainrotId === "tralalero") wob = Math.abs(Math.sin(o.phase * 2.1)) * -24;
+      else if (o.brainrotId === "ballerina") { wob = Math.abs(Math.sin(o.phase * 2.4)) * -12; scaleX = .7 + Math.abs(Math.cos(o.phase * 2.4)) * .42; }
+      else if (o.brainrotId === "patapim") wob = Math.sin(o.phase * .55) * 3;
+      else if (o.brainrotId === "bombardiro") { flyY = -112 + Math.sin(time / 280 + o.phase) * 16; wob = Math.sin(time / 240 + o.phase) * 5; }
+      else if (o.bossId === "tramGhost") { flyY = -34 + Math.sin(time / 420 + o.phase) * 10; }
+      else if (o.bossId === "queenGoose") wob = Math.abs(Math.sin(o.phase * 1.7)) * -9;
+      let rot = dancing ? Math.sin(o.phase * 1.8) * .22
         : o.hurt > 0 ? Math.sin(time / 36) * .3 // trzepot po trafieniu
         : telegraph ? -.16 * (o.facing || 1) // wyciągnięta szyja przed szarżą
         : charging ? .2 * (o.facing || 1)
         : peck * .34 * (o.facing || 1);
+      if (o.brainrotId === "ballerina") rot += Math.sin(o.phase * 2.4) * .18;
+      if (o.brainrotId === "tungtung") rot += Math.round(Math.sin(o.phase * 2.4)) * .05;
+      if (o.brainrotId === "bombardiro") rot += Math.sin(time / 520 + o.phase) * .08;
+      if (o.powerT > 0) rot += Math.sin(time / 70) * .045;
       const stretchY = telegraph ? 1.14 : 1 - peck * .12;
       const brainImg = o.brainrotId ? images[BRAINROT[o.brainrotId].img] : null;
-      if (brainImg && imgReady(brainImg)) drawSpriteEx(brainImg, o.x, o.y + wob, 240 * s, o.facing || 1, o.hurt > 0 ? .55 : 1, rot, 1, stretchY);
-      else if (o.brainrotId) { ctx.font = `${110 * s}px serif`; ctx.textAlign = "center"; ctx.fillText(BRAINROT[o.brainrotId].emoji, o.x, o.y - 50 + wob); }
-      else drawSpriteEx(images[o.kind], o.x, o.y + wob, h, o.facing || 1, o.hurt > 0 ? .55 : 1, rot, telegraph ? 1.06 : 1, stretchY);
+      const enemyAlpha = (o.alpha ?? 1) * (o.hurt > 0 ? .55 : 1) * (o.bossId === "tramGhost" ? .72 + Math.sin(time / 180) * .18 : 1);
+      if ((o.kind === "indyk" && zone().boss === o) || o.bossId === "queenGoose") {
+        ctx.strokeStyle = o.bossId ? "rgba(207,227,255,.7)" : "rgba(255,179,92,.75)"; ctx.lineWidth = 4 * s;
+        for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(o.x, o.y - 70 * s); ctx.lineTo(o.x + i * 30 * s, o.y - (178 - Math.abs(i) * 14) * s); ctx.stroke(); }
+      }
+      if (brainImg && imgReady(brainImg)) drawSpriteEx(brainImg, o.x, o.y + wob + flyY, 240 * s, o.facing || 1, enemyAlpha, rot, scaleX, stretchY);
+      else if (o.brainrotId) { ctx.globalAlpha = enemyAlpha; ctx.font = `${110 * s}px serif`; ctx.textAlign = "center"; ctx.fillText(BRAINROT[o.brainrotId].emoji, o.x, o.y - 50 + wob + flyY); ctx.globalAlpha = 1; }
+      else drawSpriteEx(images[o.kind], o.x, o.y + wob + flyY, h, o.facing || 1, enemyAlpha, rot, scaleX, stretchY);
+      ctx.font = `${26 * s}px serif`; ctx.textAlign = "center";
+      if (o.brainrotId === "bombardiro") {
+        ctx.save(); ctx.translate(o.x, o.y + flyY - 205 * s); ctx.rotate(time / 42);
+        ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 4 * s;
+        ctx.beginPath(); ctx.moveTo(-48 * s, 0); ctx.lineTo(48 * s, 0); ctx.stroke(); ctx.restore();
+      } else if (o.bossId === "queenGoose") ctx.fillText("👑", o.x, o.y - h - 42 * s);
+      else if (o.bossId === "tramGhost") ctx.fillText("🔔", o.x + 58 * s, o.y + flyY - h - 18 * s);
+      else if (o.kind === "ges") ctx.fillText("🎟️", o.x + 42 * s, o.y - h - 20 * s);
+      if (o.stunT > 0) ctx.fillText("💫", o.x, o.y + flyY - h - 34 * s);
+      else if (o.rootT > 0) ctx.fillText("🌿", o.x, o.y - 18 * s);
+      else if (o.slowT > 0) ctx.fillText("❄️", o.x, o.y + flyY - h - 30 * s);
       if (o.brainrotName) label(o.x, o.y - 262 * s, o.brainrotName);
-      if (telegraph) { ctx.font = "900 34px system-ui"; ctx.textAlign = "center"; ctx.fillStyle = "#ff5d8f"; ctx.fillText("!", o.x, o.y - h - 30); }
+      if (telegraph || o.powerT > 0) { ctx.font = "900 38px system-ui"; ctx.textAlign = "center"; ctx.fillStyle = "#ff5d8f"; ctx.fillText("!", o.x, o.y + flyY - h - 34); }
       if (dancing) { ctx.font = "24px serif"; ctx.textAlign = "center"; ctx.fillText("🎵", o.x + 34 * s, o.y - h - 18 + Math.sin(time / 240 + o.phase) * 6); }
       if (o.bossId) label(o.x, o.y - h - 34, o.bossName);
       if (o.maxHp > 1) {
@@ -3871,6 +4653,12 @@ function updateHud(force) {
   const tracked = SIDE_QUESTS.find((q) => q.id === state.v6.trackedSide);
   setText("sideQuestInfo", tracked && state.v6.side[tracked.id] && state.v6.side[tracked.id].stage === "active"
     ? `📓 ${tracked.title}: ${sideProgressText(tracked)}` : "📓 Zadania poboczne: Tab");
+  const allyId = nextAllyPowerId();
+  const allyBtn = document.getElementById("allyPowerButton");
+  if (allyBtn && allyBtn.classList) allyBtn.classList.toggle("ready", !!allyId && ensureV8().allyPowerCd <= 0);
+  setText("allyPowerInfo", allyId
+    ? `🌀 MOC X: ${CHARACTER_PROFILES[allyId].emoji} ${CHARACTER_PROFILES[allyId].name}${ensureV8().allyPowerCd > 0 ? ` · ${Math.ceil(ensureV8().allyPowerCd)} s` : " · GOTOWA"}`
+    : "🌀 MOC RADY X: zdobądź sojusznika");
   if (state.v6.survival) miniBanner(`🌙 Noc w kurniku · fala ${state.v6.survival.wave} · pokonani: ${state.v6.survival.kills} · wynik: ${state.v6.survival.score}`);
   if (force) renderParty();
 }
@@ -4267,6 +5055,7 @@ function update(dt) {
     updateCare(worldDt);
     updateV5(worldDt);
     updateV6(worldDt);
+    updateV8(worldDt);
     updateMini(worldDt);
     state.interactTarget = nearestInteract();
     const prompt = $("#interactPrompt");
@@ -4319,7 +5108,7 @@ function loop(now) {
   if (state && state.mode !== "title") { drawMinimap(frame); updateHud(); }
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { saveGame(true); accumulator = 0; lastTime = 0; }
+  if (document.hidden) { saveGame(true); accumulator = 0; lastTime = 0; stopSetkaVoice(); }
 });
 
 /* ---------- Start / pauza / ustawienia ---------- */
@@ -4359,6 +5148,7 @@ function syncSettingsUi() {
   document.querySelectorAll("#qualitySeg button").forEach((b) => b.classList.toggle("active", b.dataset.quality === settings.quality));
   $("#musicToggle").checked = settings.music;
   $("#soundToggle").checked = settings.sound;
+  const vt = $("#voiceToggle"); if (vt) vt.checked = settings.voice !== false;
   $("#fpsToggle").checked = settings.fps;
   $("#shakeToggle").checked = settings.shake !== false;
   $("#fps").hidden = !settings.fps;
@@ -4407,7 +5197,8 @@ window.addEventListener("keydown", (event) => {
     else if (key === "k") toggleV6Panel("craft");
     else if (key === "r") toggleRadial();
     else if (state.radialOpen && ["1", "2", "3", "4", "5", "6"].includes(key)) radialAction(Number(key) - 1);
-    else if (key === "shift" || key === "x") useAbility();
+    else if (key === "x") useAllyPower();
+    else if (key === "shift") useAbility();
     else if (key === "v") careFeed();
     else if (key === "c") carePet();
     else if (key === "b") carePlay();
@@ -4465,6 +5256,13 @@ $("#continueButton").onclick = () => startGame(true);
 $("#howButton").onclick = () => { $("#howTo").hidden = !$("#howTo").hidden; };
 $("#dialogNext").onclick = advanceDialog;
 $("#setkaNext").onclick = advanceDialog;
+$("#setkaVoice").onclick = () => {
+  settings.voice = settings.voice === false;
+  if (settings.voice && !settings.sound) settings.sound = true;
+  saveSettings(); syncSettingsUi(); syncSetkaVoiceButton();
+  if (settings.voice) speakSetka(setkaCurrentLine); else stopSetkaVoice();
+};
+$("#allyPowerButton").onclick = useAllyPower;
 $("#feedButton").onclick = careFeed;
 $("#petButton").onclick = carePet;
 $("#playButton").onclick = carePlay;
@@ -4481,7 +5279,7 @@ $("#quitButton").onclick = () => { saveGame(true); location.reload(); };
 $("#shopClose").onclick = closeShop;
 document.querySelectorAll("[data-buy]").forEach((b) => { b.onclick = () => buy(b.dataset.buy); });
 $("#musicButton").onclick = () => { settings.music = !settings.music; saveSettings(); syncSettingsUi(); };
-$("#soundButton").onclick = () => { settings.sound = !settings.sound; saveSettings(); syncSettingsUi(); };
+$("#soundButton").onclick = () => { settings.sound = !settings.sound; if (!settings.sound) stopSetkaVoice(); saveSettings(); syncSettingsUi(); syncSetkaVoiceButton(); };
 $("#fullscreenButton").onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen?.();
@@ -4497,7 +5295,8 @@ document.querySelectorAll("#qualitySeg button").forEach((b) => {
   b.onclick = () => { settings.quality = b.dataset.quality; saveSettings(); resize(); syncSettingsUi(); };
 });
 $("#musicToggle").onchange = (e) => { settings.music = e.target.checked; saveSettings(); syncSettingsUi(); };
-$("#soundToggle").onchange = (e) => { settings.sound = e.target.checked; saveSettings(); syncSettingsUi(); };
+$("#soundToggle").onchange = (e) => { settings.sound = e.target.checked; if (!settings.sound) stopSetkaVoice(); saveSettings(); syncSettingsUi(); syncSetkaVoiceButton(); };
+$("#voiceToggle").onchange = (e) => { settings.voice = e.target.checked; if (!settings.voice) stopSetkaVoice(); else speakSetka(setkaCurrentLine); saveSettings(); syncSettingsUi(); syncSetkaVoiceButton(); };
 $("#fpsToggle").onchange = (e) => { settings.fps = e.target.checked; saveSettings(); syncSettingsUi(); };
 $("#activitiesButton").onclick = () => { if ($("#activities").hidden) openActivities(); else closeActivities(); };
 $("#activitiesClose").onclick = closeActivities;
@@ -4568,4 +5367,8 @@ window.__game = {
   npcSchedulePoint, shopOpenNow, shopDiscount, seeSpecies, onEnterZone, updateV6,
   defeatedTurkeyNpc, ensureDefeatedTurkey, talkDefeatedTurkey, effectiveQuestTarget, npcVisible,
   BRAINROT, brainrotState, brainrotAllies, brainrotFragments, brainrotAlly, brainrotFight, brainrotTalk, brainrotFinaleLines,
+  // wersja 8.0
+  CHARACTER_PROFILES, TRIAL_DEFS, defaultV8State, mergeV8State, serializeV8, ensureV8,
+  useAllyPower, nextAllyPowerId, startBrainrotTrial, finishBrainrotTrial, triggerSahur, updateV8,
+  addHazard, damageEnemy, enemySpecialId, codexStatus, speakSetka, stopSetkaVoice, renderSetka, collectPickup, updateNpcs, updateEnemies, movePlayer,
 };

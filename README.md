@@ -13,6 +13,46 @@ Raz na sto lat, dokładnie o północy pasterki, Matka Kura wybiera nowych **Str
 > Marcin: „To nie jest skrót”.  
 > Kaczka-GPS: „Przeliczam trasę… Watykan. To zupełny przypadek”.
 
+## Wersja 8.0 — filmowe sceny, moce i osobowości Rady Absurdu
+
+Pokonane postacie nie są już podpisane jak telewizyjna setka. Ich sceny wyglądają jak **film**: wsuwany letterbox, powolny ruch kamery z zoomem i panem, przesuwające się światło, pył w promieniach, delikatne oddychanie postaci, winieta oraz napisy z imieniem i rolą jak w creditsach. Wybory dialogowe nadal działają w scenie.
+
+Każda postać ma **własny głos** syntezowany w przeglądarce (`speechSynthesis`, polski głos `pl-PL`, jeśli jest dostępny) z osobną wysokością i tempem: Tung Tung niski i rytmiczny, Tralalero śpiewny, Ballerina wysoka i delikatna, Cappuccino niski szept, Patapim bardzo niski i drżący, Bombardiro głośny i szybki, a boss-indyk, Gęś-kontrolerka, Królowa Gęś i Duch Tramwaju mają własne ustawienia. Przycisk 🔊/🔇 w scenie oraz ustawienie w pauzie wyciszają głos; mowa zatrzymuje się przy przejściu dalej i zamknięciu sceny. Bez obsługi TTS gra działa normalnie z napisami.
+
+### Osobowości, ruch i moce
+
+- **Tung Tung Tung Sahur** — punktualny drewniany budzik na sahur z kentunganem; sztywne kołysanie, stukanie kijem i fala dźwiękowa ogłuszająca drużynę.
+- **Tralalero Tralala** — pewny siebie rekin w niebieskich sneakersach; podskakujący bieg, śpiewane nutki, sprint i soniczne ugryzienie.
+- **Ballerina Cappuccina** — romantyczna diva i żona Cappuccino; ciągłe pirouette, iskry espresso i wir przyciągający/odrzucający.
+- **Cappuccino Assassino** — cichy, gorzki ninja i mąż Balleriny; dash między cieniami, teleport za plecy i cięcia katanami. „Sips quietly. Destroys completely.”
+- **Brr Brr Patapim** — masywna małpa-drzewo; powolne kołysanie koroną, liście, chłodna mgiełka, korzenie unieruchamiające i mroźny puls.
+- **Bombardiro Crocodilo** — chaotyczny krokodyl-bombowiec; krąży ze śmigłem nad placem, nurkuje i zrzuca bomby z czytelnymi celownikami na ziemi.
+- **Boss-indyk** — zraniona duma, wachlarz ogona, gdacząca fala i szarża.
+- **Gęś-kontrolerka** — urzędowa, z poczuciem winy; kasownik, gwizdek i szyja-telegraf przed szarżą.
+- **Królowa Gęś** — majestatyczna władczyni jeziora; rozkazuje świcie i odrzuca drużynę podmuchem skrzydeł.
+- **Duch Lodówkowego Tramwaju** — widmowy strażnik trasy; dzwonek, zimny podmuch z lodówki, migotanie i teleporty.
+
+W walce moce mają **czytelne telegrafy** (pierścienie, stożki, celowniki bomb, korzenie, wiry), uczciwe opóźnienia i cooldowny. W świecie postacie Rady poruszają się zgodnie z charakterem i rzucają swoje catchphrase'y w dymkach.
+
+### Moc sojusznika pod `X`
+
+Klawisz **`X`** przywołuje moc zdobytego **sojusznika** Rady Absurdu. HUD pokazuje czyją moc i ile sekund zostało do gotowości; po użyciu moc rotuje do kolejnego sojusznika, a cooldown wynosi 45 s. Pokonani oddają Fragment, ale nie moc.
+
+- Tung Tung ogłusza i odrzuca wrogów falą.
+- Tralalero daje sprint drużynie i odrzuca wrogów.
+- Ballerina wiruje espresso: zbiera pobliskie przedmioty i odrzuca wrogów.
+- Cappuccino tnie wszystkich pobliskich wrogów katanami.
+- Patapim unieruchamia wrogów korzeniami.
+- Bombardiro bombarduje wrogów jajkami z celownikami.
+
+### Kodeks, Próby Mocy i Godzina Sahur
+
+- **Kodeks postaci** w kolekcjach (`O`): karty Rady Absurdu oraz boss-indyka, Gęsi-kontrolerki, Królowej Gęsi i Ducha Tramwaju z osobowością, mocą, ruchem, catchphrase'em i statusem.
+- **Próby Mocy Rady**: po sojuszu porozmawiaj z postacią jeszcze raz i wybierz próbę. Tung Tung każe zbierać nuty echa, Tralalero checkpointy wyścigu, Ballerina iskry espresso, Cappuccino pokonać cieniowe kury, Patapim zbierać liście przebaczenia, a Bombardiro jajka-cele. Pierwsze ukończenie daje 60🥚, 100 XP i trofeum; powtórki też nagradzają.
+- **Godzina Sahur**: po sojuszu z Tung Tungiem co jakiś czas rozlega się „TUNG. TUNG. TUNG… SAHUR!”. Drużyna odzyskuje energię i szybkość, a zebranie 5 ziaren sahur w 30 s daje jajka, XP i więź z Lucyferem.
+
+Zapis jest kompatybilny ze starszymi wersjami: stan 8.0 dopisuje się do istniejącego zapisu, a brakujące pola uzupełniają się wartościami domyślnymi.
+
 ## Bohaterowie
 
 - **Ogórczak** — główny bohater. Zielony, kanciasty i nieustraszony. Umiejętność: podwójny skok.
@@ -96,7 +136,8 @@ Gra zapisuje postęp w przeglądarce, więc można wrócić do rozpoczętego roz
 | `↑` / `W` / `Spacja` | skok |
 | `Q` / `E` | zmiana bohatera |
 | `1` / `2` / `3` | wybór Ogórczaka, Piotra albo Marcina |
-| `Shift` / `X` | umiejętność bohatera |
+| `Shift` | umiejętność bohatera |
+| `X` | moc sojusznika Rady Absurdu |
 | `P` / `Esc` | pauza |
 
 Na telefonie działają przyciski ekranowe.
@@ -132,7 +173,7 @@ Czysty HTML, CSS i JavaScript z Canvas API. Bez zależności i bez kroku budowan
 - [ ] Publikacja repozytorium na GitHubie
 - [ ] GitHub Pages
 - [ ] Dodatkowe poziomy poboczne
-- [ ] Głos kaczki-GPS
+- [x] Głosy postaci w filmowych scenach
 - [ ] Tabela wyników
 - [ ] Tryb współpracy dla dwóch graczy
 - [ ] Animowana scena finałowej pasterki

@@ -28,6 +28,9 @@
         <div class="overdrive" title="Brainrot Overdrive — aktywuj klawiszem F, gdy pasek jest pełny">
           <span>🌈 OVERDRIVE <kbd>F</kbd></span><i><b id="overdriveBar"></b></i>
         </div>
+        <button id="allyPowerButton" class="ally-power" type="button" title="Moc sojusznika Rady Absurdu (X)">
+          <span id="allyPowerInfo">🌀 MOC RADY <kbd>X</kbd>: zdobądź sojusznika</span>
+        </button>
       </div>
 
       <div class="hud-tc glass">
@@ -178,17 +181,22 @@
       </div>
     </section>
 
-    <!-- SETKA: realistyczny wywiad z pokonaną postacią -->
-    <section id="setka" hidden>
+    <!-- Filmowa scena pokonanej postaci: letterbox, kamera, światło i napisy -->
+    <section id="setka" hidden aria-label="Filmowa scena postaci">
       <div class="setka-frame">
-        <img id="setkaImg" src="" alt="" />
-        <div class="setka-grain"></div>
-        <div class="setka-rec">● REC <span>SETKA</span></div>
+        <div class="setka-camera"><img id="setkaImg" src="" alt="" /></div>
+        <div class="setka-light" aria-hidden="true"></div>
+        <div class="setka-dust" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="setka-vignette" aria-hidden="true"></div>
+        <div class="setka-bar setka-bar-top" aria-hidden="true"></div>
+        <div class="setka-bar setka-bar-bottom" aria-hidden="true"></div>
+        <button id="setkaVoice" type="button" title="Włącz lub wycisz głos postaci">🔊</button>
         <div class="setka-lower">
-          <strong id="setkaName"></strong>
-          <small id="setkaRole"></small>
+          <div class="setka-credits">
+            <strong id="setkaName"></strong>
+            <small id="setkaRole"></small>
+          </div>
           <p id="setkaText"></p>
-          <div class="setka-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           <div id="setkaChoices"></div>
           <button id="setkaNext" type="button">Dalej ▸ <kbd>E</kbd></button>
         </div>
@@ -229,7 +237,7 @@
     <!-- Ekran tytułowy -->
     <section id="titleScreen">
       <div class="title-card glass">
-        <p class="eyebrow">WERSJA 7.2 · 12 STREF · RADA ABSURDU · SETKI · ŻYJĄCY ŚWIAT</p>
+        <p class="eyebrow">WERSJA 8.0 · 12 STREF · RADA ABSURDU · FILMOWE SCENY · MOCE SOJUSZNIKÓW</p>
         <h1>Ogórczak<br /><span>Droga do Watykanu</span></h1>
         <p class="subtitle">🌙 Ziarno Północy · 🌈 Brainrot Overdrive</p>
         <p class="lead">Boss-indyk ukradł Ziarno Północy, więc północ nie może nadejść, a świat utknął w wieczorze przed pasterką. Kot Lucyfer — najstarszy Strażnik Skrótów — nie może otworzyć własnych Drzwi, więc wybiera drużynę: Ogórczaka, Piotra i Marcina. Dwanaście stref, zadania poboczne, crafting, relacje, Rada Absurdu z Fragmentami Skrótu i kot, o którego trzeba dbać.</p>
@@ -242,7 +250,8 @@
           <p><kbd>WASD</kbd>/<kbd>←↑↓→</kbd> ruch · <kbd>E</kbd> rozmowa/interakcja · <kbd>J</kbd> atak łyżką · <kbd>Q</kbd> zmiana lidera · <kbd>Shift</kbd> umiejętność · <kbd>M</kbd> mapa · <kbd>Esc</kbd> pauza</p>
           <p>Lucyfer: <kbd>V</kbd> karm rybą · <kbd>C</kbd> głaszcz · <kbd>B</kbd> baw się włóczką · <kbd>N</kbd> sen przy domku · <kbd>L</kbd> podpowiedź. Na telefonie: joystick i przyciski.</p>
           <p>Nowości 5.0: <kbd>F</kbd> Brainrot Overdrive (pełny pasek) · <kbd>G</kbd> aktywności i mini-gry · <kbd>P</kbd> tryb foto · pogoda, żyjący NPC, losowe zdarzenia, ukryte złote pióra i New Game+ po wygranej.</p>
-          <p>Nowości 6.0: <kbd>Tab</kbd> dziennik zadań pobocznych i wyzwań · <kbd>I</kbd> plecak · <kbd>K</kbd> crafting · <kbd>U</kbd> umiejętności · <kbd>H</kbd> dom Lucyfera · <kbd>O</kbd> kolekcje · <kbd>R</kbd> menu kołowe. Nowe strefy: Wioska Skrótów, Jezioro Kaczek, Dworzec Tramwajowy, Ogrody Watykańskie. W świecie czekają też Tung Tung Tung Sahur, Tralalero Tralala i reszta Rady Absurdu — ich przyjaźń zmienia finał!</p>
+          <p>Nowości 6.0: <kbd>Tab</kbd> dziennik zadań pobocznych i wyzwań · <kbd>I</kbd> plecak · <kbd>K</kbd> crafting · <kbd>U</kbd> umiejętności · <kbd>H</kbd> dom Lucyfera · <kbd>O</kbd> kolekcje i kodeks postaci · <kbd>R</kbd> menu kołowe. Nowe strefy: Wioska Skrótów, Jezioro Kaczek, Dworzec Tramwajowy, Ogrody Watykańskie. W świecie czekają też Tung Tung Tung Sahur, Tralalero Tralala i reszta Rady Absurdu — ich przyjaźń zmienia finał!</p>
+          <p>Nowości 8.0: <kbd>X</kbd> przywołuje moc zdobytego sojusznika Rady Absurdu (HUD pokazuje czyją i kiedy będzie gotowa; moc rotuje między sojusznikami). Pokonane postacie mówią w filmowych scenach z letterboxem, ruchem kamery, światłem, pyłem, napisami i własnym głosem — przycisk 🔊/🔇 w scenie wycisza głos. Po sojuszu porozmawiaj z postacią jeszcze raz, by zacząć jej Próbę Mocy; sojusz z Tung Tungiem odblokowuje też wydarzenie Godzina Sahur.</p>
           <p id="bestTime"></p>
         </div>
         <small>Zbudowane wspólnie przez Piotra i Muse · działa offline jako PWA</small>
@@ -270,6 +279,7 @@
         </label>
         <label class="check"><input type="checkbox" id="musicToggle" checked /> Muzyka</label>
         <label class="check"><input type="checkbox" id="soundToggle" checked /> Efekty dźwiękowe</label>
+        <label class="check"><input type="checkbox" id="voiceToggle" checked /> Głosy postaci w filmowych scenach</label>
         <label class="check"><input type="checkbox" id="fpsToggle" /> Licznik FPS</label>
         <label class="check"><input type="checkbox" id="shakeToggle" checked /> Wstrząsy ekranu</label>
         <label>Rozmiar tekstu
