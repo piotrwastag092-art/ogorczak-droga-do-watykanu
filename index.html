@@ -2,171 +2,177 @@
 <html lang="pl">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Ogórczak: Droga do Watykanu — realistyczna przygodowa gra platformowa z Ogórczakiem, Piotrem, Marcinem i kotem Lucyferem, Strażnikiem Skrótów." />
-  <title>Ogórczak: Droga do Watykanu</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="Ogórczak: Droga do Watykanu — przygodowy otwarty świat 2.5D. Ogórczak, Piotr, Marcin i kot Lucyfer ratują Ziarno Północy." />
+  <title>Ogórczak: Droga do Watykanu — Ziarno Północy</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/lucyfer.png" />
-  <meta name="theme-color" content="#0a0e1e" />
-  <meta property="og:title" content="Ogórczak: Droga do Watykanu" />
-  <meta property="og:description" content="7 rozdziałów, realistyczna grafika, walka łyżką i opieka nad kotem Lucyferem. Ratuj północ!" />
+  <meta name="theme-color" content="#070b18" />
+  <meta property="og:title" content="Ogórczak: Droga do Watykanu — Ziarno Północy" />
+  <meta property="og:description" content="Otwarty świat 2.5D: 8 stref, dialogi z wyborami, walka łyżką i opieka nad kotem Lucyferem." />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="assets/bg-bazylika.jpg" />
+  <meta property="og:image" content="assets/mapa-swiata.jpg" />
 </head>
 <body>
-  <main class="shell">
-    <header class="hero">
-      <div>
-        <p class="eyebrow">GRA PLATFORMOWA · 7 ROZDZIAŁÓW · OGÓRCZAK × PIOTR × MARCIN × LUCYFER 🐈‍⬛</p>
+  <main id="app">
+    <canvas id="game" aria-label="Plansza gry Ogórczak: Droga do Watykanu"></canvas>
+
+    <!-- HUD -->
+    <section id="hud" hidden>
+      <div class="hud-tl glass">
+        <div class="party" id="partyPortraits"></div>
+        <div class="hearts" id="hearts" aria-label="Serca">❤️❤️❤️</div>
+        <div class="wallet"><span id="eggs">🥚 0</span><span id="spoons">🥄 0/3</span><span id="score">⭐ 0</span></div>
+      </div>
+
+      <div class="hud-tc glass">
+        <strong id="zoneName">Gospodarstwo</strong>
+        <span id="clock">🕕 18:00 do północy</span>
+      </div>
+
+      <div class="hud-tr">
+        <canvas id="minimap" width="168" height="104" aria-label="Minimapa"></canvas>
+        <div class="hud-buttons">
+          <button id="mapButton" type="button" title="Mapa świata (M)">🗺️</button>
+          <button id="pauseButton" type="button" title="Pauza (Esc)">⏸️</button>
+          <button id="musicButton" type="button" title="Muzyka">🎵</button>
+          <button id="soundButton" type="button" title="Dźwięk">🔊</button>
+          <button id="fullscreenButton" type="button" title="Pełny ekran">⛶</button>
+        </div>
+      </div>
+
+      <aside class="quest glass" id="questTracker">
+        <small>🎯 ZADANIE GŁÓWNE</small>
+        <strong id="questTitle">Porozmawiaj z Lucyferem</strong>
+        <p id="questDesc"></p>
+        <span id="questDist"></span>
+      </aside>
+
+      <div class="lucyfer-widget glass" id="lucyferWidget">
+        <img src="assets/lucyfer.png" alt="Lucyfer" />
+        <div class="care-bars">
+          <label>Głód <i><b id="careHunger"></b></i></label>
+          <label>Szczęście <i><b id="careHappy"></b></i></label>
+          <label>Energia <i><b id="careEnergy"></b></i></label>
+          <label>Więź <span id="careBond">❤️</span></label>
+        </div>
+        <div class="care-actions">
+          <button id="feedButton" type="button" title="Nakarm rybą (V)">🐟</button>
+          <button id="petButton" type="button" title="Pogłaszcz (C)">🐾</button>
+          <button id="playButton" type="button" title="Zabawa włóczką (B)">🧶</button>
+          <button id="sleepButton" type="button" title="Sen przy domku (N)">💤</button>
+        </div>
+      </div>
+
+      <nav class="hotbar glass" aria-label="Ekwipunek">
+        <button class="slot active" id="slotSpoon" type="button" title="Łyżka Legendy — atak J"><img src="assets/lyzka.png" alt="" /><span>Łyżka</span></button>
+        <button class="slot" id="slotFish" type="button" title="Ryba dla Lucyfera — V"><img src="assets/ryba.png" alt="" /><b id="fishCount">0</b></button>
+        <button class="slot" id="slotYarn" type="button" title="Włóczka — B"><img src="assets/wloczka.png" alt="" /><b id="yarnCount">0</b></button>
+        <button class="slot" id="slotTicket" type="button" title="Bilet tramwajowy"><span class="slot-emoji">🎟️</span><b id="ticketCount">0</b></button>
+        <button class="slot" id="slotShield" type="button" title="Tarcza"><span class="slot-emoji">🛡️</span><b id="shieldCount">0</b></button>
+      </nav>
+
+      <div id="interactPrompt" class="interact glass" hidden><kbd>E</kbd> <span id="interactText">Porozmawiaj</span></div>
+      <div id="toasts" aria-live="polite"></div>
+      <div id="fps" hidden></div>
+
+      <!-- Sterowanie mobilne -->
+      <div id="joystick" aria-hidden="true"><div id="joystickKnob"></div></div>
+      <div class="touch-actions">
+        <button id="touchInteract" type="button" aria-label="Interakcja">E</button>
+        <button id="touchAttack" type="button" aria-label="Atak łyżką">🥄</button>
+        <button id="touchPet" type="button" aria-label="Pogłaszcz Lucyfera">🐾</button>
+        <button id="touchSwitch" type="button" aria-label="Zmień bohatera">⇄</button>
+      </div>
+    </section>
+
+    <!-- Dialog -->
+    <section id="dialog" class="dialog glass" hidden>
+      <img id="dialogPortrait" src="assets/lucyfer.png" alt="" />
+      <div class="dialog-body">
+        <strong id="dialogSpeaker">Lucyfer</strong>
+        <p id="dialogText"></p>
+        <div id="dialogChoices"></div>
+        <button id="dialogNext" type="button">Dalej ▸ <kbd>E</kbd></button>
+      </div>
+    </section>
+
+    <!-- Sklep -->
+    <section id="shop" class="panel glass" hidden>
+      <h2>🛒 Stragan Kaczki-GPS</h2>
+      <p id="shopInfo">Jajka to waluta skrótów. Kaczka nie przyjmuje kart.</p>
+      <div class="shop-grid">
+        <button data-buy="heart" type="button">❤️ Serce<b>15🥚</b></button>
+        <button data-buy="shield" type="button">🛡️ Tarcza<b>20🥚</b></button>
+        <button data-buy="magnet" type="button">🧲 Magnes jajek<b>25🥚</b></button>
+        <button data-buy="fish" type="button">🐟 Ryba<b>5🥚</b></button>
+        <button data-buy="yarn" type="button">🧶 Włóczka<b>5🥚</b></button>
+      </div>
+      <button id="shopClose" class="primary" type="button">Zamknij</button>
+    </section>
+
+    <!-- Mapa świata -->
+    <section id="worldMap" class="panel map-panel glass" hidden>
+      <h2>🗺️ Mapa Skrótów</h2>
+      <div class="map-stage">
+        <img src="assets/mapa-swiata.jpg" alt="Mapa świata gry" />
+        <div id="mapNodes"></div>
+      </div>
+      <p>Odblokowane strefy: kliknij, aby podróżować skrótem Lucyfera.</p>
+      <button id="mapClose" class="primary" type="button">Wróć do gry</button>
+    </section>
+
+    <!-- Ekran tytułowy -->
+    <section id="titleScreen">
+      <div class="title-card glass">
+        <p class="eyebrow">OTWARTY ŚWIAT 2.5D · BRAINROT Z SENSEM</p>
         <h1>Ogórczak<br /><span>Droga do Watykanu</span></h1>
-        <p class="lead">Raz na sto lat o północy pasterki Matka Kura wybiera Strażników Skrótów. Ktoś ukradł Ziarno Północy — bez niego północ nigdy nie nadejdzie. Kot Lucyfer, najstarszy Strażnik, prowadzi Ogórczaka, Piotra i Marcina przez kurnik, supermarket, Pierogowy Księżyc, Las Skrótów, nocny pociąg do Rzymu i katakumby — aż do Bazyliki św. Piotra. Siedem długich rozdziałów, walka łyżką, sklep, osiągnięcia i opieka nad Lucyferem: karm go, głaszcz, baw się i pozwól mu spać, a więź odblokuje premie. Trzy Łyżki Legendy otwierają Drzwi Północy. Brainrot zostaje — ale teraz ma serce, sens i kota.</p>
-      </div>
-      <div class="badge" aria-label="Cel gry">
-        <strong>3 🥄</strong>
-        <span>otwierają Drzwi Północy</span>
-      </div>
-    </header>
-
-    <section class="game-card" aria-label="Gra">
-      <div class="hud" aria-live="polite">
-        <div><span>Rozdział</span><strong id="chapterName">1. Kurnik</strong></div>
-        <div><span>Bohater</span><strong id="heroName">Ogórczak</strong></div>
-        <div><span>Łyżki Legendy</span><strong id="spoons">🥄 0/3</strong></div>
-        <div><span>Jajka</span><strong id="eggs">🥚 0</strong></div>
-        <div><span>Życia</span><strong id="lives">❤️❤️❤️</strong></div>
-        <div><span>Czas</span><strong id="timer">0:00</strong></div>
-        <div><span>Wynik</span><strong id="score">0</strong></div>
-        <div><span>Combo łyżki</span><strong id="combo">—</strong></div>
-      </div>
-
-      <div class="quest" id="quest">Cel: znajdź 1. Łyżkę Legendy. Lucyfer czeka przy kurniku.</div>
-      <div class="stage-wrap">
-        <canvas id="game" width="960" height="540" aria-label="Plansza gry platformowej Ogórczak: Droga do Watykanu"></canvas>
-        <div id="overlay" class="overlay">
-          <p class="overlay-kicker">ROZDZIAŁ 1 · KURNIK</p>
-          <h2 id="overlayTitle">Droga do Watykanu</h2>
-          <p id="overlayText">Prowadź drużynę przez siedem rozdziałów. Ogórczak skacze podwójnie, Piotr zamraża drób spokojem, Marcin wykonuje paniczny sprint, a Lucyfer wymaga opieki. Znajdź trzy Łyżki Legendy i otwórz Drzwi Północy.</p>
-          <div class="overlay-actions">
-            <button id="startButton" type="button">▶ Wyrusz w drogę</button>
-            <button id="newGameButton" type="button" hidden>Nowa gra</button>
-          </div>
+        <p class="subtitle">🌙 Ziarno Północy</p>
+        <p class="lead">Boss-indyk ukradł Ziarno Północy, więc północ nie może nadejść, a świat utknął w wieczorze przed pasterką. Kot Lucyfer — najstarszy Strażnik Skrótów — nie może otworzyć własnych Drzwi, więc wybiera drużynę: Ogórczaka, Piotra i Marcina. Osiem stref, dialogi z wyborami, walka łyżką i kot, o którego trzeba dbać.</p>
+        <div class="title-actions">
+          <button id="continueButton" class="primary big" type="button" hidden>▶ Kontynuuj przygodę</button>
+          <button id="startButton" class="primary big" type="button">▶ Nowa przygoda</button>
+          <button id="howButton" type="button">Jak grać?</button>
         </div>
-        <div id="caption" class="caption" aria-live="polite">Piotr: „Znam skrót”. Marcin: „To nie jest skrót”.</div>
-        <div id="toast" class="toast" hidden></div>
-      </div>
-
-      <div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
-
-      <div class="controls">
-        <div class="keys">
-          <span><kbd>←</kbd><kbd>→</kbd> ruch</span>
-          <span><kbd>↑</kbd><kbd>Spacja</kbd> skok</span>
-          <span><kbd>Q</kbd> zmiana bohatera</span>
-          <span><kbd>Shift</kbd> umiejętność</span>
-          <span><kbd>P</kbd> pauza</span>
-          <span><kbd>L</kbd> Lucyfer podpowiada</span>
-          <span><kbd>J</kbd> atak łyżką</span>
-          <span><kbd>V</kbd> nakarm 🐟</span>
-          <span><kbd>C</kbd> pogłaszcz</span>
-          <span><kbd>B</kbd> włóczka 🧶</span>
-          <span><kbd>N</kbd> sen przy 🚩</span>
+        <div id="howTo" hidden>
+          <p><kbd>WASD</kbd>/<kbd>←↑↓→</kbd> ruch · <kbd>E</kbd> rozmowa/interakcja · <kbd>J</kbd> atak łyżką · <kbd>Q</kbd> zmiana lidera · <kbd>Shift</kbd> umiejętność · <kbd>M</kbd> mapa · <kbd>Esc</kbd> pauza</p>
+          <p>Lucyfer: <kbd>V</kbd> karm rybą · <kbd>C</kbd> głaszcz · <kbd>B</kbd> baw się włóczką · <kbd>N</kbd> sen przy domku · <kbd>L</kbd> podpowiedź. Na telefonie: joystick i przyciski.</p>
         </div>
-        <div class="touch-controls" aria-label="Sterowanie dotykowe">
-          <button id="leftButton" type="button" aria-label="W lewo">◀</button>
-          <button id="rightButton" type="button" aria-label="W prawo">▶</button>
-          <button id="jumpButton" type="button" aria-label="Skok">⬆</button>
-          <button id="switchButton" type="button" aria-label="Zmień bohatera">⇄</button>
-          <button id="abilityButton" type="button" aria-label="Umiejętność bohatera">✨</button>
-          <button id="pauseButton" type="button" aria-label="Pauza">⏸</button>
-          <button id="attackButton" type="button" aria-label="Atak łyżką">🥄</button>
-          <button id="petButton" type="button" aria-label="Pogłaszcz Lucyfera">🐾</button>
-          <button id="soundButton" type="button" aria-label="Włącz lub wyłącz dźwięk">🔊</button>
-          <button id="musicButton" type="button" aria-label="Włącz lub wyłącz muzykę">🎵</button>
-          <button id="fullscreenButton" type="button" aria-label="Pełny ekran">⛶</button>
-        </div>
-      </div>
-      <div class="panels">
-        <section class="panel care-panel" aria-label="Opieka nad Lucyferem">
-          <h2>🐈‍⬛ Opieka nad Lucyferem</h2>
-          <p class="care-mood" id="careMood">🐈‍⬛ Lucyfer obserwuje</p>
-          <div class="care-row"><span>🍽️ Głód</span><div class="bar"><div id="careHunger" class="bar-fill hunger"></div></div></div>
-          <div class="care-row"><span>😸 Szczęście</span><div class="bar"><div id="careHappiness" class="bar-fill happiness"></div></div></div>
-          <div class="care-row"><span>⚡ Energia</span><div class="bar"><div id="careEnergy" class="bar-fill energy"></div></div></div>
-          <div class="care-row"><span id="careBondLevel">❤️ Poziom 1/4</span><div class="bar"><div id="careBond" class="bar-fill bond"></div></div></div>
-          <p class="care-inventory" id="careInventory">🐟 Ryby: 1 · 🧶 Włóczki: 1</p>
-          <div class="panel-buttons">
-            <button id="feedButton" type="button">🐟 Nakarm (V)</button>
-            <button id="petButtonPanel" type="button">🐾 Pogłaszcz (C)</button>
-            <button id="playButton" type="button">🧶 Zabawa (B)</button>
-            <button id="sleepButton" type="button">💤 Sen przy 🚩 (N)</button>
-          </div>
-          <p class="panel-note">Głaskanie: <kbd>C</kbd> lub 🐾. Więź: poz. 2 — Lucyfer zbiera jajka, poz. 3 — tarcza co rozdział, poz. 4 — dodatkowe serce.</p>
-        </section>
-
-        <section class="panel" aria-label="Sklep">
-          <h2>🛒 Sklep za jajka</h2>
-          <div class="panel-buttons shop-buttons">
-            <button id="shop-heart" type="button">❤️ Serce · 15🥚</button>
-            <button id="shop-shield" type="button">🛡️ Tarcza · 20🥚</button>
-            <button id="shop-magnet" type="button">🧲 Magnes jajek · 25🥚</button>
-            <button id="shop-fish" type="button">🐟 Ryba · 5🥚</button>
-            <button id="shop-yarn" type="button">🧶 Włóczka · 5🥚</button>
-          </div>
-          <h2 class="panel-sub">⚔️ Poziom trudności</h2>
-          <div class="panel-buttons">
-            <button id="diff-easy" type="button">Łatwy</button>
-            <button id="diff-normal" type="button">Normalny</button>
-            <button id="diff-hardcore" type="button">Hardkor 🔥</button>
-          </div>
-          <p class="panel-note">Trudność wpływa na prędkość i HP drobiu, pościgi, obrażenia i liczbę żyć. Działa od następnego rozdziału.</p>
-        </section>
-
-        <section class="panel" aria-label="Osiągnięcia">
-          <h2>🏆 Osiągnięcia</h2>
-          <ul id="achievementsList" class="achievements"></ul>
-        </section>
+        <small>Zbudowane wspólnie przez Piotra i Muse · działa offline jako PWA</small>
       </div>
     </section>
 
-    <section class="cards">
-      <article>
-        <img src="assets/ogorczak-3d.png" alt="Ogórczak — zielona, kanciasta główna postać gry w wersji 3D" />
-        <h2>Ogórczak</h2>
-        <p><strong>Główny bohater.</strong> Zielony, kanciasty i nieustraszony. Jego umiejętność to podwójny skok.</p>
-      </article>
-      <article>
-        <img src="assets/piotr-sprite.png" alt="Piotr w szarej bluzie — realistyczna postać z gry" />
-        <h2>Piotr</h2>
-        <p>Szara bluza i kamienna twarz. Zna skrót, bo Lucyfer pokazał mu go we śnie. Umiejętność: aura spokoju, która zatrzymuje drób.</p>
-      </article>
-      <article>
-        <img src="assets/marcin-sprite.png" alt="Marcin w niebieskiej bluzie — realistyczna postać z gry" />
-        <h2>Marcin</h2>
-        <p>Niebieska bluza i czysta panika, która czasem ratuje drużynę. Jedyny, który od razu uwierzył mówiącemu kotu. Umiejętność: paniczny sprint.</p>
-      </article>
-      <article>
-        <img src="assets/lucyfer.png" alt="Lucyfer — czarny kot z czerwoną obrożą i złotą łyżeczką" />
-        <h2>Lucyfer 🐈‍⬛</h2>
-        <p><strong>Kluczowa postać.</strong> Czarny kot, najstarszy Strażnik Skrótów. Prowadzi drużynę i nosi na obroży czwartą, złotą łyżeczkę — serce Strażnika. Opiekuj się nim: karm rybą (<kbd>V</kbd>), głaszcz (<kbd>C</kbd>), baw się włóczką (<kbd>B</kbd>), pozwól spać przy checkpoincie (<kbd>N</kbd>). Więź odblokowuje premie, a <kbd>L</kbd> to podpowiedź celu.</p>
-      </article>
-      <article>
-        <h2>🪿 Gęś-kontrolerka</h2>
-        <p>Strażniczka reguł supermarketu. Sto lat temu przepuściła boss-indyka bez biletu i od tej pory próbuje to naprawić. Bileciki do kontroli.</p>
-      </article>
-      <article>
-        <h2>🗺️ Siedem rozdziałów</h2>
-        <p>Kurnik, supermarket, Pierogowy Księżyc, Las Skrótów, nocny pociąg do Rzymu, katakumby i bazylika. Realistyczny drób, pogoda w każdym rozdziale, boss z fazami i ukryte notatki Lucyfera.</p>
-      </article>
-      <article>
-        <h2>🦃 Boss-indyk</h2>
-        <p>Były Strażnik, który ukradł Ziarno Północy ze strachu przed zapomnieniem. Żąda ziarna, ale tak naprawdę tęskni za domem.</p>
-      </article>
+    <!-- Pauza / ustawienia / koniec -->
+    <section id="pauseMenu" class="panel glass" hidden>
+      <h2 id="pauseTitle">⏸️ Pauza</h2>
+      <p id="pauseText">Lucyfer czeka. Północ też — dosłownie.</p>
+      <div class="settings">
+        <label>Trudność
+          <span class="segmented" id="difficultySeg">
+            <button data-diff="easy" type="button">Łatwy</button>
+            <button data-diff="normal" type="button">Normalny</button>
+            <button data-diff="hard" type="button">Hardkor</button>
+          </span>
+        </label>
+        <label>Jakość grafiki
+          <span class="segmented" id="qualitySeg">
+            <button data-quality="low" type="button">Niska</button>
+            <button data-quality="medium" type="button">Średnia</button>
+            <button data-quality="high" type="button">Wysoka</button>
+          </span>
+        </label>
+        <label class="check"><input type="checkbox" id="musicToggle" checked /> Muzyka</label>
+        <label class="check"><input type="checkbox" id="soundToggle" checked /> Efekty dźwiękowe</label>
+        <label class="check"><input type="checkbox" id="fpsToggle" /> Licznik FPS</label>
+      </div>
+      <div id="achievementsList"></div>
+      <div class="title-actions">
+        <button id="resumeButton" class="primary" type="button">▶ Wróć do gry</button>
+        <button id="saveButton" type="button">💾 Zapisz</button>
+        <button id="quitButton" type="button">Menu główne</button>
+      </div>
     </section>
-
-    <footer>
-      <p>Zbudowane wspólnie przez Piotra i Muse.</p>
-    </footer>
   </main>
   <script src="game.js"></script>
   <script>

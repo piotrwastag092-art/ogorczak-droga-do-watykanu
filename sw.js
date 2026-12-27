@@ -1,9 +1,9 @@
-const CACHE = "ogorczak-v3";
+const CACHE = "ogorczak-v4";
 const ASSETS = [
   ".", "index.html", "styles.css", "game.js", "manifest.webmanifest",
   "assets/ogorczak-3d.png", "assets/piotr-sprite.png", "assets/marcin-sprite.png",
   "assets/lucyfer.png", "assets/kura.png", "assets/kaczka.png", "assets/ges.png", "assets/indyk.png",
-  "assets/bg-kurnik.jpg", "assets/bg-supermarket.jpg", "assets/bg-ksiezyc.jpg", "assets/bg-las.jpg",
+  "assets/bg-kurnik.jpg", "assets/bg-supermarket.jpg", "assets/bg-ksiezyc.jpg", "assets/bg-las.jpg", "assets/mapa-swiata.jpg", "assets/lodowka-tramwaj.png", "assets/portal.png", "assets/drogowskaz.png", "assets/domek-lucyfera.png", "assets/fontanna.png", "assets/stragan.png", "assets/biletomat.png", "assets/pierog.png", "assets/lucyfer-sen.png", "assets/lucyfer-jedzenie.png", "assets/lucyfer-zabawa.png", "assets/lucyfer-spacer.png",
   "assets/bg-pociag.jpg", "assets/bg-katakumby.jpg", "assets/bg-bazylika.jpg", "assets/bg-watykan.jpg",
 ];
 self.addEventListener("install", (event) => {

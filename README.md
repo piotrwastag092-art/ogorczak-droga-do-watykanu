@@ -32,6 +32,10 @@ Wizerunki Piotra i Marcina przygotowano na podstawie zdjęć przekazanych przez 
 6. **Katakumby pod Rzymem** — ślady boss-indyka, przeprosiny i przebaczenie.
 7. **Bazylika** — Drzwi Północy, pasterka, Matka Kura i poświęcenie Lucyfera.
 
+## Wersja 4.0 — otwarty świat 2.5D
+
+Gra nie jest już platformówką w stylu Mario. To przygodowy otwarty świat: swobodny ruch w czterech kierunkach po 8 dużych strefach (gospodarstwo, Las Skrótów, supermarket, Pierogowy Księżyc, nocny pociąg, katakumby, Plac św. Piotra, bazylika), zadania z trackerem i znacznikiem celu, dialogi z wyborami, mapa świata z szybką podróżą (`M`), minimapa, hotbar, ekwipunek i całkowicie nowy interfejs na cały ekran. Fabuła „Ziarna Północy” ma jasny łańcuch przyczynowy w 18 zadaniach. Wydajność: limit DPR, culling, pre-renderowane warstwy, zero ciężkich cieni w pętli, adaptacyjna jakość — cel stabilne 60 FPS bez zacinania.
+
 ## Wersja 3.0 — profesjonalna edycja
 
 - **Opieka nad Lucyferem** 🐈‍⬛ — karmienie rybą (`V`), głaskanie (`C`), zabawa włóczką (`B`), sen przy checkpoincie (`N`); głód, szczęście, energia i więź odblokowująca premie.
