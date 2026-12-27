@@ -788,8 +788,10 @@ function movePlayer(dt) {
   const p = state.player, hero = HEROES[state.heroIdx];
   let dx = (keys.has("arrowright") || keys.has("d") ? 1 : 0) - (keys.has("arrowleft") || keys.has("a") ? 1 : 0) + joy.x;
   let dy = (keys.has("arrowdown") || keys.has("s") ? 1 : 0) - (keys.has("arrowup") || keys.has("w") ? 1 : 0) + joy.y;
+  if (Math.abs(joy.x) < .18 && Math.abs(joy.y) < .18) { /* martwa strefa joysticka */ }
   const len = Math.hypot(dx, dy);
-  if (len > 1) { dx /= len; dy /= len; }
+  if (len < .14) { dx = 0; dy = 0; }
+  else if (len > 1) { dx /= len; dy /= len; }
   let speed = hero.speed * (p.dashT > 0 ? 2.1 : 1);
   speed *= 1 + state.v6.skills.speed * .07;
   if (brainrotState("tungtung").state === "ally") speed *= 1.05;
@@ -800,11 +802,11 @@ function movePlayer(dt) {
   const wantVx = dx * speed, wantVy = dy * speed * .82;
   if (state.weather.kind === "rain") {
     // Deszcz: śliska ziemia — drużyna lekko się ślizga i trudniej hamuje.
-    const k = Math.min(1, dt * 4.2);
+    const k = Math.min(1, dt * (len < .14 ? 9 : 4.2)); // bez sterowania hamujemy szybko, zero dryfu
     p.slipX += (wantVx - p.slipX) * k; p.slipY += (wantVy - p.slipY) * k;
     p.vx = p.slipX; p.vy = p.slipY;
   } else { p.vx = wantVx; p.vy = wantVy; p.slipX = wantVx; p.slipY = wantVy; }
-  if (state.weather.kind === "wind") p.vx += 34; // wiatr znosi drużynę i pióra
+  // Wiatr NIE znosi drużyny — znosi tylko pióra i liście (postacie nie płyną same).
   p.moving = len > .12 || Math.hypot(p.vx, p.vy) > 60;
   if (dx) p.facing = dx > 0 ? 1 : -1;
   p.x = clamp(p.x + p.vx * dt, 90, ZW - 90);
@@ -4426,6 +4428,8 @@ window.addEventListener("keydown", (event) => {
   keys.add(key);
 });
 window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
+window.addEventListener("blur", () => { keys.clear(); joy.x = 0; joy.y = 0; });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { keys.clear(); joy.x = 0; joy.y = 0; } });
 canvas.addEventListener("pointerdown", (e) => {
   ensureAudio();
   if (!state || state.mode !== "playing") return;
@@ -4447,8 +4451,10 @@ function moveJoy(e) {
   const r = joystick.getBoundingClientRect();
   let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
   let dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+  if (Math.abs(joy.x) < .18 && Math.abs(joy.y) < .18) { /* martwa strefa joysticka */ }
   const len = Math.hypot(dx, dy);
-  if (len > 1) { dx /= len; dy /= len; }
+  if (len < .14) { dx = 0; dy = 0; }
+  else if (len > 1) { dx /= len; dy /= len; }
   joy.x = dx; joy.y = dy;
   knob.style.transform = `translate(calc(-50% + ${dx * 34}px), calc(-50% + ${dy * 34}px))`;
 }
