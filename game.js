@@ -20,6 +20,7 @@ const TAU = Math.PI * 2;
 /* ---------- Obrazy: cache skalowanych sprite'ów ---------- */
 const IMG_SRC = {
   ogorczak: "assets/ogorczak-3d.png", piotr: "assets/piotr-sprite.png", marcin: "assets/marcin-sprite.png",
+  piotrAnim: "assets/piotr-anim.png", marcinAnim: "assets/marcin-anim.png",
   lucyfer: "assets/lucyfer.png", lucyferSen: "assets/lucyfer-sen.png", lucyferJedzenie: "assets/lucyfer-jedzenie.png",
   lucyferZabawa: "assets/lucyfer-zabawa.png", lucyferSpacer: "assets/lucyfer-spacer.png",
   kura: "assets/kura.png", kaczka: "assets/kaczka.png", ges: "assets/ges.png", indyk: "assets/indyk.png",
@@ -36,7 +37,7 @@ for (const [key, src] of Object.entries(IMG_SRC)) {
   const img = new Image();
   img.decoding = "async";
   img.src = src;
-  img.onload = () => { images[key] = scaleSprite(img, key.startsWith("bg") ? 1600 : 384); staticDirty = true; };
+  img.onload = () => { images[key] = scaleSprite(img, key.startsWith("bg") || key.endsWith("Anim") ? 1600 : 384); staticDirty = true; };
   images[key] = img;
 }
 function scaleSprite(img, maxSide) {
@@ -921,7 +922,7 @@ function updatePickups(dt) {
 }
 function nearestInteract() {
   const p = state.player;
-  let best = null, bestD = 150;
+  let best = null, bestD = 215;
   for (const npc of zone().npcs) {
     const d = Math.hypot(p.x - npc.x, p.y - npc.y);
     if (d < bestD) { bestD = d; best = { type: "npc", npc, label: `Porozmawiaj: ${npc.name}` }; }
@@ -936,7 +937,7 @@ function nearestInteract() {
     if (!c.lit && Math.hypot(p.x - c.x, p.y - c.y) < 130) best = { type: "candle", candle: c, label: "Zapal świecę pasterki" };
   }
   const portal = zone().portal;
-  if (portal && Math.hypot(p.x - portal.x, p.y - (portal.y + 60)) < 150)
+  if (portal && Math.hypot(p.x - portal.x, p.y - (portal.y + 60)) < 195)
     best = { type: "portal", portal, label: `Portal: ${portal.label}` };
   return best;
 }
@@ -1720,6 +1721,20 @@ function drawSpriteEx(img, x, y, h, facing, alpha, rot = 0, scaleX = 1, scaleY =
   ctx.drawImage(img, -w / 2, -h, w, h);
   ctx.restore();
 }
+/* Arkusz animacji 4x3: wiersz 0 stanie, 1 chód, 2 bieg; kolumny = klatki nóg */
+function drawAnimFrame(sheet, row, col, x, y, h, facing, alpha, rot = 0) {
+  if (!imgReady(sheet)) return false;
+  const cw = imgW(sheet) / 4, ch = imgH(sheet) / 3;
+  const w = h * (cw / ch);
+  ctx.save();
+  ctx.globalAlpha = alpha ?? 1;
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(facing < 0 ? -1 : 1, 1);
+  ctx.drawImage(sheet, col * cw, row * ch, cw, ch, -w / 2, -h, w, h);
+  ctx.restore();
+  return true;
+}
 function drawShadow(x, y, rx) {
   ctx.fillStyle = "rgba(0,0,0,.34)";
   ctx.beginPath(); ctx.ellipse(x, y + 4, rx, rx * .28, 0, 0, TAU); ctx.fill();
@@ -2028,7 +2043,16 @@ function draw(time, dt) {
       }
       drawShadow(o.x, o.y + 6, 38 * s * (1 + bob / 70));
       const alpha = o.leader && p.invuln > 0 && Math.floor(time / 90) % 2 === 0 ? .45 : 1;
-      drawSpriteEx(images[hero.img], o.x, o.y + bob, 142 * s, o.facing, alpha, tilt, squashX, squashY);
+      const animSheet = o.hi === 1 ? images.piotrAnim : o.hi === 2 ? images.marcinAnim : null;
+      let drewAnim = false;
+      if (animSheet && imgReady(animSheet)) {
+        // Prawdziwe klatki nóg: stanie / chód / bieg zależnie od prędkości
+        const row = (!o.moving || spd < 35) ? 0 : (o.dash || spd >= 335) ? 2 : 1;
+        const fps = row === 0 ? 2.2 : row === 1 ? 5 + spd / 45 : 11;
+        const col = Math.floor(time / 1000 * fps + o.hi * 1.7) % 4;
+        drewAnim = drawAnimFrame(animSheet, row, col, o.x, o.y + bob * .45, 150 * s, o.facing, alpha, tilt * .4);
+      }
+      if (!drewAnim) drawSpriteEx(images[hero.img], o.x, o.y + bob, 142 * s, o.facing, alpha, tilt, squashX, squashY);
       if (banterBubble && banterBubble.who === o.hi) speechBubble(o.x, o.y - 168 * s, banterBubble.text);
       if (o.leader) {
         ctx.fillStyle = "#ffd23f"; ctx.font = "900 20px system-ui"; ctx.textAlign = "center";
