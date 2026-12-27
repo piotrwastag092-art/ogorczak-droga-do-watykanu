@@ -194,7 +194,14 @@ function freshState() {
   return {
     mode: "title", zoneId: "farm", questIdx: 0, heroIdx: 0,
     player: { x: 420, y: 760, vx: 0, vy: 0, facing: 1, moving: false, invuln: 0, attackCd: 0, attackT: 0, abilityCd: 0, freezeT: 0, dashT: 0 },
-    trail: [], hearts: DIFF[settings.difficulty].hearts, maxHearts: DIFF[settings.difficulty].hearts,
+    trail: [], heading: { x: 1, y: 0 },
+    companions: [
+      { x: 350, y: 800, vx: 0, vy: 0, facing: 1, moving: false, phase: 0, wanderT: 2, wx: 0, wy: 0 },
+      { x: 300, y: 720, vx: 0, vy: 0, facing: 1, moving: false, phase: 2.1, wanderT: 3, wx: 0, wy: 0 },
+      { x: 490, y: 720, vx: 0, vy: 0, facing: 1, moving: false, phase: 4.2, wanderT: 1.4, wx: 0, wy: 0 },
+    ],
+    cat: { x: 540, y: 820, vx: 0, vy: 0, facing: 1, moving: false, phase: 1.2, wanderT: 2.5, wx: 90, wy: 40, sitT: 0 },
+    hearts: DIFF[settings.difficulty].hearts, maxHearts: DIFF[settings.difficulty].hearts,
     eggs: 0, eggsTotal: 0, spoons: 0, score: 0, combo: 0, comboT: 0, time: 0,
     fish: 1, yarn: 1, tickets: 0, shield: 0, magnet: false, hasMap: false, hasSeed: false, hasKey: false,
     care: { hunger: 78, happy: 72, energy: 85, bond: 12, pose: "", poseT: 0, warnT: 0 },
@@ -575,14 +582,114 @@ function movePlayer(dt) {
   p.dashT = Math.max(0, p.dashT - dt);
   state.comboT -= dt;
   if (state.comboT <= 0) state.combo = 0;
-  state.trail.unshift({ x: p.x, y: p.y, facing: p.facing, moving: p.moving });
-  if (state.trail.length > 140) state.trail.pop();
-  const cat = state.trail[Math.min(state.trail.length - 1, 52)] || p;
-  lucyferPos = { x: cat.x - cat.facing * 8, y: cat.y + 16, facing: cat.facing, moving: cat.moving };
+  if (p.moving && len > .12) {
+    // Wygładzony kierunek marszu lidera — formacja obraca się za nim powoli, nie skacze.
+    state.heading.x += (dx / (len || 1) - state.heading.x) * Math.min(1, dt * 2.2);
+    state.heading.y += (dy / (len || 1) - state.heading.y) * Math.min(1, dt * 2.2);
+    const hl = Math.hypot(state.heading.x, state.heading.y) || 1;
+    state.heading.x /= hl; state.heading.y /= hl;
+  }
+  updateCompanions(dt);
+}
+/* Towarzysze NIE idą krok w krok po śladzie lidera. Każdy ma własne miejsce
+   w formacji (po bokach i z tyłu), własną prędkość, osobowość i drobne
+   wędrówki, gdy drużyna stoi. Separacja pilnuje, by nikt nie stał w kupie. */
+function updateCompanions(dt) {
+  const p = state.player;
+  const hx = state.heading.x, hy = state.heading.y;
+  const px = -hy, py = hx; // prostopadle do kierunku marszu
+  const slots = [
+    { back: 86, side: -78 },  // lewe skrzydło
+    { back: 86, side: 78 },   // prawe skrzydło
+  ];
+  const personalities = [
+    { speed: 300, accel: 5.2, wander: 26 },  // Ogórczak: sprężyście
+    { speed: 262, accel: 3.4, wander: 12 },  // Piotr: spokojnie, bez pośpiechu
+    { speed: 348, accel: 7.5, wander: 44 },  // Marcin: nerwowo, z nadbiegiem
+  ];
+  const others = [0, 1, 2].filter((i) => i !== state.heroIdx);
+  const agents = [];
+  others.forEach((hi, i) => {
+    const c = state.companions[hi];
+    const pers = personalities[hi];
+    c.wanderT -= dt;
+    if (c.wanderT <= 0) {
+      c.wanderT = 2.4 + Math.random() * 3.4;
+      c.wx = (Math.random() - .5) * 2 * pers.wander;
+      c.wy = (Math.random() - .5) * 2 * pers.wander * .6;
+    }
+    const tx = p.x - hx * slots[i].back + px * slots[i].side + c.wx;
+    const ty = p.y - hy * slots[i].back * .82 + py * slots[i].side * .82 + c.wy;
+    steerAgent(c, tx, ty, pers.speed, pers.accel, dt, 26);
+    agents.push(c);
+  });
+  // Lucyfer: chodzi własnymi ścieżkami — czasem wyprzedza, czasem zostaje,
+  // czasem siada i patrzy. Cel zmienia co kilka sekund w szerokim promieniu.
+  const cat = state.cat;
+  cat.wanderT -= dt;
+  if (cat.wanderT <= 0) {
+    cat.wanderT = 3 + Math.random() * 4;
+    const ang = Math.random() * TAU;
+    const dist = 90 + Math.random() * 190;
+    cat.wx = Math.cos(ang) * dist;
+    cat.wy = Math.sin(ang) * dist * .55;
+    cat.sitT = Math.random() < .3 ? 1.6 + Math.random() * 2 : 0;
+  }
+  if (cat.sitT > 0) {
+    cat.sitT -= dt;
+    cat.vx *= Math.pow(.001, dt); cat.vy *= Math.pow(.001, dt);
+    cat.moving = false;
+  } else {
+    steerAgent(cat, p.x + cat.wx, p.y + 24 + cat.wy, 380, 6.5, dt, 18);
+  }
+  agents.push(cat);
+  // Separacja: nikt nie stoi na nikim (min. odstęp od lidera i siebie nawzajem)
+  const everyone = [{ x: p.x, y: p.y, fixed: true }, ...agents];
+  for (let i = 0; i < agents.length; i++) {
+    for (let j = 0; j < everyone.length; j++) {
+      if (everyone[j] === agents[i]) continue;
+      const a = agents[i], b = everyone[j];
+      const dx = a.x - b.x, dy = (a.y - b.y) * 1.5;
+      const d = Math.hypot(dx, dy), min = a === cat ? 58 : 74;
+      if (d > .01 && d < min) {
+        const push = (min - d) / d * .5;
+        a.x += dx * push; a.y += (a.y - b.y) * push * .66;
+      }
+    }
+    agents[i].x = clamp(agents[i].x, 70, ZW - 70);
+    agents[i].y = clamp(agents[i].y, 300, ZH - 60);
+  }
+  lucyferPos = { x: cat.x, y: cat.y, facing: cat.facing, moving: cat.moving };
+}
+function steerAgent(a, tx, ty, maxSpeed, accel, dt, deadzone) {
+  const dx = tx - a.x, dy = ty - a.y;
+  const dist = Math.hypot(dx, dy);
+  let wantX = 0, wantY = 0;
+  if (dist > deadzone) {
+    // Prędkość rośnie z odległością: blisko celu zwalnia i zatrzymuje się miękko.
+    const speed = Math.min(maxSpeed * (dist > 340 ? 1.55 : 1), 60 + dist * 2.1);
+    wantX = dx / dist * speed;
+    wantY = dy / dist * speed * .85;
+  }
+  const k = Math.min(1, dt * accel);
+  a.vx += (wantX - a.vx) * k;
+  a.vy += (wantY - a.vy) * k;
+  a.x += a.vx * dt;
+  a.y += a.vy * dt;
+  a.moving = Math.hypot(a.vx, a.vy) > 26;
+  if (Math.abs(a.vx) > 18) a.facing = a.vx > 0 ? 1 : -1;
+  // Za daleko (np. po portalu) — ciche dołączenie do drużyny
+  if (dist > 900) { a.x = tx; a.y = ty; a.vx = 0; a.vy = 0; }
 }
 function switchHero() {
   if (state.mode !== "playing") return;
+  const oldLeader = state.heroIdx;
   state.heroIdx = (state.heroIdx + 1) % HEROES.length;
+  // Nowy lider przejmuje sterowanie tam, gdzie stał; poprzedni zostaje w miejscu gracza.
+  const nc = state.companions[state.heroIdx];
+  const oc = state.companions[oldLeader];
+  oc.x = state.player.x; oc.y = state.player.y; oc.vx = 0; oc.vy = 0; oc.facing = state.player.facing;
+  state.player.x = nc.x; state.player.y = nc.y; state.player.facing = nc.facing;
   toast(`${HEROES[state.heroIdx].name} prowadzi drużynę · ${HEROES[state.heroIdx].ability}`);
   burst(state.player.x, state.player.y - 70, "#ffd23f", 12);
   renderParty(); beep(740, .08, "triangle");
@@ -778,6 +885,15 @@ function travelTo(zoneId, viaPortal) {
   if (!state.unlocked.includes(zoneId)) state.unlocked.push(zoneId);
   state.player.x = zone().spawn.x; state.player.y = zone().spawn.y;
   state.trail.length = 0;
+  state.heading = { x: 1, y: 0 };
+  state.companions.forEach((c, i) => {
+    c.x = state.player.x - 90 + (i - 1) * 84;
+    c.y = state.player.y + 34 + (i % 2) * 30;
+    c.vx = 0; c.vy = 0; c.moving = false;
+  });
+  state.cat.x = state.player.x + 130; state.cat.y = state.player.y + 52;
+  state.cat.vx = 0; state.cat.vy = 0; state.cat.moving = false;
+  lucyferPos = { x: state.cat.x, y: state.cat.y, facing: 1, moving: false };
   staticDirty = true;
   burst(state.player.x, state.player.y - 70, "#b18cff", 26);
   toast(`✨ ${zone().name}`);
@@ -906,12 +1022,12 @@ function draw(time, dt) {
   for (const npc of zone().npcs) if (visible(npc.x, npc.y)) drawables.push({ y: npc.y, kind: "npc", o: npc });
   for (const e of allEnemies()) if (e.alive && visible(e.x, e.y)) drawables.push({ y: e.y, kind: "enemy", o: e });
   if (zone().candles) for (const c of zone().candles) if (visible(c.x, c.y)) drawables.push({ y: c.y, kind: "candle", o: c });
-  // Drużyna: lider + towarzysze z trail
-  const order = [0, 1, 2].filter((i) => i !== state.heroIdx);
-  order.forEach((hi, i) => {
-    const s = state.trail[Math.min(state.trail.length - 1, 20 + i * 20)];
-    if (s) drawables.push({ y: s.y, kind: "hero", o: { hi, x: s.x, y: s.y, facing: s.facing, moving: s.moving, leader: false } });
-  });
+  // Drużyna: lider + towarzysze z własnym AI formacji
+  for (let hi = 0; hi < 3; hi++) {
+    if (hi === state.heroIdx) continue;
+    const c = state.companions[hi];
+    drawables.push({ y: c.y, kind: "hero", o: { hi, x: c.x, y: c.y, facing: c.facing, moving: c.moving, leader: false } });
+  }
   drawables.push({ y: lucyferPos.y, kind: "lucyfer", o: lucyferPos });
   drawables.push({ y: p.y, kind: "hero", o: { hi: state.heroIdx, x: p.x, y: p.y, facing: p.facing, moving: p.moving, leader: true } });
   drawables.sort((a, b) => a.y - b.y);
