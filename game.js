@@ -352,9 +352,27 @@ function applySave(save) {
   state.v6 = mergeV6State(save.v6);
   if (save.slot) state.v6.slot = save.slot;
   if (save.care) Object.assign(state.care, save.care);
-  if (save.x) { state.player.x = save.x; state.player.y = save.y; }
+  if (Number.isFinite(save.x) && Number.isFinite(save.y)) { state.player.x = save.x; state.player.y = save.y; }
   else { state.player.x = zone().spawn.x; state.player.y = zone().spawn.y; }
+  state.heroIdx = clamp(state.heroIdx || 0, 0, 2);
+  placeTeamAroundPlayer();
   resetZoneEntities();
+}
+function placeTeamAroundPlayer() {
+  const p = state.player;
+  p.x = clamp(Number.isFinite(p.x) ? p.x : zone().spawn.x, 60, ZW - 60);
+  p.y = clamp(Number.isFinite(p.y) ? p.y : zone().spawn.y, 180, ZH - 40);
+  state.companions.forEach((c, i) => {
+    if (!Number.isFinite(c.x) || !Number.isFinite(c.y) || Math.hypot(c.x - p.x, c.y - p.y) > 900) {
+      c.x = clamp(p.x - 90 + (i - 1) * 84, 60, ZW - 60);
+      c.y = clamp(p.y + 34 + (i % 2) * 30, 180, ZH - 40);
+      c.vx = 0; c.vy = 0;
+    }
+  });
+  if (!Number.isFinite(state.cat.x) || !Number.isFinite(state.cat.y) || Math.hypot(state.cat.x - p.x, state.cat.y - p.y) > 900) {
+    state.cat.x = clamp(p.x + 130, 60, ZW - 60); state.cat.y = clamp(p.y + 52, 180, ZH - 40);
+    state.cat.vx = 0; state.cat.vy = 0;
+  }
 }
 function resetZoneEntities() {
   for (const z of ZONES) {
@@ -3510,7 +3528,10 @@ function draw(time, dt) {
         const col = Math.floor(time / 1000 * fps + o.hi * 1.7) % 4;
         drewAnim = drawAnimFrame(animSheet, row, col, o.x, o.y + bob * .45, 150 * s, o.facing, alpha, tilt * .4);
       }
-      if (!drewAnim) drawSpriteEx(images[hero.img], o.x, o.y + bob, 142 * s, o.facing, alpha, tilt, squashX, squashY);
+      if (!drewAnim) {
+        if (imgReady(images[hero.img])) drawSpriteEx(images[hero.img], o.x, o.y + bob, 142 * s, o.facing, alpha, tilt, squashX, squashY);
+        else { ctx.font = "900 64px system-ui"; ctx.textAlign = "center"; ctx.fillText(["🥒","🧥","💙"][o.hi], o.x, o.y + bob); }
+      }
       if (banterBubble && banterBubble.who === o.hi) speechBubble(o.x, o.y - 168 * s, banterBubble.text);
       if (o.leader) {
         ctx.fillStyle = "#ffd23f"; ctx.font = "900 20px system-ui"; ctx.textAlign = "center";
@@ -3944,68 +3965,13 @@ function drawMapAnim(now) {
   }
 
   if (!reduced && !$("#worldMap").hidden) MAP_ANIM.raf = requestAnimationFrame(drawMapAnim);
-  startMapMusic();
 }
 function startMapAnim() {
   if (!MAP_ANIM.trainImg) { MAP_ANIM.trainImg = new Image(); MAP_ANIM.trainImg.src = "assets/pociag-mapa.png"; }
   stopMapAnim(); MAP_ANIM.t0 = performance.now(); MAP_ANIM.steam = []; MAP_ANIM.leaves = [];
   MAP_ANIM.raf = requestAnimationFrame(drawMapAnim);
-  startMapMusic();
 }
-function stopMapAnim() { if (MAP_ANIM.raf) cancelAnimationFrame(MAP_ANIM.raf); MAP_ANIM.raf = 0; stopMapMusic(); }
-/* Magiczna muzyczka mapy: celesta + smyczki + harfa, walc w moll (oryginalna melodia) */
-let mapMusicTimer = null, mapMusicStep = 0;
-function mapTone(freq, dur, type, vol, delay = 0) {
-  if (!settings.sound) return;
-  ensureAudio(); if (!audioCtx) return;
-  const t0 = audioCtx.currentTime + delay;
-  const o = audioCtx.createOscillator(), g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
-  o.type = type; o.frequency.value = freq;
-  f.type = "lowpass"; f.frequency.value = type === "sawtooth" ? 900 : 5200;
-  g.gain.setValueAtTime(.0001, t0);
-  g.gain.exponentialRampToValueAtTime(vol, t0 + .03);
-  g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
-  o.connect(f).connect(g).connect(audioCtx.destination);
-  o.start(t0); o.stop(t0 + dur + .05);
-}
-function celesta(freq, delay = 0) { // czelesta jak z pozytywki czarodziejów
-  mapTone(freq, 1.15, "sine", .055, delay);
-  mapTone(freq * 2, .7, "sine", .02, delay);
-  mapTone(freq * 3.01, .32, "sine", .008, delay);
-}
-function startMapMusic() {
-  if (!settings.music || mapMusicTimer) return;
-  ensureAudio();
-  // Oryginalna melodia walca 3/4 w a-moll, 8 taktów (krok = ósemka)
-  const N = { A4:440, B4:494, C5:523, D5:587, E5:659, F5:698, G5:784, A5:880, B5:988, C6:1047, E6:1319, G4:392, E4:330, F4:349, D4:294, C4:262 };
-  const melody = [
-    "E5",0,"A5", "G5",0,"E5", "F5",0,"D5", "E5",0,0,
-    "C5",0,"E5", "A5",0,"G5", "F5","E5","D5", "B4",0,0,
-    "E5",0,"A5", "C6",0,"B5", "A5",0,"G5", "F5",0,0,
-    "E5","D5","C5", "D5",0,"B4", "A4",0,0, 0,0,0,
-  ];
-  const chords = [ // akordy smyczkowe na takt: Am F Dm E / C F Dm E / Am F Dm E / Am...
-    [220,262,330],[175,220,262],[147,175,220],[165,208,247],
-    [131,165,196],[175,220,262],[147,175,220],[165,208,247],
-    [220,262,330],[175,220,262],[147,175,220],[165,208,247],
-    [220,262,330],[165,208,247],[220,262,330],[220,262,330],
-  ];
-  mapMusicStep = 0;
-  mapMusicTimer = setInterval(() => {
-    if (!settings.music) return;
-    const i = mapMusicStep++ % melody.length;
-    const bar = Math.floor(i / 3) % chords.length, beat = i % 3;
-    if (beat === 0) { // smyczkowy podkład + harfowe glissando na początku frazy
-      for (const f of chords[bar]) mapTone(f, 1.5, "sawtooth", .012);
-      mapTone(chords[bar][0] / 2, 1.5, "sine", .04);
-      if (bar % 4 === 0) [523,659,784,1047,1319].forEach((f,k)=>celesta(f,k*.07));
-    }
-    const note = melody[i];
-    if (note) celesta(N[note]);
-    if (i === melody.length - 3) cluck(); // jedno ciche „ko” na koniec frazy
-  }, 300);
-}
-function stopMapMusic() { if (mapMusicTimer) clearInterval(mapMusicTimer); mapMusicTimer = null; }
+function stopMapAnim() { if (MAP_ANIM.raf) cancelAnimationFrame(MAP_ANIM.raf); MAP_ANIM.raf = 0; }
 
 /* ---------- Audio: efekty + muzyka proceduralna ---------- */
 let audioCtx = null, musicTimer = null, musicStep = 0;
@@ -4049,6 +4015,7 @@ let lastTime = 0, accumulator = 0, fpsFrames = 0, fpsTime = 0, fpsValue = 60, lo
 const STEP = 1 / 60;
 function update(dt) {
   if (!state) return;
+  if (state.mode === "playing") placeTeamAroundPlayer();
   if (state.hitStop > 0) {
     // hit-stop: świat na moment zamiera, cząsteczki żyją dalej
     state.hitStop = Math.max(0, state.hitStop - dt);
