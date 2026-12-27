@@ -3794,9 +3794,9 @@ function drawMapAnim(now) {
     const gust = .65 + .35 * Math.sin(tt * .23); // porywy wiatru
     for (const [cx, cy, rx, ry] of canopies) {
       const phase = tt * 1.15 - cx * .16 - cy * .05; // fala wiatru przez las
-      const swayX = Math.sin(phase) * 2.6 * S * gust;
-      const swayY = Math.cos(phase * .9) * 1.1 * S * gust;
-      const rot = Math.sin(phase) * .016 * gust;
+      const swayX = Math.sin(phase) * 6.5 * S * gust;
+      const swayY = Math.cos(phase * .9) * 2.6 * S * gust;
+      const rot = Math.sin(phase) * .04 * gust;
       const sx = (cx - rx) / 100 * mapImg.naturalWidth, sy = (cy - ry) / 100 * mapImg.naturalHeight;
       const sw2 = rx * 2 / 100 * mapImg.naturalWidth, sh2 = ry * 2 / 100 * mapImg.naturalHeight;
       c.save();
