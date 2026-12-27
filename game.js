@@ -3712,7 +3712,7 @@ function closeMap() { stopMapAnim(); $("#worldMap").hidden = true; if (state.mod
 /* ---------- Animowana mapa świata (6.1) ---------- */
 const MAP_ANIM = { raf: 0, t0: 0, steam: [], leaves: [] };
 // Trasy w procentach malowanej mapy, dopasowane do torów, dróg i rzek
-const MAP_TRAIN_ROUTE = [[99,19],[94,23],[90,27],[86,31],[82,34],[78,37],[74,39]];
+const MAP_TRAIN_ROUTE = [[95.5,17.5],[92,22],[88.5,27],[85,31.5],[81.5,35.5]];
 const MAP_ROAD_ROUTE = [[50,47],[52,52],[55,56],[58,58],[62,60],[66,63],[70,66],[73,70]];
 const MAP_ROAD_ROUTE2 = [[49,46],[45,52],[41,57],[37,61],[33,64],[28,66]];
 const MAP_RIVERS = [
@@ -3837,72 +3837,39 @@ function drawMapAnim(now) {
     c.restore();
   }
 
-  // --- Samochody z marketu na drogi ---
-  const carColors = ["#e74c3c", "#3498db", "#f1c40f", "#ecf0f1", "#2ecc71", "#9b59b6"];
-  const carRuns = [
-    { route: MAP_ROAD_ROUTE, off: 0, sp: .028 }, { route: MAP_ROAD_ROUTE, off: .45, sp: .028 },
-    { route: MAP_ROAD_ROUTE2, off: .2, sp: .024 }, { route: MAP_ROAD_ROUTE2, off: .7, sp: .024 },
-  ];
-  carRuns.forEach((run, ci) => {
-    const cycle = (tt * run.sp + run.off) % 1;
-    const u = cycle < .5 ? cycle * 2 : 2 - cycle * 2; // tam i z powrotem
-    const p = mapCurve(run.route, u), back = cycle >= .5;
-    c.save(); c.translate(X(p.x), Y(p.y)); c.rotate(p.ang + (back ? Math.PI : 0)); c.scale(S, S);
-    // reflektory
-    const hg = c.createLinearGradient(6, 0, 26, 0);
-    hg.addColorStop(0, "rgba(255,240,180,.35)"); hg.addColorStop(1, "rgba(255,240,180,0)");
-    c.fillStyle = hg; c.beginPath(); c.moveTo(6, -2); c.lineTo(26, -5); c.lineTo(26, 5); c.lineTo(6, 2); c.closePath(); c.fill();
-    c.fillStyle = "rgba(0,0,0,.30)"; c.beginPath(); c.ellipse(0, 3.4, 8, 2.4, 0, 0, 7); c.fill();
-    c.fillStyle = carColors[ci % carColors.length];
-    c.beginPath(); c.roundRect(-7.5, -3.4, 15, 6.8, 2.6); c.fill(); // karoseria
-    c.fillStyle = "rgba(20,30,45,.9)";
-    c.beginPath(); c.roundRect(-3.4, -2.7, 6.4, 5.4, 1.8); c.fill(); // szyby
-    c.fillStyle = "#fff6c9"; c.beginPath(); c.arc(7.2, -2.2, 1.15, 0, 7); c.arc(7.2, 2.2, 1.15, 0, 7); c.fill();
-    c.fillStyle = "#ff5544"; c.beginPath(); c.arc(-7.2, -2.2, 1, 0, 7); c.arc(-7.2, 2.2, 1, 0, 7); c.fill();
-    c.restore();
-  });
-
-  // --- Pociąg po torach w górach ---
-  const trainCycle = (tt * .022) % 1;
+  // --- Pociąg z malowanej mapy jedzie po torach w górach ---
+  const trainCycle = (tt * .02) % 1;
   const tu = trainCycle < .5 ? trainCycle * 2 : 2 - trainCycle * 2;
   const tBack = trainCycle >= .5;
-  if (!reduced && Math.random() < .5 && MAP_ANIM.steam.length < 40) {
-    const lp = mapCurve(MAP_TRAIN_ROUTE, clamp(tu + (tBack ? .012 : -.012), 0, 1));
-    MAP_ANIM.steam.push({ x: lp.x, y: lp.y - 1.6, life: 0, r: 2 + Math.random() * 2 });
-  }
-  MAP_ANIM.steam = MAP_ANIM.steam.filter((s) => s.life < 2.6);
-  for (const s of MAP_ANIM.steam) {
-    s.life += 1 / 60; s.y -= .55 / 60 * 3; s.x += .18 / 60 * 3; s.r += .05;
-    c.fillStyle = `rgba(240,244,248,${.34 * (1 - s.life / 2.6)})`;
-    c.beginPath(); c.arc(X(s.x), Y(s.y), s.r * S * 1.7, 0, 7); c.fill();
-  }
-  for (let w = 5; w >= 0; w--) {
-    const wu = clamp(tu + (tBack ? 1 : -1) * w * .021, 0, 1);
-    const p = mapCurve(MAP_TRAIN_ROUTE, wu);
-    c.save(); c.translate(X(p.x), Y(p.y)); c.rotate(p.ang + (tBack ? Math.PI : 0)); c.scale(S, S);
-    c.fillStyle = "rgba(0,0,0,.32)"; c.beginPath(); c.ellipse(0, 4.6, 11, 2.8, 0, 0, 7); c.fill();
-    if (w === 0) { // lokomotywa
-      c.fillStyle = "#22303e"; c.beginPath(); c.roundRect(-11, -5.4, 22, 9.4, 2.4); c.fill();
-      c.fillStyle = "#31465a"; c.beginPath(); c.roundRect(-11, -8.6, 8, 4.4, 1.6); c.fill(); // budka
-      c.fillStyle = "#ffd23f"; c.beginPath(); c.arc(11.4, -1, 1.9, 0, 7); c.fill(); // reflektor
-      const lg = c.createLinearGradient(11, 0, 34, 0);
-      lg.addColorStop(0, "rgba(255,240,180,.4)"); lg.addColorStop(1, "rgba(255,240,180,0)");
-      c.fillStyle = lg; c.beginPath(); c.moveTo(11, -3); c.lineTo(34, -6); c.lineTo(34, 4); c.lineTo(11, 1); c.closePath(); c.fill();
-      c.fillStyle = "#151f28"; c.beginPath(); c.roundRect(6.5, -8.2, 3.4, 3.6, 1); c.fill(); // komin
-    } else { // wagon
-      c.fillStyle = w % 2 ? "#5a3a4a" : "#3e5a6b";
-      c.beginPath(); c.roundRect(-10, -5.2, 20, 9, 2.2); c.fill();
-      c.fillStyle = "#ffe9a8";
-      for (let k = 0; k < 4; k++) { c.beginPath(); c.roundRect(-7.6 + k * 4.4, -3.4, 3, 3.4, .8); c.fill(); }
-    }
-    c.fillStyle = "#10161d";
-    for (const wx of [-7, 0, 7]) { c.beginPath(); c.arc(wx, 4.4, 2.1, 0, 7); c.fill(); }
+  const tp = mapCurve(MAP_TRAIN_ROUTE, tu);
+  if (MAP_ANIM.trainImg && MAP_ANIM.trainImg.complete && MAP_ANIM.trainImg.naturalWidth) {
+    const img = MAP_ANIM.trainImg;
+    const len = W * .27, hgt = len * img.naturalHeight / img.naturalWidth;
+    // kąt toru: sprite jedzie w lewo; przy powrocie odwracamy
+    const ang = Math.atan2(.18 * H, .14 * W); // nachylenie toru na wiadukcie
+    c.save(); c.translate(X(tp.x), Y(tp.y));
+    c.rotate(tBack ? ang : -ang);
+    if (tBack) c.scale(-1, 1);
+    c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 6 * S; c.shadowOffsetY = 3 * S;
+    c.drawImage(img, -len / 2, -hgt * .82, len, hgt);
     c.restore();
+  }
+  // para z komina lokomotywy (przód pociągu)
+  if (!reduced && Math.random() < .4 && MAP_ANIM.steam.length < 30) {
+    const front = mapCurve(MAP_TRAIN_ROUTE, clamp(tu + (tBack ? -.09 : .09), 0, 1));
+    MAP_ANIM.steam.push({ x: front.x, y: front.y - 3.4, life: 0, r: 1.6 + Math.random() * 1.6 });
+  }
+  MAP_ANIM.steam = MAP_ANIM.steam.filter((s) => s.life < 2.4);
+  for (const s of MAP_ANIM.steam) {
+    s.life += 1 / 60; s.y -= .5 / 60 * 3; s.x += .15 / 60 * 3; s.r += .045;
+    c.fillStyle = `rgba(242,246,250,${.30 * (1 - s.life / 2.4)})`;
+    c.beginPath(); c.arc(X(s.x), Y(s.y), s.r * S * 1.8, 0, 7); c.fill();
   }
 
   if (!reduced && !$("#worldMap").hidden) MAP_ANIM.raf = requestAnimationFrame(drawMapAnim);
 }
 function startMapAnim() {
+  if (!MAP_ANIM.trainImg) { MAP_ANIM.trainImg = new Image(); MAP_ANIM.trainImg.src = "assets/pociag-mapa.png"; }
   stopMapAnim(); MAP_ANIM.t0 = performance.now(); MAP_ANIM.steam = []; MAP_ANIM.leaves = [];
   MAP_ANIM.raf = requestAnimationFrame(drawMapAnim);
 }
