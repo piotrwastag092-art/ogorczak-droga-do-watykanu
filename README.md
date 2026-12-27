@@ -13,6 +13,12 @@ Raz na sto lat, dokładnie o północy pasterki, Matka Kura wybiera nowych **Str
 > Marcin: „To nie jest skrót”.  
 > Kaczka-GPS: „Przeliczam trasę… Watykan. To zupełny przypadek”.
 
+## Wersja 8.2 — filmy setek i kwestie indywidualnymi głosami
+
+Setki to teraz **prawdziwe filmy** (`assets/setki/*.mp4`, wyciszone, zapętlone, z plakatem-portretem jako fallbackiem): każda postać porusza się w swoim stylu — Tung stuka i kołysze się sztywno, Tralalero podskakuje, Ballerina kołysze się jak w pirouette, Cappuccino dashuje, Patapim buja się jak drzewo, Bombardiro faluje w locie, indyk kiwa głową, gęsi kołyszą szyją, duch tramwaju dryfuje w mgle.
+
+Wszystkie **kwestie mówione** postaci z setkami są nagrane ich indywidualnymi głosami (`assets/voices/lines/`, 43 pliki) i grają z plików zamiast syntezy TTS — w dialogach Rady (powitanie, sojusznik, pokonany, obrażony), setkach indyka, gęsi, królowej i tramwaju. **Ballerina ma żeński głos** (chant i kwestie). Drób zaczyna scenę od swojego odgłosu: indyk gulgocze, gęsi gęgają, duch tramwaju dzwoni dzwonkiem. Chant sygnaturowy gra raz na początku setki/pierwszego spotkania, nie przed każdą kwestią; gdy pliku brakuje, gra wraca do TTS.
+
 ## Wersja 8.1 — sygnaturowe głosy postaci
 
 Każda z dziesięciu postaci z filmową sceną ma **sygnaturowy głos** w stylu internetowych brainrotów: oryginalnie wygenerowany włoski, teatralny chant nazwy (np. „Ballerina Cappuccina! Mi mi mi…”, rytmiczne „Tung tung tung sahur!”, alarmowe „Bombardiro Crocodilo!”, drżące „Brr brr Patapim”), przetworzony wysokością tonu i echem pod charakter postaci. Pliki leżą w `assets/voices/` i działają też offline (cache PWA).

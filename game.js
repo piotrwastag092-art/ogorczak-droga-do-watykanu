@@ -459,7 +459,7 @@ const CHARACTER_PROFILES = {
     personality: "Słodka romantyczka i diva w jednym: gracja baletnicy, serce artystki i przekonanie, że supermarket też jest sceną. Żona Cappuccino Assassino.",
     power: "Wir espresso przyciąga i odrzuca, grand jeté przecina powietrze, a Espresso Beam błyszczy jak reflektor.",
     movement: "Ciągłe obroty na palcach, pointy i iskry espresso wokół tutu.",
-    trial: "Zbierz 6 iskier espresso w rytmie tańca.", voice: { pitch: .55, rate: .88, volume: 1 } },
+    trial: "Zbierz 6 iskier espresso w rytmie tańca.", voice: { pitch: 1.25, rate: .95, volume: 1 } },
   cappuccino: { name: "Cappuccino Assassino", emoji: "☕", catchphrase: "Sips quietly. Destroys completely.",
     personality: "Cichy, gorzki i zdeterminowany cappuccino-ninja. Mąż Balleriny; mało mówi, ale dotrzymuje kontraktu co do słowa.",
     power: "Dash między cieniami, teleport za plecy przeciwnika i precyzyjne cięcia dwiema katanami.",
@@ -551,8 +551,31 @@ function playSignatureVoice(id, onDone) {
     return true;
   } catch (_) { finish(); return false; }
 }
+let voiceLineCurrent = null, setkaChantFor = null;
+function stopVoiceLine() {
+  if (voiceLineCurrent) { try { voiceLineCurrent.pause(); voiceLineCurrent.currentTime = 0; } catch (_) {}
+    voiceLineCurrent.onended = null; voiceLineCurrent.onerror = null; voiceLineCurrent = null; }
+}
+function playVoiceLine(line) {
+  if (!line || !line.voice || !settings.sound || settings.voice === false || typeof Audio === "undefined") return false;
+  stopVoiceLine();
+  try {
+    const a = new Audio(`assets/voices/lines/${line.voice}.mp3`);
+    voiceLineCurrent = a; a.volume = 1;
+    a.onerror = () => { if (voiceLineCurrent === a) voiceLineCurrent = null; speakPolishLine(line); };
+    const p = a.play && a.play(); if (p && p.catch) p.catch(() => a.onerror && a.onerror());
+    return true;
+  } catch (_) { return false; }
+}
+function speakDialogLine(line) {
+  stopSetkaVoice();
+  if (!line || !settings.sound || settings.voice === false) return false;
+  const say = () => { if (!playVoiceLine(line)) speakPolishLine(line); };
+  if (line.chant) playSignatureVoice(line.chant, say); else say();
+  return true;
+}
 function stopSetkaVoice() {
-  stopSignatureVoice();
+  stopSignatureVoice(); stopVoiceLine();
   try { if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel(); } catch (_) {}
 }
 function speakPolishLine(line) {
@@ -578,9 +601,11 @@ function speakPolishLine(line) {
 function speakSetka(line) {
   stopSetkaVoice();
   if (!line || !settings.sound || settings.voice === false) return false;
-  /* Najpierw sygnaturowy chant postaci, potem polska kwestia TTS.
-     Gdy chant niedostępny, callback odpala TTS od razu (bez podwójnej mowy). */
-  playSignatureVoice(line.setka, () => speakPolishLine(line));
+  /* Chant tylko raz na początku setki danej postaci, potem kwestia z pliku
+     (indywidualny głos postaci); fallback do TTS gdy brak pliku. */
+  const say = () => { if (!playVoiceLine(line)) speakPolishLine(line); };
+  if (setkaChantFor !== line.setka) { setkaChantFor = line.setka; playSignatureVoice(line.setka, say); }
+  else say();
   return true;
 }
 function syncSetkaVoiceButton() {
@@ -600,6 +625,15 @@ function renderSetka(line) {
   const img = $("#setkaImg");
   img.src = `assets/setka-${line.setka}.jpg`;
   img.alt = line.speaker || "";
+  const vid = $("#setkaVideo");
+  if (vid) {
+    vid.poster = img.src; vid.muted = true; vid.loop = true; vid.playsInline = true;
+    const src = `assets/setki/${line.setka}.mp4`;
+    if (vid.dataset.src !== src) { vid.dataset.src = src; vid.src = src; }
+    vid.hidden = false; img.hidden = true;
+    vid.onerror = () => { vid.hidden = true; img.hidden = false; };
+    const p = vid.play && vid.play(); if (p && p.catch) p.catch(() => { vid.hidden = true; img.hidden = false; });
+  }
   $("#setkaName").textContent = line.speaker;
   $("#setkaRole").textContent = SETKA_ROLES[line.setka] || "scena po walce";
   const textEl = $("#setkaText"); textEl.textContent = "";
@@ -616,6 +650,7 @@ function renderSetka(line) {
   syncSetkaVoiceButton();
   speakSetka(line);
 }
+function stopSetkaVideo() { const vid = $("#setkaVideo"); if (vid && vid.pause) { try { vid.pause(); } catch (_) {} } }
 function startDialog(lines, callback) {
   dialogQueue = lines.slice(); dialogCallback = callback || null;
   state.mode = "dialog"; nextDialog();
@@ -624,7 +659,7 @@ function nextDialog() {
   dialogCurrent = dialogQueue.shift() || null;
   const box = $("#dialog");
   if (!dialogCurrent) {
-    stopSetkaVoice(); setkaCurrentLine = null;
+    stopSetkaVoice(); stopSetkaVideo(); setkaChantFor = null; setkaCurrentLine = null;
     box.hidden = true; $("#setka").hidden = true;
     if (state.mode === "dialog") state.mode = "playing";
     const cb = dialogCallback; dialogCallback = null;
@@ -632,7 +667,7 @@ function nextDialog() {
     return;
   }
   if (dialogCurrent.setka) { box.hidden = true; renderSetka(dialogCurrent); return; }
-  stopSetkaVoice(); setkaCurrentLine = null;
+  stopSetkaVoice(); stopSetkaVideo(); setkaChantFor = null; setkaCurrentLine = null;
   $("#setka").hidden = true;
   box.hidden = false;
   $("#dialogSpeaker").textContent = dialogCurrent.speaker;
@@ -651,6 +686,7 @@ function nextDialog() {
       choices.appendChild(b);
     }
   }
+  if (dialogCurrent.voice || dialogCurrent.chant) speakDialogLine(dialogCurrent);
 }
 function advanceDialog() { if (dialogCurrent && !dialogCurrent.choices) { stopSetkaVoice(); nextDialog(); } }
 function chooseDialog(i) { const c = dialogCurrent && dialogCurrent.choices && dialogCurrent.choices[i]; stopSetkaVoice(); if (c && c.effect) c.effect(); nextDialog(); }
@@ -745,7 +781,7 @@ function talkNpc(npc) {
     startDialog([
       { speaker: "Gęś-kontrolerka", img: "ges", text: "Bileciki do kontroli, paragraf trzeci… Chwila. To wy — drużyna Lucyfera, ta od skrótu. Pokażcie bilet z tramwaju, a przepuszczę was dalej i powiem, gdzie jest druga Łyżka." },
       { speaker: "Piotr", img: "piotr", text: "Bilet mamy. Pretensji nie mamy. Spokojnie, gęsiu — wiemy, że sto lat kontroli to długo." },
-      { speaker: "Gęś-kontrolerka", img: "ges", setka: "ges", text: "Muszę wam coś wyznać, bo to moja wina, że indyk uciekł z Ziarnem: przepuściłam go bez biletu, bo płakał. Urzędowo to błąd. Po gęsiu — serce. Od stu lat liczę bilety, żeby nie liczyć lat. Weźcie drugą Łyżkę Legendy i idźcie na Księżyc. Naprawcie to, co ja zepsułam." },
+      { speaker: "Gęś-kontrolerka", img: "ges", setka: "ges", voice: "ges-setka", text: "Muszę wam coś wyznać, bo to moja wina, że indyk uciekł z Ziarnem: przepuściłam go bez biletu, bo płakał. Urzędowo to błąd. Po gęsiu — serce. Od stu lat liczę bilety, żeby nie liczyć lat. Weźcie drugą Łyżkę Legendy i idźcie na Księżyc. Naprawcie to, co ja zepsułam." },
     ], () => { state.spoons = Math.max(state.spoons, 2); fanfare(); advanceQuest(); });
     return;
   }
@@ -758,13 +794,13 @@ function talkNpc(npc) {
   }
   if (npc.id === "indykDuch" && q === 13) {
     startDialog([
-      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "Przyszliście po klucz do bazyliki. Jest u mnie, tak jak obiecałem na Księżycu. I przepraszam — za Ziarno, za zatrzymaną północ, za wszystko. Sto lat byłem strażnikiem, a potem zostałem tylko indykiem, który bał się zapomnienia." },
+      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", voice: "indyk-katakumby1", text: "Przyszliście po klucz do bazyliki. Jest u mnie, tak jak obiecałem na Księżycu. I przepraszam — za Ziarno, za zatrzymaną północ, za wszystko. Sto lat byłem strażnikiem, a potem zostałem tylko indykiem, który bał się zapomnienia." },
       { speaker: "Ogórczak", img: "ogorczak", text: "Indyku, Matka Kura nie zapomina swoich dzieci — nawet tych, które zbłądziły na Księżyc i ukradły północ ze strachu. Oddaj nam klucz, a po Pasterce wracaj do kurnika. Tam jest ciepło i ktoś na ciebie czeka.",
         choices: [
           { label: "❤️ „Wybaczamy. Wracaj do domu”", effect: () => bond(8) },
           { label: "🥄 „Klucz. I obiecaj: zero kradzieży czasu”", effect: () => addScore(200) },
         ] },
-      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "Klucz jest wasz. Idźcie na Plac św. Piotra i otwórzcie bazylikę przed północą. A ja wracam do kurnika — może ktoś jeszcze pamięta moje imię. Może Matka Kura." },
+      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", voice: "indyk-katakumby2", text: "Klucz jest wasz. Idźcie na Plac św. Piotra i otwórzcie bazylikę przed północą. A ja wracam do kurnika — może ktoś jeszcze pamięta moje imię. Może Matka Kura." },
     ], () => { state.hasKey = true; toast("🗝️ Klucz do bazyliki"); advanceQuest(); });
     return;
   }
@@ -2726,7 +2762,7 @@ function defeatSideBoss(e) {
   const queen = e.bossId === "queenGoose";
   setTimeout(() => { if (state.mode === "playing") startDialog([{
     speaker: queen ? "Królowa Gęś" : "Duch Lodówkowego Tramwaju", img: queen ? "ges" : "lodowka",
-    setka: queen ? "krolowa" : "tramwaj",
+    setka: queen ? "krolowa" : "tramwaj", voice: queen ? "krolowa-setka" : "tramwaj-setka",
     text: queen ? "Abdykuję, drużyno — pokonałyście mnie uczciwie, więc Jezioro Kaczek jest wolne i możecie płynąć dalej za Ziarnem. Dbajcie o kaczki. Korona ciąży bardziej niż porażka, ale jakoś to przeżyję."
                 : "Następna stacja: wieczność. Sto lat jeździłem skrótami, których nikt nie pamiętał. Wy pamiętaliście. Dziękuję, drużyno.",
   }]); }, 1400);
@@ -3149,20 +3185,20 @@ function ensureDefeatedTurkey() {
 function talkDefeatedTurkey(npc) {
   if (state.questIdx === 9) {
     startDialog([
-      { speaker: "Pokonany boss-indyk", img: "indyk", setka: "indyk", text: "…Ała. Dobra, wygrałyście, drużyno — Łyżka była szybsza niż moja duma. Ziarno Północy jest wasze. Tylko posłuchajcie, dlaczego je wziąłem, zanim pójdziecie dalej." },
+      { speaker: "Pokonany boss-indyk", img: "indyk", setka: "indyk", voice: "indyk-setka1", text: "…Ała. Dobra, wygrałyście, drużyno — Łyżka była szybsza niż moja duma. Ziarno Północy jest wasze. Tylko posłuchajcie, dlaczego je wziąłem, zanim pójdziecie dalej." },
       { speaker: "Ogórczak", img: "ogorczak", text: "Indyku, nie przyszliśmy cię skrzywdzić, tylko odzyskać Ziarno, żeby północ mogła nadejść. Powiedz nam, co się stało — a potem możesz wrócić do domu." },
-      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "Sto lat byłem strażnikiem, a potem Rada się rozpadła i zostałem sam na tym pierogowym Księżycu. Bałem się, że Matka Kura o mnie zapomniała, więc ukradłem Ziarno i zatrzymałem czas — żeby nikt nie zauważył, że mnie nie ma. Głupie. Wiem.",
+      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", voice: "indyk-setka2", text: "Sto lat byłem strażnikiem, a potem Rada się rozpadła i zostałem sam na tym pierogowym Księżycu. Bałem się, że Matka Kura o mnie zapomniała, więc ukradłem Ziarno i zatrzymałem czas — żeby nikt nie zauważył, że mnie nie ma. Głupie. Wiem.",
         choices: [
           { label: "❤️ „Matka Kura pamięta. Zawsze pamiętała”", effect: () => bond(6) },
           { label: "🥄 „Oddaj Ziarno i jedź z nami pociągiem”", effect: () => addScore(150) },
         ] },
       { speaker: "Marcin", img: "marcin", text: "Czekaj, podsumujmy, bo muszę to usłyszeć na głos: ZIARNO MAMY, INDYK PRZEPROSZA, A TERAZ JEDZIEMY POCIĄGIEM DO RZYMU?! …Dobra. Rozumiem plan. Nadal panikuję, ale rozumiem!" },
       { speaker: "Piotr", img: "piotr", text: "Spokojnie. Ziarno jedzie z nami pociągiem do Rzymu, potem katakumby i klucz. Znam skrót. Indyk też jedzie — zasłużył na drugą szansę." },
-      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", text: "…Dobrze. Ziarno jest wasze, a ja poczekam na was w katakumbach pod Rzymem z kluczem do bazyliki. Bez klucza nie wejdziecie na Pasterkę. I może tam znajdę też przebaczenie." },
+      { speaker: "Boss-indyk", img: "indyk", setka: "indyk", voice: "indyk-setka3", text: "…Dobrze. Ziarno jest wasze, a ja poczekam na was w katakumbach pod Rzymem z kluczem do bazyliki. Bez klucza nie wejdziecie na Pasterkę. I może tam znajdę też przebaczenie." },
     ], () => { state.hasSeed = true; state.spoons = Math.max(state.spoons, 3); advanceQuest(); });
     return true;
   }
-  startDialog([{ speaker: "Pokonany boss-indyk", img: "indyk", setka: "indyk", text: "Siedzę, oddycham, gwiazdki po Łyżce już prawie zniknęły. Wy jedźcie pociągiem do Rzymu, a ja poczekam w katakumbach z kluczem. Tam się spotkamy, drużyno." }]);
+  startDialog([{ speaker: "Pokonany boss-indyk", img: "indyk", setka: "indyk", voice: "indyk-repeat", text: "Siedzę, oddycham, gwiazdki po Łyżce już prawie zniknęły. Wy jedźcie pociągiem do Rzymu, a ja poczekam w katakumbach z kluczem. Tam się spotkamy, drużyno." }]);
   return true;
 }
 function effectiveQuestTarget() {
@@ -3234,7 +3270,7 @@ function brainrotDefeated(id) {
   toast(`🌀 Fragment Skrótu ${brainrotFragments()}/6 i +${b.loot}🥚 łupu. Lucyfer: „Fragment mamy, sojusznika nie — finał w bazylice będzie trudniejszy”`);
   partySay(2, "POKONALIŚMY POSTAĆ Z RADY! FRAGMENT MAMY, SOJUSZNIKA NIE!");
   fanfare(); updateHud(true); saveGame(true);
-  setTimeout(() => { if (state.mode === "playing") startDialog([{ speaker: b.name, img: b.img, setka: id,
+  setTimeout(() => { if (state.mode === "playing") startDialog([{ speaker: b.name, img: b.img, setka: id, voice: `${id}-defeated`,
     text: "…Fragment macie, bo wygrałyście. Ale zapamiętajcie na finał: Rada Absurdu nie zapomina — ani tych, co walczą, ani tych, co słuchają. Na Pasterce mnie nie będzie." }]); }, 1400);
 }
 function brainrotFight(id) {
@@ -3259,7 +3295,7 @@ function brainrotTalk(npc) {
   if (st.state === "ally") {
     const profile = CHARACTER_PROFILES[id];
     startDialog([
-      { speaker: b.name, img, text: allyLine(id) },
+      { speaker: b.name, img, voice: `${id}-allyline`, text: allyLine(id) },
       { speaker: "Lucyfer", img: "lucyfer", text: `Fragment mamy, sojusznika też. Moc ${b.name} przywołasz klawiszem X, gdy HUD pokaże gotowość. Możesz też przejść Próbę Mocy: ${profile.trial}`,
         choices: [
           { label: `🏅 Zacznij Próbę Mocy${ensureV8().trials[id] ? ` (ukończona x${ensureV8().trials[id]})` : ""}`, effect: () => setTimeout(() => startBrainrotTrial(id), 60) },
@@ -3270,11 +3306,11 @@ function brainrotTalk(npc) {
     return true;
   }
   if (st.state === "defeated") {
-    startDialog([{ speaker: b.name, img, setka: id, text: "…Fragment Skrótu macie, bo wygrałyście walkę. Sojusznikiem nie będę, więc na Pasterce radźcie sobie sami. Idźcie już — północ sama się nie uratuje." }]);
+    startDialog([{ speaker: b.name, img, setka: id, voice: `${id}-defeated-repeat`, text: "…Fragment Skrótu macie, bo wygrałyście walkę. Sojusznikiem nie będę, więc na Pasterce radźcie sobie sami. Idźcie już — północ sama się nie uratuje." }]);
     return true;
   }
   if (st.state === "offended") {
-    startDialog([{ speaker: b.name, img, text: "Jestem obrażony i mam ku temu powody, drużyno. Fragmentu nie oddam, dopóki nie przeprosicie prezentem — albo nie wygracie go w walce. Wybór należy do was." ,
+    startDialog([{ speaker: b.name, img, voice: `${id}-offended`, text: "Jestem obrażony i mam ku temu powody, drużyno. Fragmentu nie oddam, dopóki nie przeprosicie prezentem — albo nie wygracie go w walce. Wybór należy do was." ,
       choices: [
         { label: "🎁 Przeproś prezentem (ryba/pióro/5🥚)", effect: () => { if (giveGift(npc)) { st.state = "unknown"; toast(`🌀 ${b.name} wybacza. Porozmawiaj jeszcze raz.`); } } },
         { label: "⚔️ Walcz o Fragment", effect: () => brainrotFight(id) },
@@ -3283,10 +3319,10 @@ function brainrotTalk(npc) {
     return true;
   }
   // Pierwsze spotkanie — sygnaturowy chant postaci, potem dialog z wyborami
-  if (!st.met) { st.met = true; playSignatureVoice(id); }
+  const firstMet = !st.met; st.met = true;
   const intro = {
     tungtung: [
-      { speaker: "Tung Tung Tung Sahur", img, text: "TUNG. TUNG. TUNG. Sahur! Jestem Tung Tung, dawny strażnik rytmu — bębnię w pień, żeby budzić skróty. Lucyfer? Sto lat, kocie! Słyszałem, że indyk ukradł Ziarno. Mój Fragment Skrótu oddam tylko komuś, kto powtórzy mój rytm." },
+      { speaker: "Tung Tung Tung Sahur", img, voice: "tungtung-intro", chant: "tungtung", text: "TUNG. TUNG. TUNG. Sahur! Jestem Tung Tung, dawny strażnik rytmu — bębnię w pień, żeby budzić skróty. Lucyfer? Sto lat, kocie! Słyszałem, że indyk ukradł Ziarno. Mój Fragment Skrótu oddam tylko komuś, kto powtórzy mój rytm." },
       { speaker: "Marcin", img: "marcin", text: "TO JEST TEN Z INTERNETU. PIOTRZE, ON NAPRAWDĘ BĘBNI W LESIE O TEJ PORZE. I MAMY POWTÓRZYĆ JEGO RYTM, ŻEBY DOSTAĆ FRAGMENT?!" },
       { speaker: "Piotr", img: "piotr", text: "Spokojnie. Rytm to też skrót, tylko w czasie. Powtórzymy go." },
       { speaker: "Lucyfer", img: "lucyfer", text: "Wyjaśnię zasady: Tung Tung odda Fragment i dołączy do Rady, jeśli powtórzycie jego rytm w mini-grze Rytm kolędy (klawisz G). Możecie też walczyć o Fragment, ale wtedy sojusznika nie będzie. Wybór należy do was.",
@@ -3297,7 +3333,7 @@ function brainrotTalk(npc) {
         ] },
     ],
     tralalero: [
-      { speaker: "Tralalero Tralala", img, text: "Tralalero Tralala! Rekin w trampkach, król tego jeziora. Wiem, po co przyszłyście: po mój Fragment Skrótu. Oddam go i dołączę do Rady, jeśli wygracie ze mną wyścig — albo kupicie mi nowe trampki za 15 jajek. Buty to sprawa honoru." },
+      { speaker: "Tralalero Tralala", img, voice: "tralalero-intro", chant: "tralalero", text: "Tralalero Tralala! Rekin w trampkach, król tego jeziora. Wiem, po co przyszłyście: po mój Fragment Skrótu. Oddam go i dołączę do Rady, jeśli wygracie ze mną wyścig — albo kupicie mi nowe trampki za 15 jajek. Buty to sprawa honoru." },
       { speaker: "Kaczka-GPS", img: "kaczka", text: "Przeliczam trasę wyścigu… On jest szybszy ode mnie. Rekin. W trampkach. To niemożliwe, przeliczam jeszcze raz. …Nadal szybszy. Powodzenia, drużyno." },
       { speaker: "Ogórczak", img: "ogorczak", text: "Trampki masz super, rekinie, ale jezioro jest dla wszystkich — kaczek też. Fragment pomoże nam uratować północ, więc ścigajmy się uczciwie. Wyścig?",
         choices: [
@@ -3307,7 +3343,7 @@ function brainrotTalk(npc) {
         ] },
     ],
     ballerina: [
-      { speaker: "Ballerina Cappuccina", img, text: "Ballerina Cappuccina, dawna strażniczka rytmu północy. Tańczę w supermarkecie, bo scena jest wszędzie, gdzie jest serce. Mój Fragment Skrótu oddam drużynie, która udowodni, że czuje rytm kolędy — trudniejszej niż zwykle." },
+      { speaker: "Ballerina Cappuccina", img, voice: "ballerina-intro", chant: "ballerina", text: "Ballerina Cappuccina, dawna strażniczka rytmu północy. Tańczę w supermarkecie, bo scena jest wszędzie, gdzie jest serce. Mój Fragment Skrótu oddam drużynie, która udowodni, że czuje rytm kolędy — trudniejszej niż zwykle." },
       { speaker: "Marcin", img: "marcin", text: "ONA TAŃCZY W SUPERMARKECIE. Z FILIŻANKĄ JAKO GŁOWĄ. I MAMY ZATAŃCZYĆ KOLĘDĘ, ŻEBY DOSTAĆ FRAGMENT. …Dobra, przynajmniej plan jest jasny. Panikuję rytmicznie." },
       { speaker: "Lucyfer", img: "lucyfer", text: "Ballerina pilnowała rytmu, w którym północ wchodzi na Pasterkę, więc jej próba to trudniejsza kolęda. Klawisz G, drużyno — i do tańca. Fragment i sojuszniczka są tego warte.",
         choices: [
@@ -3317,14 +3353,14 @@ function brainrotTalk(npc) {
         ] },
     ],
     cappuccino: [
-      { speaker: "Cappuccino Assassino", img, text: "…Cappuccino Assassino. Indyk wynajął mnie ziarnem, żebym zatrzymał was w pociągu, zanim dowieziecie Ziarno do Rzymu. Fragment Skrótu też mam. Możecie mnie przekonać, zapłacić 30 jajek albo walczyć — ale decyzja zmieni to, co czeka was w katakumbach." },
+      { speaker: "Cappuccino Assassino", img, voice: "cappuccino-intro", chant: "cappuccino", text: "…Cappuccino Assassino. Indyk wynajął mnie ziarnem, żebym zatrzymał was w pociągu, zanim dowieziecie Ziarno do Rzymu. Fragment Skrótu też mam. Możecie mnie przekonać, zapłacić 30 jajek albo walczyć — ale decyzja zmieni to, co czeka was w katakumbach." },
       { speaker: "Marcin", img: "marcin", text: "NAJEMNIK. W POCIĄGU. Z FILIŻANKĄ JAKO GŁOWĄ. PIOTRZE, ON NAS ZNA Z MEMÓW I CHCE NAS ZATRZYMAĆ PRZED RZYMEM!" },
       { speaker: "Piotr", img: "piotr", text: "Spokojnie. Najemnicy mają cenę albo sumienie. Sprawdzimy, co ma ten." },
       { speaker: "Lucyfer", img: "lucyfer", text: "Trzy drogi, drużyno: przekonajcie go, że indyk żałuje i Rada wraca — wtedy pomoże w katakumbach. Zapłaćcie 30 jajek, a odejdzie. Albo walczcie, a w katakumbach zastawi pułapkę. Wybierajcie mądrze.",
         choices: [
           { label: "💬 „Indyk żałuje. Rada wraca” (wymaga relacji z załogą)", effect: () => {
               if (relationLevel("ges") >= 1 || relationLevel("konduktor") >= 1 || state.v6.sideDone >= 2) {
-                startDialog([{ speaker: "Cappuccino Assassino", img, text: "…Indyk żałuje, Rada wraca, a wy macie Ziarno. Kontrakt z indykiem anulowany — nie pracuję dla przegranej sprawy. Fragment jest wasz, a w katakumbach zostawię wam leczenie i tarczę zamiast pułapki." }], () => brainrotAlly(id));
+                startDialog([{ speaker: "Cappuccino Assassino", img, voice: "cappuccino-ally", text: "…Indyk żałuje, Rada wraca, a wy macie Ziarno. Kontrakt z indykiem anulowany — nie pracuję dla przegranej sprawy. Fragment jest wasz, a w katakumbach zostawię wam leczenie i tarczę zamiast pułapki." }], () => brainrotAlly(id));
               } else { toast("☕ Cappuccino: „Nie wierzę wam jeszcze. Zbudujcie relacje z załogą pociągu albo zapłaćcie 30 jajek”"); brainrotOffend(id); }
             } },
           { label: "🥚 Zapłać 30🥚 za Fragment i spokój", effect: () => { if (state.eggs >= 30) { state.eggs -= 30; brainrotAlly(id); } else toast("🥚 Za mało jajek. Assassino wzrusza pianką."); } },
@@ -3332,24 +3368,24 @@ function brainrotTalk(npc) {
         ] },
     ],
     patapim: [
-      { speaker: "Brr Brr Patapim", img, text: "Brr brr Patapim. Pilnuję katakumb i przebaczenia, bo sam kiedyś nie umiałem wybaczyć Radzie, że się rozpadła. Wiem, że idziecie po klucz do indyka. Mój Fragment oddam, jeśli rozwiążecie zagadkę o przebaczeniu." },
+      { speaker: "Brr Brr Patapim", img, voice: "patapim-intro", chant: "patapim", text: "Brr brr Patapim. Pilnuję katakumb i przebaczenia, bo sam kiedyś nie umiałem wybaczyć Radzie, że się rozpadła. Wiem, że idziecie po klucz do indyka. Mój Fragment oddam, jeśli rozwiążecie zagadkę o przebaczeniu." },
       { speaker: "Ogórczak", img: "ogorczak", text: "Patapim, my właśnie idziemy do indyka po klucz i chcemy mu wybaczyć, zamiast się mścić. To chyba dobry znak, prawda? Zadaj zagadkę, spróbujemy." },
-      { speaker: "Brr Brr Patapim", img, text: "Zagadka, drużyno, i słuchajcie uważnie, bo od niej zależy Fragment: co jest najkrótszym skrótem między dwoma sercami?",
+      { speaker: "Brr Brr Patapim", img, voice: "patapim-riddle", text: "Zagadka, drużyno, i słuchajcie uważnie, bo od niej zależy Fragment: co jest najkrótszym skrótem między dwoma sercami?",
         choices: [
-          { label: "❤️ Przebaczenie", effect: () => { startDialog([{ speaker: "Brr Brr Patapim", img, text: "Brr brr. Tak — przebaczenie. Skoro umiecie wybaczyć indykowi, Fragment jest wasz, a ja idę z wami na Pasterkę jako sojusznik Rady." }], () => brainrotAlly(id)); } },
+          { label: "❤️ Przebaczenie", effect: () => { startDialog([{ speaker: "Brr Brr Patapim", img, voice: "patapim-ally", text: "Brr brr. Tak — przebaczenie. Skoro umiecie wybaczyć indykowi, Fragment jest wasz, a ja idę z wami na Pasterkę jako sojusznik Rady." }], () => brainrotAlly(id)); } },
           { label: "🥄 Łyżka Legendy", effect: () => { toast("🌳 Patapim: „Łyżka otwiera drzwi, nie serca. Pomyślcie o przebaczeniu i spróbujcie jeszcze raz”"); } },
           { label: "⚔️ Walcz o Fragment", effect: () => brainrotFight(id) },
         ] },
     ],
     bombardiro: [
-      { speaker: "Bombardiro Crocodilo", img, text: "BOMBARDIRO CROCODILO! Indyk kazał mi pilnować wejścia do bazyliki, więc latam nad placem i nikogo nie wpuszczam. Mam też Fragment Skrótu. Uspokójcie mnie albo walczcie — ale bez mojej zgody wejście będzie trudniejsze." },
+      { speaker: "Bombardiro Crocodilo", img, voice: "bombardiro-intro", chant: "bombardiro", text: "BOMBARDIRO CROCODILO! Indyk kazał mi pilnować wejścia do bazyliki, więc latam nad placem i nikogo nie wpuszczam. Mam też Fragment Skrótu. Uspokójcie mnie albo walczcie — ale bez mojej zgody wejście będzie trudniejsze." },
       { speaker: "Marcin", img: "marcin", text: "KROKODYL. SAMOLOT. NAD WATYKANEM. PILNUJE BAZYLIKI DLA INDYKA. …Dobra, rozumiem plan: uspokoić krokodyla albo walczyć. Nadal panikuję, ale plan rozumiem!" },
       { speaker: "Piotr", img: "piotr", text: "Spokojnie. Moja aura spokoju działa na drób, gęsi i kontrolerów. Na krokodyle-samoloty też powinna. Sprawdzone. Prawie." },
       { speaker: "Lucyfer", img: "lucyfer", text: "Bombardiro jest zmęczony stuletnią wartą, więc uspokójcie go aurą Piotra — Piotr jako lider, klawisz Shift — albo rozmową, a otworzy bazylikę i odda Fragment. Walka też działa, ale przy wejściu czekają wtedy strażnicze kury.",
         choices: [
           { label: "🧘 Uspokój aurą Piotra / rozmową", effect: () => {
               if (state.heroIdx === 1 || bondLevel() >= 3) {
-                startDialog([{ speaker: "Bombardiro Crocodilo", img, text: "…Spokojnie. Spokojnie. Nikt mi tak nie mówił od stu lat — wszyscy tylko kazali latać i pilnować. Fragment jest wasz, bazylika otwarta, a ja lecę na Pasterkę jako sojusznik, nie strażnik." }], () => brainrotAlly(id));
+                startDialog([{ speaker: "Bombardiro Crocodilo", img, voice: "bombardiro-ally", text: "…Spokojnie. Spokojnie. Nikt mi tak nie mówił od stu lat — wszyscy tylko kazali latać i pilnować. Fragment jest wasz, bazylika otwarta, a ja lecę na Pasterkę jako sojusznik, nie strażnik." }], () => brainrotAlly(id));
               } else toast("🐊 Bombardiro: „Za mało spokoju! Ustawcie Piotra na lidera (Q) albo wzmocnijcie więź z Lucyferem i wróćcie”");
             } },
           { label: "⚔️ Walcz z Bombardiro (boss placu)", effect: () => brainrotFight(id) },
@@ -3357,6 +3393,7 @@ function brainrotTalk(npc) {
         ] },
     ],
   };
+  if (!firstMet && intro[id] && intro[id][0]) delete intro[id][0].chant;
   startDialog(intro[id] || [{ speaker: b.name, img, text: "…" }]);
   return true;
 }
