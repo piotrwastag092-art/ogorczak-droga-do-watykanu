@@ -346,6 +346,8 @@ const ACHIEVEMENTS = [
   ["seals6", "🍽️ Sześć Składników Legend", "Zbierz wszystkie Składniki Legend"],
   ["act2Ally", "💛 Przyjaciel smaku", "Zdobądź sojusznika Strażników Smaku"],
   ["act2Win", "🌈 Smaki uratowane", "Ukończ Akt II: Wielka Księga Smaków"],
+  ["act2Secrets4", "🗝️ Łowca sekretów smaku", "Znajdź 4 sekrety stref Aktu II"],
+  ["act2SecretsAll", "👑 Mistrz archipelagu", "Znajdź wszystkie 8 sekretów stref Aktu II"],
 ];
 const DIFF = {
   easy: { label: "Łatwy", enemySpeed: .7, enemyHp: .7, damage: 1, hearts: 5, chase: 240 },
@@ -371,7 +373,7 @@ let keys = new Set();
 let joy = { x: 0, y: 0, active: false };
 let particles = [], floaters = [];
 let staticCanvas = null, staticDirty = true, vignetteCanvas = null;
-let settings = { difficulty: "normal", quality: "high", music: true, sound: true, voice: true, fps: false, shake: true,
+let settings = { difficulty: "normal", quality: "high", music: true, musicVolume: "medium", sound: true, voice: true, fps: false, shake: true,
   textScale: 1, highContrast: false, hudSize: "small", hudOpacity: .65, hudHidden: false,
   keymap: { interact: "e", attack: "j", overdrive: "f", activities: "g", photo: "p", switchHero: "q", map: "m", inventory: "i", journal: "tab" } };
 try { Object.assign(settings, JSON.parse(localStorage.getItem("ogorczak-settings") || "{}")); } catch (_) {}
@@ -493,7 +495,7 @@ function resetZoneEntities() {
   for (const z of ZONES) {
     // Wrogowie przywołani dialogiem/walką nie wracają po wczytaniu zapisu ani NG+.
     z.enemies = z.enemies.filter((e) => !e.brainrotId && !e.finaleGuard && !e.trialId && !e.survival && !e.eventChick);
-    for (const e of z.enemies) { e.alive = true; e.x = e.homeX; e.y = e.homeY; e.hp = 0; e.chargeT = 0; e.telegraphT = 0; e.powerT = 0; e.powerCd = 2.2 + Math.random() * 2.4; e.stunT = 0; e.rootT = 0; e.slowT = 0; e.alpha = 1; }
+    for (const e of z.enemies) { e.alive = true; e.x = e.homeX; e.y = e.homeY; e.hp = 0; e.chargeT = 0; e.telegraphT = 0; e.powerT = 0; e.powerCd = 2.2 + Math.random() * 2.4; e.stunT = 0; e.rootT = 0; e.slowT = 0; e.alpha = 1; e.vx = 0; e.vy = 0; e.act2T = 0; e.act2State = ""; e.act2Dash = 0; }
     for (const n of z.npcs) { n.x = n.homeX; n.y = n.homeY; n.tx = n.homeX; n.ty = n.homeY; n.speechT = 0; }
     if (z.boss) { z.boss.alive = state.questIdx <= 8; z.boss.x = z.boss.homeX; z.boss.y = z.boss.homeY; z.boss.hp = 0; z.boss.summoned = false; z.boss.powerT = 0; z.boss.powerCd = 3; z.boss.stunT = 0; z.boss.rootT = 0; z.boss.slowT = 0; z.boss.alpha = 1; }
     if (z.sideBoss) { const bd = state.v6 && state.v6.bossesDefeated[z.sideBoss.bossId]; z.sideBoss.alive = !bd; z.sideBoss.x = z.sideBoss.homeX; z.sideBoss.y = z.sideBoss.homeY; z.sideBoss.hp = 0; z.sideBoss.summoned = false; z.sideBoss.phase2 = false; z.sideBoss.powerT = 0; z.sideBoss.powerCd = 3; z.sideBoss.stunT = 0; z.sideBoss.rootT = 0; z.sideBoss.slowT = 0; z.sideBoss.alpha = 1; }
@@ -913,6 +915,7 @@ function talkNpc(npc) {
   if (npc.id === "indykPokonany") return talkDefeatedTurkey(npc);
   if (ACT2_CHARS[npc.id]) return act2Talk(npc);
   if (BRAINROT[npc.id]) return brainrotTalk(npc);
+  if (ACT2_LEVEL_NPCS[npc.id] && act2LevelNpcTalk(npc)) return;
   if (sideQuestTalk(npc)) return;
   if (npc.id === "kruk" && q === 3) {
     startDialog([
@@ -1116,7 +1119,9 @@ function buy(kind) {
 let lucyferPos = { x: 500, y: 760, facing: 1, moving: false };
 function enemyStats(kind) {
   const d = DIFF[settings.difficulty];
-  const base = { kura: [2, 78], kaczka: [3, 96], ges: [5, 88], indyk: [14, 105] }[kind] || [2, 80];
+  const base = { kura: [2, 78], kaczka: [3, 96], ges: [5, 88], indyk: [14, 105],
+    krab: [4, 86], malpa: [3, 110], skorpion: [4, 82], kromka: [3, 96],
+    ognik: [3, 92], meduza: [4, 62], pingwin: [4, 104], kluska: [4, 84] }[kind] || [2, 80];
   const ng = state ? state.ngPlus : 0;
   return { hp: Math.max(1, Math.round(base[0] * d.enemyHp * (1 + ng * .45))), speed: base[1] * d.enemySpeed * (1 + ng * .12) };
 }
@@ -1149,8 +1154,21 @@ function movePlayer(dt) {
   if (state.v6.team.energy < 18) speed *= .88;
   if (state.v6.team.hunger < 18) speed *= .93;
   if (p.slowT > 0) speed *= .55;
+  speed *= act2MoveSpeedMul(dx, dy); // liany/prądy/kałuże Aktu II (prąd = tylko bonus Z prądem)
   const wantVx = dx * speed, wantVy = dy * speed * .82;
-  if (state.weather.kind === "rain") {
+  if ((p.act2SlipT || 0) > 0) {
+    // Poślizg na skórce banana: krótki, kontrolowany ślizg, potem hamowanie
+    p.act2SlipT -= dt;
+    const k = Math.min(1, dt * 3.2);
+    p.slipX += (wantVx - p.slipX) * k; p.slipY += (wantVy - p.slipY) * k;
+    p.vx = p.slipX; p.vy = p.slipY;
+  } else if (act2OnIce()) {
+    // Lodowa Arka: bezwładność ruchu — ślizgamy się, ale hamujemy bez dryfu w nieskończoność
+    const frozen = act2OnFrozenPuddle();
+    const k = Math.min(1, dt * (len < .14 ? (frozen ? 1.5 : 2.3) : (frozen ? 1.9 : 2.8)));
+    p.slipX += (wantVx - p.slipX) * k; p.slipY += (wantVy - p.slipY) * k;
+    p.vx = p.slipX; p.vy = p.slipY;
+  } else if (state.weather.kind === "rain") {
     // Deszcz: śliska ziemia — drużyna lekko się ślizga i trudniej hamuje.
     const k = Math.min(1, dt * (len < .14 ? 9 : 4.2)); // bez sterowania hamujemy szybko, zero dryfu
     p.slipX += (wantVx - p.slipX) * k; p.slipY += (wantVy - p.slipY) * k;
@@ -1371,7 +1389,7 @@ function defeatEnemy(e) {
     if (state.questIdx === 8) advanceQuest();
     toast("🌙 Ziarno Północy i 3. Łyżka odzyskane! Pokonany indyk siedzi obok — porozmawiaj z nim (E).");
   } else {
-    const loot = (e.kind === "ges" ? 6 : 3) * eggMultiplier();
+    const loot = ((ACT2_ENEMY_DEFS[e.kind] && ACT2_ENEMY_DEFS[e.kind].loot) || (e.kind === "ges" ? 6 : 3)) * eggMultiplier();
     state.eggs += loot; state.eggsTotal += loot;
     challengeProgress("eggs", loot);
     if (Math.random() < .22) { addItem("featherItem", 1); }
@@ -1416,6 +1434,7 @@ function updateEnemies(dt) {
       continue;
     }
     if (e.stunT > 0 || e.rootT > 0) continue;
+    if (updateAct2Enemy(e, dt)) continue; // nowi wrogowie stref Aktu II
     e.peckT -= dt; if (e.peckT <= -0.7) e.peckT = 1.6 + Math.random() * 2.6;
     e.chargeCd = Math.max(0, e.chargeCd - dt);
     if (state.overdrive.t > 0) {
@@ -1977,6 +1996,7 @@ function travelTo(zoneId, viaPortal, opts = {}) {
   }
   if (!state.unlocked.includes(zoneId)) state.unlocked.push(zoneId);
   state.player.x = zone().spawn.x; state.player.y = zone().spawn.y;
+  state.player.vx = 0; state.player.vy = 0; state.player.slipX = 0; state.player.slipY = 0; state.player.act2SlipT = 0;
   state.trail.length = 0;
   state.heading = { x: 1, y: 0 };
   state.companions.forEach((c, i) => {
@@ -2998,7 +3018,7 @@ function useItem(id) {
   if (id === "banana") { v.team.hunger = clamp(v.team.hunger + 22, 0, 100); state.care.happy = clamp(state.care.happy + 8, 0, 100); toast("🍌 Banan smakuje jak dżungla po deszczu. Lucyfer mruczy z zazdrości."); }
   if (id === "toast") { v.team.hunger = clamp(v.team.hunger + 26, 0, 100); state.hearts = Math.min(state.maxHearts, state.hearts + 1); toast("🍞 Chrup! Tost Rhino leczy lepiej niż lekarstwo. Marcin: „SŁYSZĘ SMAK!”"); }
   if (id === "coconut") { v.team.energy = clamp(v.team.energy + 24, 0, 100); v.team.hunger = clamp(v.team.hunger + 10, 0, 100); toast("🥥 Mleko kokosowe z Wyspy Ananasowej. Drużyna znów ma siły."); }
-  if (id === "sealItem" || id === "bookItem") { state.v6.inv[id] = (state.v6.inv[id] || 0) + 1; toast(`${ITEM_DEFS[id].icon} Tego się nie zjada, drużyno. To ratuje smaki świata.`); }
+  if (id === "sealItem" || id === "bookItem" || id === "recipePage") { state.v6.inv[id] = (state.v6.inv[id] || 0) + 1; toast(`${ITEM_DEFS[id].icon} Tego się nie zjada, drużyno. To ratuje smaki świata.`); }
   if (id === "amulet") { gainOverdrive(50); state.v6.inv.amulet = (state.v6.inv.amulet || 0) + 1; toast("🧿 Amulet piór pulsuje. Overdrive +50, magnes jajek aktywny."); }
   beep(880, .12, "triangle", .05); updateHud(true); renderV6Panel();
   return true;
@@ -3224,6 +3244,7 @@ function onEnterZone(zoneId, silent) {
   if (z && z.act === 2) {
     if (act2CharState("orangutini").state === "ally" && state.shield === 0) { state.shield = 1; if (!silent) toast("🍍 Orangutini czuwa: tarcza ognia na tę strefę"); }
     if (zoneId === "deep" && act2CharState("blueberrinni").state === "ally" && !silent) toast("🐙 Blueberrinni: „Oddychajcie spokojnie, głębiny są wasze.”");
+    act2LevelsOnEnter(zoneId);
   }
 }
 
@@ -3537,6 +3558,7 @@ function renderV6Panel() {
           ${st.stage === "active" ? `<button data-v6action="track" data-id="${q.id}">${v.trackedSide === q.id ? "📌 Śledzone" : "Śledź"}</button>` : ""}
         </div></div>`;
     }
+    if (state.act === 2) html += `<p>🗝️ Sekrety stref Aktu II: <b>${(state.act2.secretsFound || []).length}/8</b> — zaglądaj w zakątki, gdzie mapa się kończy, a smak zaczyna.</p>`;
     const ch = ensureChallenges();
     html += `<h3>📅 Wyzwania dzienne (${ch.dayKey})</h3>`;
     ch.daily.forEach((c, i) => {
@@ -5101,6 +5123,7 @@ function draw(time, dt) {
   }
 
   drawV6World(time, visible);
+  drawAct2LevelGround(time, visible);
   drawBrainrotAllies(time, visible);
   drawV8Hazards(time, visible);
   for (const d of drawables) {
@@ -5167,7 +5190,7 @@ function draw(time, dt) {
       const telegraph = o.telegraphT > 0;
       const charging = o.chargeT > 0;
       let wob = dancing ? Math.abs(Math.sin(o.phase * 1.8)) * -16 : Math.sin(o.phase) * 4 - peck * 6;
-      let flyY = 0, scaleX = telegraph ? 1.06 : 1;
+      let flyY = o.act2Fly || 0, scaleX = telegraph ? 1.06 : 1;
       if (o.brainrotId === "tungtung") wob = Math.abs(Math.sin(o.phase * 2.4)) * -5;
       else if (o.brainrotId === "tralalero") wob = Math.abs(Math.sin(o.phase * 2.1)) * -24;
       else if (o.brainrotId === "ballerina") { wob = Math.abs(Math.sin(o.phase * 2.4)) * -12; scaleX = .7 + Math.abs(Math.cos(o.phase * 2.4)) * .42; }
@@ -5184,6 +5207,7 @@ function draw(time, dt) {
       if (o.brainrotId === "tungtung") rot += Math.round(Math.sin(o.phase * 2.4)) * .05;
       if (o.brainrotId === "bombardiro") rot += Math.sin(time / 520 + o.phase) * .08;
       if (o.powerT > 0) rot += Math.sin(time / 70) * .045;
+      if (o.act2Rot) rot += o.act2Rot;
       let stretchY = telegraph ? 1.14 : 1 - peck * .12;
       /* 8.3: charakterystyczne ruchy walki Rady (telegraph -> ruch) + machanie skrzydłami drobiu.
          powerT = zapowiedź mocy, powerDashT = wypad; animacja tylko wizualna, balans bez zmian. */
@@ -5257,6 +5281,15 @@ function draw(time, dt) {
         ctx.restore();
       }
       if (brainImg && imgReady(brainImg)) drawSpriteEx(brainImg, o.x, o.y + wob + flyY, 240 * s, o.facing || 1, enemyAlpha, rot, scaleX, stretchY);
+      else if (ACT2_ENEMY_DEFS[o.kind]) {
+        const def2 = ACT2_ENEMY_DEFS[o.kind];
+        ctx.save(); ctx.globalAlpha = enemyAlpha;
+        ctx.translate(o.x, o.y + wob + flyY); ctx.rotate(rot); ctx.scale((o.facing < 0 ? -1 : 1) * scaleX, stretchY);
+        ctx.font = `${def2.size * s}px serif`; ctx.textAlign = "center";
+        ctx.fillText(def2.emoji, 0, -18 * s);
+        ctx.restore();
+        label(o.x, o.y + flyY - h - 30 * s, def2.name);
+      }
       else if (o.brainrotId) { ctx.globalAlpha = enemyAlpha; ctx.font = `${110 * s}px serif`; ctx.textAlign = "center"; ctx.fillText((BRAINROT[o.brainrotId] || ACT2_CHARS[o.brainrotId]).emoji, o.x, o.y - 50 + wob + flyY); ctx.globalAlpha = 1; }
       else drawSpriteEx(images[o.kind], o.x, o.y + wob + flyY, h, o.facing || 1, enemyAlpha, rot, scaleX, stretchY);
       ctx.font = `${26 * s}px serif`; ctx.textAlign = "center";
@@ -5356,6 +5389,7 @@ function draw(time, dt) {
       }
     }
   }
+  drawAct2LevelFx(time, visible);
   // Cząsteczki i floatery
   for (const pt of particles) {
     ctx.globalAlpha = clamp(pt.life, 0, 1);
@@ -5569,74 +5603,7 @@ function renderMap() {
     $("#mapNodes").appendChild(b);
   }
 }
-/* Magiczna muzyczka mapy: celesta + smyczki + harfa, walc w moll (oryginalna melodia) */
-let mapMusicTimer = null, mapMusicStep = 0;
-function mapTone(freq, dur, type, vol, delay = 0) {
-  if (!settings.sound) return;
-  ensureAudio(); if (!audioCtx) return;
-  const t0 = audioCtx.currentTime + delay;
-  const o = audioCtx.createOscillator(), g = audioCtx.createGain(), f = audioCtx.createBiquadFilter();
-  o.type = type; o.frequency.value = freq;
-  f.type = "lowpass"; f.frequency.value = type === "sawtooth" ? 900 : 5200;
-  g.gain.setValueAtTime(.0001, t0);
-  g.gain.exponentialRampToValueAtTime(vol, t0 + .03);
-  g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
-  o.connect(f).connect(g).connect(audioCtx.destination);
-  o.start(t0); o.stop(t0 + dur + .05);
-}
-function celesta(freq, delay = 0) { // czelesta jak z pozytywki czarodziejów
-  mapTone(freq, 1.15, "sine", .055, delay);
-  mapTone(freq * 2, .7, "sine", .02, delay);
-  mapTone(freq * 3.01, .32, "sine", .008, delay);
-}
-function startMapMusic() {
-  if (!settings.music || mapMusicTimer) return;
-  ensureAudio();
-  // Oryginalna melodia walca 3/4 w a-moll, 8 taktów (krok = ósemka)
-  const N = { A4:440, B4:494, C5:523, D5:587, E5:659, F5:698, G5:784, A5:880, B5:988, C6:1047, E6:1319, G4:392, E4:330, F4:349, D4:294, C4:262 };
-  const melody = [
-    "E5",0,"A5", "G5",0,"E5", "F5",0,"D5", "E5",0,0,
-    "C5",0,"E5", "A5",0,"G5", "F5","E5","D5", "B4",0,0,
-    "E5",0,"A5", "C6",0,"B5", "A5",0,"G5", "F5",0,0,
-    "E5","D5","C5", "D5",0,"B4", "A4",0,0, 0,0,0,
-  ];
-  const chords = [ // akordy smyczkowe na takt: Am F Dm E / C F Dm E / Am F Dm E / Am...
-    [220,262,330],[175,220,262],[147,175,220],[165,208,247],
-    [131,165,196],[175,220,262],[147,175,220],[165,208,247],
-    [220,262,330],[175,220,262],[147,175,220],[165,208,247],
-    [220,262,330],[165,208,247],[220,262,330],[220,262,330],
-  ];
-  const act2 = state && state.act === 2;
-  const melody2 = [
-    "G4",0,"C5", "E5",0,"G5", "A5",0,"G5", "E5",0,0,
-    "F5",0,"E5", "D5",0,"B4", "C5",0,"E5", "D5",0,0,
-    "G4",0,"C5", "E5",0,"A5", "G5","E5","D5", "C5",0,0,
-    "E5","D5","B4", "C5",0,0, 0,0,0, 0,0,0,
-  ];
-  const chords2 = [
-    [131,165,196],[175,220,262],[131,165,196],[165,208,247],
-    [175,220,262],[147,175,220],[131,165,196],[165,208,247],
-    [131,165,196],[175,220,262],[131,165,196],[165,208,247],
-    [131,165,196],[165,208,247],[131,165,196],[131,165,196],
-  ];
-  mapMusicStep = 0;
-  mapMusicTimer = setInterval(() => {
-    if (!settings.music) return;
-    const mel = act2 ? melody2 : melody, chd = act2 ? chords2 : chords;
-    const i = mapMusicStep++ % mel.length;
-    const bar = Math.floor(i / 3) % chd.length, beat = i % 3;
-    if (beat === 0) { // smyczkowy podkład + harfowe glissando na początku frazy
-      for (const f of chd[bar]) mapTone(f, 1.5, "sawtooth", .012);
-      mapTone(chd[bar][0] / 2, 1.5, "sine", .04);
-      if (act2 && bar % 2 === 0) mapTone(98, 1.4, "sine", .028); // morski bas fali
-      if (bar % 4 === 0) [523,659,784,1047,1319].forEach((f,k)=>celesta(f,k*.07));
-    }
-    const note = mel[i];
-    if (note) celesta(N[note]);
-    if (i === mel.length - 3 && !act2) cluck(); // jedno ciche „ko” na koniec frazy Aktu I
-  }, 300);
-}
-function stopMapMusic() { if (mapMusicTimer) clearInterval(mapMusicTimer); mapMusicTimer = null; }
+/* Muzyka mapy: utwory map1/map2 w silniku muzyki niżej (startMapMusic/stopMapMusic, crossfade). */
 function openMap() {
   if (state.act !== 2 && !state.hasMap && state.questIdx < 4) toast("🗺️ Mapa skrótów jest w Lesie. Ale podglądnąć można.");
   renderMap(); $("#worldMap").hidden = false; state.mode = "map"; startMapAnim();
@@ -6053,8 +6020,20 @@ function startMapAnim() {
 }
 function stopMapAnim() { if (MAP_ANIM.raf) cancelAnimationFrame(MAP_ANIM.raf); MAP_ANIM.raf = 0; stopMapMusic(); }
 
-/* ---------- Audio: efekty + muzyka proceduralna ---------- */
-let audioCtx = null, musicTimer = null, musicStep = 0;
+/* ---------- Audio: efekty + muzyka proceduralna ----------
+   Silnik muzyki (9.1): każda strefa ma własny utwór 40–48 taktów
+   (frazy A/A'/B/B'/C/C', progresja 8 akordów, bas + arppegio/akordy +
+   delikatna perkusja, losowe ornamenty — pętla nigdy nie brzmi identycznie).
+   Lekki scheduler z lookaheadem (tick 40 ms, planowanie 180 ms naprzód),
+   crossfade 1,4 s między strefami i mapą, motyw walki 32 takty jako
+   nakładka, która przycisza eksplorację. Głośność: settings.musicVolume
+   (cicho/średnio/głośno w pauzie); włączanie/wyłączanie: settings.music.
+   Efekty dźwiękowe (settings.sound) są niezależne od muzyki. */
+let audioCtx = null, musicTimer = null;
+let musicBus = null, musicMaster = null, noiseBuffer = null;
+let musicDeck = null, fadingDecks = [], mapMusicWanted = false;
+const MUSIC_LOOKAHEAD = .18, MUSIC_TICK_MS = 40, MUSIC_CROSSFADE = 1.4;
+const MUSIC_VOLUME_LEVELS = { low: .42, medium: .75, high: 1.1 };
 function ensureAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
@@ -6073,18 +6052,455 @@ function beep(freq, dur = .1, type = "sine", vol = .045) {
 }
 function cluck() { beep(720, .07, "square", .035); setTimeout(() => beep(520, .09, "square", .04), 65); }
 function fanfare() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .18, "triangle", .06), i * 115)); }
-const SCALES = {
-  farm: [262, 330, 392, 523], forest: [220, 262, 330, 440], market: [294, 370, 440, 587],
-  moon: [196, 247, 294, 392], train: [247, 311, 370, 494], catacombs: [175, 220, 262, 349],
-  square: [262, 349, 440, 523], basilica: [262, 330, 440, 659],
-  village: [262, 330, 392, 494], lake: [220, 294, 370, 440], depot: [247, 294, 370, 440], gardens: [262, 349, 392, 587],
-  port: [294, 370, 440, 587], jungle: [220, 277, 330, 440], desert: [247, 294, 370, 494],
-  toasttown: [262, 330, 440, 523], pineapple: [294, 370, 466, 587], deep: [196, 247, 311, 392],
-  ark: [175, 220, 262, 349], kitchen: [262, 349, 440, 659],
+
+/* MUSIC_DEFS_START */
+const MUSIC_SCALES = {
+  major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10],
+  mixolydian: [0, 2, 4, 5, 7, 9, 10], lydian: [0, 2, 4, 6, 7, 9, 11], harmonic: [0, 2, 3, 5, 7, 8, 11],
+  pentMinor: [0, 3, 5, 7, 10], pentMajor: [0, 2, 4, 7, 9],
 };
-/* 8.3: dynamiczna muzyka — magiczny walc celesty w eksploracji (jak mapa, lżejszy,
-   tonacja strefy) + motyw walki (bębny/bas/szybkie ósemki), który płynnie wchodzi,
-   gdy wróg jest agresywny/blisko albo trwa walka z bossem/Radą, i schodzi po walce. */
+const MUSIC_CHORD_TONES = { maj: [0, 4, 7], min: [0, 3, 7], dom7: [0, 4, 7, 10], maj7: [0, 4, 7, 11],
+  min7: [0, 3, 7, 10], dim: [0, 3, 6], sus: [0, 5, 7], aug: [0, 4, 8] };
+/* Profile instrumentów: fala, obwiednia (pluck = szarpany/zadzwoniony,
+   sustain = trzymany), atak, filtr, harmoniczne, rozstrojenie pary, wibrato, wzmocnienie. */
+const MUSIC_INSTRUMENTS = {
+  guitar:       { wave: "triangle", env: "pluck",   attack: .005, cutoff: 2600, harm: [[2, .35], [3, .12]], decay: .95, gain: 1 },
+  mandolin:     { wave: "triangle", env: "pluck",   attack: .004, cutoff: 3400, harm: [[2, .5], [3, .2]], decay: .5, gain: .8 },
+  harp:         { wave: "sine",     env: "pluck",   attack: .006, cutoff: 3000, harm: [[2, .4]], decay: 1.15, gain: .95 },
+  celesta:      { wave: "sine",     env: "pluck",   attack: .005, cutoff: 5200, harm: [[2, .38], [3.01, .16]], decay: 1.3, gain: 1 },
+  musicbox:     { wave: "sine",     env: "pluck",   attack: .004, cutoff: 5600, harm: [[2, .35], [4.01, .12]], decay: 1.45, gain: .9 },
+  bells:        { wave: "sine",     env: "pluck",   attack: .005, cutoff: 6000, harm: [[2.76, .3], [5.4, .08]], decay: 1.8, gain: .8 },
+  xylophone:    { wave: "sine",     env: "pluck",   attack: .004, cutoff: 4200, harm: [[3, .25]], decay: .45, gain: .9 },
+  vibraphone:   { wave: "sine",     env: "pluck",   attack: .006, cutoff: 3800, harm: [[4.01, .15]], decay: 1.2, gain: .9 },
+  marimba:      { wave: "sine",     env: "pluck",   attack: .004, cutoff: 2400, harm: [[4, .18]], decay: .55, gain: 1.05 },
+  kalimba:      { wave: "sine",     env: "pluck",   attack: .004, cutoff: 3600, harm: [[3, .2]], decay: .85, gain: .9 },
+  ukulele:      { wave: "triangle", env: "pluck",   attack: .004, cutoff: 3000, harm: [[2, .3]], decay: .55, gain: .9 },
+  banjo:        { wave: "triangle", env: "pluck",   attack: .003, cutoff: 3800, harm: [[2, .45]], decay: .4, gain: .75 },
+  oud:          { wave: "triangle", env: "pluck",   attack: .005, cutoff: 2200, harm: [[2, .3]], decay: .7, gain: .95 },
+  piano:        { wave: "triangle", env: "pluck",   attack: .004, cutoff: 3200, harm: [[2, .4], [3, .15]], decay: .9, gain: .95 },
+  ragtimePiano: { wave: "triangle", env: "pluck",   attack: .003, cutoff: 3600, harm: [[2, .45], [3, .2]], decay: .7, gain: .95 },
+  clarinet:     { wave: "sine",     env: "sustain", attack: .06,  cutoff: 1800, harm: [[3, .25]], vib: [5, 5], gain: .85 },
+  flute:        { wave: "sine",     env: "sustain", attack: .07,  cutoff: 3000, harm: [[2, .22]], vib: [5.2, 9], gain: .95 },
+  gardenFlute:  { wave: "sine",     env: "sustain", attack: .09,  cutoff: 2600, harm: [[2, .18]], vib: [4.8, 8], gain: .9 },
+  oboe:         { wave: "sawtooth", env: "sustain", attack: .06,  cutoff: 2000, harm: [[2, .35]], vib: [5.4, 7], gain: .5 },
+  trumpet:      { wave: "sawtooth", env: "sustain", attack: .05,  cutoff: 2200, harm: [[2, .3]], gain: .55 },
+  fiddle:       { wave: "sawtooth", env: "sustain", attack: .04,  cutoff: 2800, detune: 4, vib: [6, 10], gain: .55 },
+  accordion:    { wave: "sawtooth", env: "sustain", attack: .09,  cutoff: 1700, harm: [[2, .25]], detune: 9, gain: .55 },
+  organ:        { wave: "sine",     env: "sustain", attack: .08,  cutoff: 2400, harm: [[2, .5], [3, .25], [4, .12]], gain: .75 },
+  choir:        { wave: "triangle", env: "sustain", attack: .35,  cutoff: 1600, harm: [[2, .3]], detune: 7, vib: [5, 6], gain: .7 },
+  strings:      { wave: "sawtooth", env: "sustain", attack: .18,  cutoff: 1900, harm: [[2, .2]], detune: 8, vib: [5.5, 7], gain: .6 },
+  coldStrings:  { wave: "sawtooth", env: "sustain", attack: .3,   cutoff: 1400, detune: 11, vib: [4.5, 5], gain: .62 },
+  tenseStrings: { wave: "sawtooth", env: "sustain", attack: .02,  cutoff: 2400, detune: 6, gain: .5 },
+  pad:          { wave: "triangle", env: "sustain", attack: .5,   cutoff: 1500, harm: [[2, .25]], detune: 10, gain: .65 },
+  bass:         { wave: "sine",     env: "pluck",   attack: .01,  cutoff: 900,  harm: [[2, .25]], decay: 1, gain: 1 },
+};
+/* Utwory: frazy zapisane jako stopnie skali z długością w ósemkach
+   ("7:2" = stopień 7 przez 2 ósemki, ".:1" = pauza), takty rozdzielone "|".
+   Forma A/A'/B/B'/C/C' układa się w pełny utwór; A' to wariacja A. */
+const MUSIC_TRACKS = {
+  farm: { title: "Poranek w kurniku", root: 60, mode: "major", bpm: 92, beats: 4, bars: 40,
+    instrument: "guitar", arp: "mandolin", pad: null, perc: "soft", style: "folk", density: 0.55, swing: 0,
+    chords: [[0,"maj"], [9,"min"], [5,"maj"], [7,"dom7"], [0,"maj"], [5,"maj"], [2,"min"], [7,"dom7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'"],
+    phrases: {
+      "A": ".:1 7:2 5:2 6:2 .:1 | 9:3 8:1 9:2 10:2 | 12:3 13:1 12:2 14:2 | 11:1 8:1 7:6",
+      "A'": ".:1 7:2 4:2 7:2 .:1 | 10:3 7:1 10:2 10:2 | 10:3 9:1 8:2 10:2 | 6:3 7:5",
+      "B": "9:2 .:1 10:2 12:3 | 9:2 7:2 9:2 12:2 | 14:2 15:2 14:2 12:2 | 10:1 9:1 7:6",
+      "B'": "9:2 .:1 9:2 11:3 | 10:2 7:2 10:2 12:2 | .:1 11:2 10:2 12:2 .:1 | 13:4 7:4",
+      "C": "7:3 4:2 6:3 | 7:2 5:4 7:2 | 5:3 7:2 9:3 | 10:2 8:2 4:4",
+      "C'": "7:3 4:2 7:3 | 7:2 5:4 7:2 | 12:4 10:2 12:2 | 11:2 7:6",
+    } },
+  forest: { title: "Ścieżka świetlików", root: 57, mode: "dorian", bpm: 76, beats: 3, bars: 40,
+    instrument: "harp", arp: "celesta", pad: "pad", perc: "none", style: "waltz", density: 0.4, swing: 0,
+    chords: [[0,"min7"], [5,"maj"], [10,"maj"], [7,"min"], [0,"min7"], [3,"maj"], [8,"maj"], [7,"min"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'"],
+    phrases: {
+      "A": "7:2 4:2 6:2 | 7:2 .:1 8:3 | .:1 9:2 10:3 | 8:2 7:4",
+      "A'": "7:2 4:2 6:2 | 6:2 .:1 9:3 | 4:2 .:1 7:3 | 8:3 7:3",
+      "B": "11:2 13:2 11:2 | 10:3 7:1 5:2 | .:1 6:2 8:3 | 6:2 7:4",
+      "B'": "11:2 13:2 11:2 | 9:3 6:1 4:2 | .:1 14:2 12:3 | 11:3 7:3",
+      "C": "7:4 4:2 | 5:3 9:3 | 8:6 | 11:2 10:2 4:2",
+      "C'": "7:4 4:2 | 4:3 9:3 | .:1 11:2 9:3 | 8:1 10:1 7:4",
+    } },
+  market: { title: "Koszyk pełen cudów", root: 62, mode: "mixolydian", bpm: 104, beats: 4, bars: 40,
+    instrument: "xylophone", arp: "vibraphone", pad: null, perc: "shaker", style: "funk", density: 0.7, swing: 0.08,
+    chords: [[0,"dom7"], [5,"maj"], [10,"maj"], [5,"maj"], [0,"dom7"], [9,"min"], [2,"min"], [7,"min"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'"],
+    phrases: {
+      "A": ".:1 11:1 9:2 7:1 9:1 11:2 | 14:1 13:1 14:2 12:1 13:1 12:2 | 13:1 .:1 12:1 10:2 11:1 13:2 | 12:2 7:6",
+      "A'": ".:1 11:1 9:2 7:1 9:1 11:2 | 14:1 12:1 14:2 12:1 12:1 12:2 | .:1 11:1 8:2 10:1 8:1 7:2 | 6:3 7:5",
+      "B": "13:2 11:1 14:1 16:2 14:2 | 12:2 .:1 11:1 12:1 14:2 16:1 | 15:2 .:1 16:1 15:1 16:2 15:1 | 17:1 13:1 7:6",
+      "B'": "13:2 11:1 14:1 16:2 14:2 | 12:2 .:1 12:1 12:1 14:2 16:1 | 12:1 .:1 13:1 12:2 14:1 12:2 | 11:1 9:1 7:6",
+      "C": ".:2 6:2 7:4 | 10:4 7:4 | 6:2 8:4 10:2 | 12:2 10:2 4:4",
+      "C'": ".:2 6:2 7:4 | 9:4 7:4 | .:1 8:1 7:2 8:1 9:1 10:2 | 8:3 7:5",
+    } },
+  moon: { title: "Pierogowy księżyc", root: 65, mode: "lydian", bpm: 72, beats: 3, bars: 48,
+    instrument: "celesta", arp: "harp", pad: "pad", perc: "none", style: "waltz", density: 0.38, swing: 0,
+    chords: [[0,"maj7"], [7,"maj"], [9,"min"], [4,"min"], [0,"maj7"], [2,"maj"], [5,"maj"], [7,"maj"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'", "C", "C'"],
+    phrases: {
+      "A": "11:2 .:1 10:3 | 13:3 10:3 | 9:6 | 11:2 7:4",
+      "A'": "11:2 .:1 9:3 | 12:3 10:3 | 9:3 10:3 | 8:1 7:1 7:4",
+      "B": "13:2 .:1 14:3 | 13:6 | 9:6 | 13:3 14:3",
+      "B'": "13:2 .:1 14:3 | 12:6 | 9:4 10:2 | 13:3 7:3",
+      "C": "6:3 9:1 7:2 | 8:4 9:2 | 10:4 7:2 | 9:2 11:2 11:2",
+      "C'": "6:3 9:1 7:2 | 8:4 8:2 | 12:2 .:1 15:3 | 13:3 7:3",
+    } },
+  train: { title: "Nocny pociąg do Rzymu", root: 55, mode: "minor", bpm: 112, beats: 4, bars: 48,
+    instrument: "clarinet", arp: "piano", pad: null, perc: "chug", style: "swing", density: 0.62, swing: 0.14,
+    chords: [[0,"min"], [8,"maj"], [3,"maj"], [10,"maj"], [0,"min"], [5,"min"], [2,"dim"], [7,"dom7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'", "C", "C'"],
+    phrases: {
+      "A": "4:2 5:1 7:1 11:2 9:2 | 7:1 6:1 7:2 9:1 10:1 9:2 | .:1 10:1 11:2 9:1 10:1 9:2 | 10:3 7:5",
+      "A'": "4:2 4:1 7:1 11:2 9:2 | 7:1 5:1 7:2 10:1 10:1 10:2 | 8:2 .:1 11:1 10:1 9:2 8:1 | 10:1 8:1 7:6",
+      "B": "9:2 .:1 11:1 14:1 11:2 12:1 | 9:1 7:1 5:2 2:1 5:1 9:2 | 8:1 .:1 6:1 9:2 13:1 11:2 | 10:3 7:5",
+      "B'": "9:2 .:1 11:1 14:1 11:2 11:1 | 10:1 7:1 5:2 3:1 5:1 10:2 | 8:1 .:1 7:1 8:2 10:1 8:2 | 4:3 7:5",
+      "C": "2:4 0:4 | 2:3 4:2 5:3 | 6:4 4:4 | 6:2 8:2 4:4",
+      "C'": "2:4 0:4 | 3:3 3:2 5:3 | 5:1 8:1 10:2 8:1 7:1 8:2 | 7:4 7:4",
+    } },
+  catacombs: { title: "Świece pod Rzymem", root: 50, mode: "harmonic", bpm: 64, beats: 4, bars: 40,
+    instrument: "organ", arp: "bells", pad: "choir", perc: "none", style: "ambient", density: 0.3, swing: 0,
+    chords: [[0,"min"], [8,"maj"], [5,"min"], [7,"dom7"], [0,"min"], [10,"maj"], [2,"dim"], [7,"dom7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'"],
+    phrases: {
+      "A": "9:3 7:2 5:3 | 7:2 9:4 10:2 | 12:3 10:2 12:3 | 10:1 9:1 7:6",
+      "A'": "9:3 7:2 4:3 | 8:2 8:4 10:2 | 8:2 10:4 12:2 | 10:4 7:4",
+      "B": "7:4 4:4 | 5:3 6:2 7:3 | 10:3 8:2 12:3 | 11:1 14:1 14:6",
+      "B'": "7:4 4:4 | 3:3 8:2 8:3 | 12:3 10:2 12:3 | 11:1 9:1 7:6",
+      "C": ".:1 4:2 3:2 5:2 .:1 | 7:3 9:1 12:2 11:2 | 10:3 9:1 7:2 5:2 | 8:2 11:2 4:4",
+      "C'": ".:1 4:2 2:2 4:2 .:1 | 8:3 8:1 10:2 10:2 | 5:3 7:2 9:3 | 10:2 7:6",
+    } },
+  square: { title: "Plac o świcie", root: 60, mode: "major", bpm: 100, beats: 4, bars: 40,
+    instrument: "trumpet", arp: "piano", pad: "strings", perc: "brush", style: "march", density: 0.6, swing: 0,
+    chords: [[0,"maj"], [5,"maj"], [9,"min"], [7,"dom7"], [0,"maj"], [2,"min"], [5,"maj"], [7,"dom7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'"],
+    phrases: {
+      "A": "7:3 5:1 7:2 9:2 | 10:4 9:2 12:2 | 9:2 .:1 12:2 13:3 | 11:1 13:1 7:6",
+      "A'": "7:3 4:1 7:2 9:2 | 10:4 8:2 12:2 | 14:4 12:2 10:2 | 8:3 7:5",
+      "B": "9:2 11:2 .:1 13:3 | 12:4 14:2 10:2 | .:1 12:2 14:2 12:2 .:1 | 10:4 7:4",
+      "B'": "9:2 11:2 .:1 14:3 | 12:4 15:2 10:2 | 7:2 .:1 8:2 12:3 | 11:1 10:1 7:6",
+      "C": "7:2 6:4 7:2 | 5:2 7:4 5:2 | 7:2 5:4 9:2 | 10:2 8:2 4:4",
+      "C'": "7:2 7:4 7:2 | 5:2 8:4 5:2 | 10:2 .:1 11:2 10:3 | 8:2 7:6",
+    } },
+  basilica: { title: "Drzwi Północy", root: 53, mode: "major", bpm: 68, beats: 4, bars: 48,
+    instrument: "organ", arp: "harp", pad: "choir", perc: "none", style: "hymn", density: 0.34, swing: 0,
+    chords: [[0,"maj"], [9,"min"], [5,"maj"], [0,"maj"], [2,"min"], [7,"dom7"], [5,"maj"], [7,"dom7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'", "C", "C'"],
+    phrases: {
+      "A": ".:2 11:2 9:4 | 10:2 12:4 11:2 | .:2 10:2 12:4 | 9:4 7:4",
+      "A'": ".:2 10:2 8:4 | 10:2 11:4 11:2 | .:2 12:2 14:4 | 11:3 7:5",
+      "B": ".:2 11:2 12:4 | 9:4 12:4 | 14:3 16:2 14:3 | 13:2 14:6",
+      "B'": ".:2 10:2 12:4 | 8:4 11:4 | 14:4 12:4 | 11:4 7:4",
+      "C": "7:2 4:2 7:2 9:2 | 10:2 .:1 8:2 7:3 | 5:2 3:2 5:2 7:2 | 9:2 11:2 4:4",
+      "C'": "8:2 3:2 8:2 8:2 | 10:2 .:1 8:2 6:3 | 10:6 12:2 | 11:1 10:1 7:6",
+    } },
+  village: { title: "Festiwal we wiosce", root: 55, mode: "major", bpm: 116, beats: 4, bars: 48,
+    instrument: "fiddle", arp: "guitar", pad: null, perc: "soft", style: "polka", density: 0.72, swing: 0,
+    chords: [[0,"maj"], [7,"dom7"], [5,"maj"], [7,"dom7"], [0,"maj"], [9,"min"], [2,"min"], [7,"dom7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'", "C", "C'"],
+    phrases: {
+      "A": "11:1 .:1 7:1 9:2 10:1 9:2 | 11:1 15:1 13:2 15:1 13:1 11:2 | 10:2 7:1 8:1 10:2 12:2 | 10:4 7:4",
+      "A'": "11:1 .:1 7:1 9:2 9:1 9:2 | 12:1 14:1 12:2 14:1 12:1 12:2 | 12:2 .:1 13:1 12:1 11:2 12:1 | 10:2 7:6",
+      "B": "11:1 12:1 11:2 14:1 16:1 18:2 | 15:1 17:1 15:2 13:1 12:1 11:2 | 14:2 12:1 14:1 17:2 14:2 | 10:1 12:1 14:6",
+      "B'": "11:1 11:1 11:2 14:1 16:1 18:2 | 14:1 16:1 14:2 12:1 12:1 12:2 | 10:2 .:1 12:1 10:1 12:2 10:1 | 11:1 8:1 7:6",
+      "C": ".:2 9:2 11:4 | 8:3 12:2 10:3 | .:2 12:2 14:4 | 13:2 12:2 11:4",
+      "C'": ".:2 9:2 11:4 | 7:3 12:2 9:3 | 15:2 .:1 14:1 12:1 10:2 12:1 | 10:1 9:1 7:6",
+    } },
+  lake: { title: "Kaczki o poranku", root: 57, mode: "major", bpm: 84, beats: 3, bars: 40,
+    instrument: "oboe", arp: "harp", pad: "pad", perc: "sea", style: "waltz", density: 0.45, swing: 0,
+    chords: [[0,"maj"], [9,"min"], [2,"min"], [7,"dom7"], [0,"maj"], [5,"maj"], [9,"min"], [7,"dom7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'"],
+    phrases: {
+      "A": "7:4 9:2 | 10:4 9:2 | 5:4 6:2 | 4:1 6:1 7:4",
+      "A'": "7:4 9:2 | 10:4 10:2 | 12:2 11:2 9:2 | 13:2 7:4",
+      "B": "11:4 12:2 | .:1 14:2 15:3 | 14:3 13:1 12:2 | 10:3 7:3",
+      "B'": "11:4 11:2 | .:1 14:2 14:3 | 7:4 5:2 | 8:3 7:3",
+      "C": "7:4 4:2 | 7:4 5:2 | 3:6 | 6:2 4:2 4:2",
+      "C'": "7:4 4:2 | 7:4 5:2 | 9:3 10:1 12:2 | 8:2 7:4",
+    } },
+  depot: { title: "Tramwaj z lodówki", root: 58, mode: "mixolydian", bpm: 108, beats: 4, bars: 40,
+    instrument: "banjo", arp: "piano", pad: null, perc: "brush", style: "ragtime", density: 0.66, swing: 0.1,
+    chords: [[0,"dom7"], [5,"maj"], [0,"dom7"], [7,"min"], [5,"maj"], [10,"maj"], [2,"min"], [7,"min"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'"],
+    phrases: {
+      "A": "9:2 .:1 6:1 9:1 13:2 11:1 | 10:2 12:1 13:1 10:2 9:2 | 11:2 13:1 11:1 13:2 14:2 | 11:3 7:5",
+      "A'": "10:2 .:1 5:1 10:1 12:2 10:1 | 10:2 13:1 13:1 10:2 8:2 | 10:1 .:1 8:1 10:2 8:1 10:2 | 8:1 11:1 7:6",
+      "B": "11:1 10:1 11:2 13:1 15:1 11:2 | 10:2 .:1 9:1 10:1 12:2 13:1 | 11:2 .:1 15:1 14:1 13:2 14:1 | 13:1 12:1 7:6",
+      "B'": "10:1 10:1 10:2 12:1 14:1 10:2 | 10:2 .:1 8:1 10:1 13:2 13:1 | 12:1 .:1 13:1 10:2 8:1 10:2 | 13:3 7:5",
+      "C": "6:6 4:2 | 5:4 7:4 | 6:3 5:2 6:3 | 8:2 9:2 4:4",
+      "C'": "5:6 3:2 | 6:4 6:4 | 8:1 .:1 10:1 6:2 8:1 10:2 | 13:1 12:1 7:6",
+    } },
+  gardens: { title: "Ogrody po deszczu", root: 62, mode: "lydian", bpm: 80, beats: 3, bars: 40,
+    instrument: "gardenFlute", arp: "harp", pad: "pad", perc: "none", style: "waltz", density: 0.42, swing: 0,
+    chords: [[0,"maj7"], [4,"min"], [9,"min"], [7,"maj"], [0,"maj7"], [2,"maj"], [5,"maj"], [7,"maj"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'"],
+    phrases: {
+      "A": "11:4 9:2 | 11:2 .:1 13:3 | .:1 11:2 9:3 | 11:3 7:3",
+      "A'": "11:4 9:2 | 10:2 .:1 12:3 | .:1 13:2 11:3 | 10:2 7:4",
+      "B": ".:1 11:2 12:3 | 9:2 11:2 16:2 | 14:4 12:2 | 11:3 7:3",
+      "B'": ".:1 11:2 11:3 | 8:2 10:2 15:2 | 10:3 11:1 12:2 | 15:1 13:1 7:4",
+      "C": "9:2 .:1 7:3 | 9:4 11:2 | 9:3 11:3 | 8:2 11:2 4:2",
+      "C'": "9:2 .:1 7:3 | 8:4 10:2 | 12:2 .:1 11:3 | 8:2 7:4",
+    } },
+  port: { title: "Port Smaków o zachodzie", root: 62, mode: "major", bpm: 96, beats: 3, bars: 48,
+    instrument: "accordion", arp: "mandolin", pad: null, perc: "sea", style: "waltz", density: 0.58, swing: 0,
+    chords: [[0,"maj"], [9,"min"], [5,"maj"], [7,"dom7"], [0,"maj"], [2,"min"], [5,"maj"], [7,"dom7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'", "C", "C'"],
+    phrases: {
+      "A": "9:2 .:1 10:3 | 9:2 12:2 11:2 | 12:2 .:1 13:3 | 11:2 7:4",
+      "A'": "9:2 .:1 9:3 | 8:2 12:2 10:2 | .:1 8:2 7:3 | 4:2 7:4",
+      "B": "11:4 12:2 | 9:3 10:1 12:2 | 14:4 15:2 | 13:2 7:4",
+      "B'": "11:4 11:2 | 8:3 10:1 12:2 | 10:4 7:2 | 8:2 7:4",
+      "C": "7:6 | 5:2 .:1 4:3 | 3:3 7:3 | 10:2 8:2 4:2",
+      "C'": "7:6 | 5:2 .:1 3:3 | .:1 7:2 9:3 | 11:2 7:4",
+    } },
+  jungle: { title: "Bananowy baldachim", root: 57, mode: "pentMinor", bpm: 100, beats: 4, bars: 40,
+    instrument: "marimba", arp: "kalimba", pad: null, perc: "tribal", style: "bossa", density: 0.62, swing: 0.05,
+    chords: [[0,"min7"], [5,"min7"], [3,"maj"], [10,"maj"], [0,"min7"], [7,"min"], [5,"min7"], [10,"maj"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'"],
+    phrases: {
+      "A": "5:2 .:1 6:1 8:1 6:2 9:1 | 7:1 .:1 6:1 5:2 8:1 7:2 | 9:2 .:1 6:1 9:1 11:2 9:1 | 7:3 5:5",
+      "A'": "5:2 .:1 6:1 8:1 6:2 9:1 | 8:1 .:1 4:1 4:2 8:1 8:2 | 7:1 .:1 8:1 7:2 5:1 7:2 | 6:4 5:4",
+      "B": "8:2 .:1 9:1 8:1 6:2 5:1 | .:1 6:1 7:2 10:1 9:1 10:2 | 11:1 .:1 8:1 6:2 5:1 8:2 | 7:3 5:5",
+      "B'": "8:2 .:1 9:1 8:1 6:2 5:1 | .:1 4:1 8:2 9:1 9:1 9:2 | 6:1 3:1 7:2 5:1 3:1 5:2 | 4:4 5:4",
+      "C": "4:6 3:2 | 2:6 0:2 | 3:6 1:2 | 2:2 4:2 3:4",
+      "C'": "4:6 3:2 | 3:6 -1:2 | 6:2 .:1 7:1 5:1 7:2 8:1 | 7:2 5:6",
+    } },
+  desert: { title: "Wiatr nad wydmami", root: 59, mode: "harmonic", bpm: 84, beats: 4, bars: 40,
+    instrument: "flute", arp: "oud", pad: "pad", perc: "shaker", style: "ambient", density: 0.4, swing: 0,
+    chords: [[0,"min"], [1,"maj"], [8,"maj"], [7,"dom7"], [0,"min"], [5,"min"], [1,"maj"], [7,"dom7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'"],
+    phrases: {
+      "A": ".:1 11:2 9:2 6:2 .:1 | 10:3 8:1 10:2 12:2 | 14:2 .:1 12:2 10:3 | 8:2 7:6",
+      "A'": ".:1 11:2 9:2 7:2 .:1 | 10:3 7:1 10:2 12:2 | .:1 11:2 10:2 12:2 .:1 | 11:3 7:5",
+      "B": "9:2 11:2 12:2 14:2 | 12:4 13:2 14:2 | .:1 12:2 14:2 13:2 .:1 | 11:1 12:1 7:6",
+      "B'": "9:2 11:2 11:2 14:2 | 12:4 12:2 14:2 | 10:3 11:1 10:2 14:2 | 13:1 12:1 7:6",
+      "C": "7:6 9:2 | 8:4 5:4 | .:2 7:2 2:4 | 3:2 4:2 4:4",
+      "C'": "7:6 9:2 | 7:4 5:4 | .:1 14:2 13:2 11:2 .:1 | 10:1 6:1 7:6",
+    } },
+  toasttown: { title: "Ragtime z tostera", root: 60, mode: "major", bpm: 112, beats: 4, bars: 48,
+    instrument: "ragtimePiano", arp: "banjo", pad: null, perc: "brush", style: "ragtime", density: 0.74, swing: 0.06,
+    chords: [[0,"maj"], [9,"dom7"], [2,"min"], [7,"dom7"], [0,"maj"], [4,"dom7"], [9,"min"], [7,"dom7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'", "C", "C'"],
+    phrases: {
+      "A": "7:2 6:1 8:1 9:2 7:2 | .:1 5:1 7:2 5:1 6:1 7:2 | 5:2 6:1 10:1 15:2 12:2 | 10:1 8:1 7:6",
+      "A'": "7:2 7:1 7:1 9:2 7:2 | .:1 6:1 6:2 6:1 6:1 6:2 | .:1 13:1 12:2 11:1 12:1 11:2 | 10:1 14:1 7:6",
+      "B": "14:1 13:1 11:2 14:1 13:1 11:2 | 12:1 15:1 14:2 11:1 13:1 16:2 | 17:2 .:1 15:1 12:1 14:2 15:1 | 13:4 14:4",
+      "B'": "14:1 14:1 11:2 14:1 14:1 11:2 | 13:1 15:1 13:2 9:1 13:1 16:2 | 12:1 11:1 9:2 12:1 11:1 12:2 | 11:2 7:6",
+      "C": "7:3 6:2 9:3 | 8:6 9:2 | 10:3 11:2 10:3 | 13:2 11:2 11:4",
+      "C'": "7:3 7:2 9:3 | 8:6 9:2 | 16:1 .:1 14:1 12:2 11:1 12:2 | 13:4 7:4",
+    } },
+  pineapple: { title: "Ananasowa bryza", root: 62, mode: "major", bpm: 92, beats: 4, bars: 40,
+    instrument: "ukulele", arp: "marimba", pad: null, perc: "sea", style: "bossa", density: 0.55, swing: 0.04,
+    chords: [[0,"maj7"], [9,"min7"], [2,"min7"], [7,"dom7"], [5,"maj7"], [4,"min7"], [2,"min7"], [7,"dom7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'"],
+    phrases: {
+      "A": ".:1 7:2 5:2 6:2 .:1 | 7:2 9:2 7:2 5:2 | 3:3 7:1 10:2 12:2 | 10:3 7:5",
+      "A'": ".:1 7:2 5:2 5:2 .:1 | 6:2 9:2 6:2 4:2 | 10:2 .:1 8:2 9:3 | 6:2 7:6",
+      "B": "7:2 .:1 9:2 13:3 | .:1 12:2 10:2 11:2 .:1 | 12:2 14:2 .:1 12:3 | 11:4 7:4",
+      "B'": "7:2 .:1 9:2 12:3 | .:1 11:2 9:2 11:2 .:1 | 8:2 .:1 6:2 8:3 | 11:3 7:5",
+      "C": ".:2 4:2 2:4 | 4:2 7:4 9:2 | 8:3 7:2 5:3 | 6:2 8:2 4:4",
+      "C'": ".:2 3:2 2:4 | 4:2 6:4 9:2 | 8:2 7:2 .:1 9:3 | 11:2 7:6",
+    } },
+  deep: { title: "Jagodowa głębia", root: 52, mode: "dorian", bpm: 60, beats: 4, bars: 48,
+    instrument: "pad", arp: "bells", pad: "pad", perc: "none", style: "ambient", density: 0.28, swing: 0,
+    chords: [[0,"min7"], [10,"maj7"], [8,"maj7"], [7,"min7"], [0,"min7"], [5,"maj"], [3,"maj7"], [7,"min7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'", "C", "C'"],
+    phrases: {
+      "A": "9:6 6:2 | .:2 8:2 10:4 | 9:4 11:4 | 13:2 7:6",
+      "A'": "9:6 6:2 | .:2 7:2 10:4 | 8:6 9:2 | 11:2 7:6",
+      "B": "9:4 11:4 | 12:3 15:2 14:3 | .:2 11:2 14:4 | 13:2 7:6",
+      "B'": "9:4 11:4 | 12:3 14:2 14:3 | 11:6 13:2 | 10:4 7:4",
+      "C": "7:4 9:2 11:2 | .:1 8:2 5:2 6:2 .:1 | 4:4 5:2 7:2 | 8:2 6:2 4:4",
+      "C'": "7:4 9:2 11:2 | .:1 7:2 5:2 5:2 .:1 | 9:6 11:2 | 13:4 7:4",
+    } },
+  ark: { title: "Lód, który pamięta", root: 53, mode: "minor", bpm: 66, beats: 4, bars: 48,
+    instrument: "coldStrings", arp: "celesta", pad: "pad", perc: "none", style: "ambient", density: 0.32, swing: 0,
+    chords: [[0,"min"], [8,"maj7"], [3,"maj"], [10,"maj"], [5,"min"], [0,"min"], [2,"dim"], [7,"dom7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'", "C", "C'"],
+    phrases: {
+      "A": ".:2 7:2 9:4 | 7:3 9:2 12:3 | 9:6 11:2 | 8:2 7:6",
+      "A'": ".:2 7:2 10:4 | 7:3 9:2 11:3 | .:2 8:2 10:4 | 8:2 7:6",
+      "B": "7:4 11:4 | 7:2 5:4 7:2 | 6:3 9:2 11:3 | 13:4 7:4",
+      "B'": "7:4 10:4 | 7:2 4:4 7:2 | .:2 10:2 8:4 | 10:2 7:6",
+      "C": "7:3 11:1 9:2 7:2 | 4:3 5:1 7:2 9:2 | 6:2 7:2 .:1 6:3 | 8:2 10:2 4:4",
+      "C'": "7:3 10:1 10:2 7:2 | 4:3 4:1 7:2 9:2 | 8:3 10:2 9:3 | 10:2 7:6",
+    } },
+  kitchen: { title: "Pozytywka Kuchni Świata", root: 65, mode: "major", bpm: 96, beats: 3, bars: 48,
+    instrument: "musicbox", arp: "celesta", pad: null, perc: "soft", style: "waltz", density: 0.6, swing: 0,
+    chords: [[0,"maj"], [5,"maj"], [9,"min"], [7,"dom7"], [0,"maj"], [2,"min"], [5,"maj"], [7,"dom7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'", "C", "C'"],
+    phrases: {
+      "A": "9:2 11:2 9:2 | 7:4 8:2 | 9:2 .:1 7:3 | 10:3 7:3",
+      "A'": "9:2 11:2 9:2 | 8:4 8:2 | .:1 11:2 12:3 | 8:1 10:1 7:4",
+      "B": "11:4 14:2 | 12:2 14:2 12:2 | 14:2 .:1 15:3 | 13:2 7:4",
+      "B'": "11:4 14:2 | 12:2 15:2 12:2 | 12:2 14:2 12:2 | 13:3 7:3",
+      "C": "9:4 7:2 | 5:6 | 2:3 1:3 | 3:2 6:2 4:2",
+      "C'": "9:4 7:2 | 5:6 | 10:2 .:1 12:3 | 11:3 7:3",
+    } },
+  map1: { title: "Mapa skrótów (Akt I)", root: 57, mode: "minor", bpm: 80, beats: 3, bars: 48,
+    instrument: "celesta", arp: "harp", pad: "strings", perc: "none", style: "waltz", density: 0.45, swing: 0,
+    chords: [[0,"min"], [8,"maj"], [5,"min"], [7,"dom7"], [3,"maj"], [8,"maj"], [5,"min"], [7,"dom7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'", "C", "C'"],
+    phrases: {
+      "A": "9:2 .:1 8:3 | 9:2 .:1 10:3 | 9:3 12:1 10:2 | 8:2 7:4",
+      "A'": "9:2 .:1 9:3 | 9:2 .:1 9:3 | 10:4 12:2 | 13:3 7:3",
+      "B": "9:2 .:1 10:3 | 12:2 14:2 12:2 | 10:3 8:1 10:2 | 6:3 7:3",
+      "B'": "9:2 .:1 9:3 | 12:2 14:2 12:2 | 10:3 11:1 10:2 | 8:1 7:1 7:4",
+      "C": "7:2 .:1 5:3 | 7:2 .:1 3:3 | 0:2 .:1 1:3 | 3:2 4:2 4:2",
+      "C'": "6:2 .:1 4:3 | 7:2 .:1 2:3 | 10:2 9:2 10:2 | 8:1 4:1 7:4",
+    } },
+  map2: { title: "Mapa smaków (Akt II)", root: 60, mode: "major", bpm: 84, beats: 3, bars: 48,
+    instrument: "celesta", arp: "mandolin", pad: "strings", perc: "sea", style: "waltz", density: 0.5, swing: 0,
+    chords: [[0,"maj"], [5,"maj"], [9,"min"], [7,"dom7"], [5,"maj"], [0,"maj"], [2,"min"], [7,"dom7"]],
+    form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'", "A", "A'", "C", "C'"],
+    phrases: {
+      "A": "9:2 .:1 7:3 | 10:3 13:1 10:2 | .:1 12:2 11:3 | 10:2 7:4",
+      "A'": "10:2 .:1 7:3 | 9:3 14:1 9:2 | .:1 10:2 7:3 | 8:2 7:4",
+      "B": "11:3 13:1 14:2 | 12:2 .:1 14:3 | 16:4 14:2 | 15:2 7:4",
+      "B'": "10:3 12:1 14:2 | 11:2 .:1 14:3 | 10:2 .:1 11:3 | 8:1 7:1 7:4",
+      "C": "7:3 5:3 | 7:4 5:2 | 7:6 | 6:2 8:2 4:2",
+      "C'": "7:3 5:3 | 7:4 4:2 | 8:2 10:2 8:2 | 6:3 7:3",
+    } },
+};
+const COMBAT_MUSIC = {
+  title: "Motyw walki", bars: 32, instrument: "tenseStrings",
+  chords: [[0,"min"], [8,"maj"], [3,"maj"], [10,"maj"], [0,"min"], [5,"min"], [2,"dim"], [7,"dom7"]], // harmonia odniesienia; w grze podąża za akordem strefy
+  form: ["A", "A'", "B", "B'", "C", "C'", "B", "B'"],
+  sections: ["wejście", "pełny motyw", "wariacja", "kulminacja"], // 4 sekcje po 8 taktów
+  phrases: {
+    "A": "7:1 11:1 14:2 13:1 11:1 9:2 | 10:1 12:1 11:2 9:1 10:1 7:2 | 9:2 .:1 11:1 9:1 10:2 12:1 | 13:3 7:5",
+    "A'": "7:1 11:1 14:2 14:1 11:1 9:2 | 10:1 12:1 10:2 10:1 10:1 7:2 | 10:1 .:1 12:1 11:2 10:1 8:2 | 6:2 7:6",
+    "B": "7:1 8:1 11:2 12:1 13:1 9:2 | .:1 11:1 12:2 9:1 10:1 9:2 | 11:1 .:1 13:1 14:2 15:1 16:2 | 15:3 7:5",
+    "B'": "7:1 7:1 11:2 11:1 14:1 9:2 | .:1 10:1 12:2 10:1 10:1 10:2 | 13:1 12:1 10:2 12:1 13:1 10:2 | 8:4 7:4",
+    "C": ".:2 4:2 7:4 | 9:4 7:4 | 9:2 8:4 6:2 | 8:2 6:2 4:4",
+    "C'": ".:2 4:2 7:4 | 10:4 7:4 | 12:2 .:1 10:1 8:1 5:2 8:1 | 7:3 7:5",
+  } };
+/* MUSIC_DEFS_END */
+
+function ensureMusicBus() {
+  if (!audioCtx || musicBus) return;
+  musicMaster = audioCtx.createGain();
+  musicMaster.gain.value = MUSIC_VOLUME_LEVELS[settings.musicVolume] ?? MUSIC_VOLUME_LEVELS.medium;
+  const comp = audioCtx.createDynamicsCompressor();
+  comp.threshold.value = -20; comp.knee.value = 18; comp.ratio.value = 4;
+  comp.attack.value = .01; comp.release.value = .24;
+  musicMaster.connect(comp).connect(audioCtx.destination);
+  musicBus = audioCtx.createGain(); musicBus.gain.value = 1;
+  musicBus.connect(musicMaster);
+}
+function applyMusicVolume() {
+  if (!audioCtx || !musicMaster) return;
+  const level = MUSIC_VOLUME_LEVELS[settings.musicVolume] ?? MUSIC_VOLUME_LEVELS.medium;
+  musicMaster.gain.setTargetAtTime(level, audioCtx.currentTime, .08);
+}
+const midiFreq = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+function playMusicNote(instrument, midi, time, dur, vol, dest) {
+  if (!audioCtx || vol <= .0004) return;
+  const p = MUSIC_INSTRUMENTS[instrument] || MUSIC_INSTRUMENTS.celesta;
+  const freq = midiFreq(midi), peak = Math.max(vol * p.gain, .0004);
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "lowpass"; filter.frequency.value = Math.min(p.cutoff, freq * 6 + 800); filter.Q.value = .4;
+  const env = audioCtx.createGain();
+  filter.connect(env).connect(dest);
+  const attack = Math.min(p.attack, dur * .4);
+  env.gain.setValueAtTime(.0001, time);
+  env.gain.exponentialRampToValueAtTime(peak, time + attack);
+  let end;
+  if (p.env === "sustain") {
+    end = time + dur + .09;
+    env.gain.linearRampToValueAtTime(peak * .76, Math.min(time + dur - .07, time + attack + Math.max(.12, dur * .45)));
+    env.gain.setValueAtTime(peak * .76, Math.max(time + attack, time + dur - .07));
+    env.gain.exponentialRampToValueAtTime(.0001, end);
+  } else {
+    end = time + Math.max(.14, dur * (p.decay || 1));
+    env.gain.exponentialRampToValueAtTime(.0001, end);
+  }
+  const oscs = [];
+  const addOsc = (mult, amp, detune) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = p.wave; o.frequency.value = freq * mult; o.detune.value = detune || 0;
+    g.gain.value = amp; o.connect(g).connect(filter);
+    o.start(time); o.stop(end + .05); oscs.push(o);
+  };
+  addOsc(1, 1, p.detune ? -p.detune : 0);
+  if (p.detune) addOsc(1, .8, p.detune);
+  if (vol >= .02) (p.harm || []).slice(0, p.detune ? 1 : 2).forEach(([mult, amp]) => addOsc(mult, amp, 0)); // ciche warstwy bez harmonicznych: mniej oscylatorów
+  if (p.vib && dur > .35 && vol >= .025) { // delikatne wibrato na długich nutach melodii
+    const lfo = audioCtx.createOscillator(), lg = audioCtx.createGain();
+    lfo.frequency.value = p.vib[0]; lg.gain.setValueAtTime(0, time);
+    lg.gain.linearRampToValueAtTime(p.vib[1], time + Math.min(.5, dur));
+    lfo.connect(lg); oscs.forEach((o) => lg.connect(o.detune));
+    lfo.start(time); lfo.stop(end + .05);
+  }
+}
+function getNoiseBuffer() {
+  if (!noiseBuffer) {
+    noiseBuffer = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+    const d = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuffer;
+}
+function playMusicNoise(time, dur, vol, freq, type, dest) {
+  if (!audioCtx || vol <= .0004) return;
+  const src = audioCtx.createBufferSource(); src.buffer = getNoiseBuffer(); src.loop = true;
+  const f = audioCtx.createBiquadFilter(); f.type = type || "bandpass"; f.frequency.value = freq; f.Q.value = .8;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(.0001, time);
+  g.gain.exponentialRampToValueAtTime(vol, time + Math.min(.03, dur * .3));
+  g.gain.exponentialRampToValueAtTime(.0001, time + dur);
+  src.connect(f).connect(g).connect(dest);
+  src.start(time); src.stop(time + dur + .05);
+}
+function drumHit(vol, low, time, dest) { // miękki bęben bez trzasków
+  if (!audioCtx || vol <= .0004) return;
+  const t0 = time ?? audioCtx.currentTime;
+  const o = audioCtx.createOscillator(), gn = audioCtx.createGain();
+  o.type = "sine"; o.frequency.setValueAtTime(low ? 118 : 210, t0);
+  o.frequency.exponentialRampToValueAtTime(low ? 52 : 120, t0 + .16);
+  gn.gain.setValueAtTime(.0001, t0);
+  gn.gain.exponentialRampToValueAtTime(Math.max(vol, .0002), t0 + .012);
+  gn.gain.exponentialRampToValueAtTime(.0001, t0 + .2);
+  o.connect(gn).connect(dest || audioCtx.destination); o.start(t0); o.stop(t0 + .22);
+}
+
+/* Parsowanie fraz (cache): fraza -> takty -> zdarzenia {step, deg, dur} */
+const musicPhraseCache = new Map();
+function musicPhraseEvents(phrases, name) {
+  const key = phrases === COMBAT_MUSIC.phrases ? "combat:" + name : null;
+  if (key && musicPhraseCache.has(key)) return musicPhraseCache.get(key);
+  const bars = (phrases[name] || "").split("|").map((bar) => {
+    const events = []; let step = 0;
+    for (const tok of bar.trim().split(/\s+/).filter(Boolean)) {
+      const [deg, dur] = tok.split(":");
+      events.push({ step, deg: deg === "." ? null : Number(deg), dur: Number(dur) || 1 });
+      step += Number(dur) || 1;
+    }
+    return events;
+  });
+  if (key) musicPhraseCache.set(key, bars);
+  return bars;
+}
+const musicTrackCache = new Map();
+function trackPhraseEvents(track, name) {
+  let per = musicTrackCache.get(track);
+  if (!per) { per = {}; musicTrackCache.set(track, per); }
+  if (!per[name]) per[name] = musicPhraseEvents(track.phrases, name);
+  return per[name];
+}
+function degreeToMidi(track, deg) {
+  const scale = MUSIC_SCALES[track.mode] || MUSIC_SCALES.major, n = scale.length;
+  return track.root + scale[((deg % n) + n) % n] + 12 * Math.floor(deg / n);
+}
+function chordToneMidi(track, chord, idx, octave = 0) {
+  const tones = MUSIC_CHORD_TONES[chord[1]] || MUSIC_CHORD_TONES.maj;
+  return track.root + chord[0] + tones[idx % tones.length] + 12 * (octave + Math.floor(idx / tones.length));
+}
+
+/* 8.3+: dynamiczna muzyka — eksploracja przycisza się, gdy wróg jest
+   agresywny/blisko albo trwa walka z bossem/Radą; motyw walki (32 takty,
+   4 sekcje) wchodzi płynnie jako nakładka i schodzi po walce. */
 let combatIntensity = 0, combatTarget = 0;
 function combatThreat() {
   if (!state || state.mode !== "playing" || state.overdrive.t > 0) return 0;
@@ -6100,42 +6516,238 @@ function combatThreat() {
   }
   return threat;
 }
-function drumHit(vol, low) { // miękki bęben bez trzasków: opadający sinus + krótki szumowy akcent przez filtr
-  if (!audioCtx) return;
-  const t0 = audioCtx.currentTime;
-  const o = audioCtx.createOscillator(), gn = audioCtx.createGain();
-  o.type = "sine"; o.frequency.setValueAtTime(low ? 118 : 210, t0);
-  o.frequency.exponentialRampToValueAtTime(low ? 52 : 120, t0 + .16);
-  gn.gain.setValueAtTime(.0001, t0);
-  gn.gain.exponentialRampToValueAtTime(Math.max(vol, .0002), t0 + .012);
-  gn.gain.exponentialRampToValueAtTime(.0001, t0 + .2);
-  o.connect(gn).connect(audioCtx.destination); o.start(t0); o.stop(t0 + .22);
+
+function scheduleAccompaniment(deck, t, stepDur, chord, duck) {
+  const track = deck.track, { bar, step } = deck, dest = deck.gain;
+  const steps = track.beats * 2, barDur = stepDur * steps;
+  const bassRoot = track.root - 12 + chord[0];
+  const bass = (midi, dur, vol) => playMusicNote("bass", midi, t, dur, vol * duck, dest);
+  const stab = (vol) => [1, 2].forEach((i) =>
+    playMusicNote(track.arp, chordToneMidi(track, chord, i, 0), t, stepDur * 1.7, vol * duck, dest));
+  const arpNote = (idx, vol, oct = 1) =>
+    playMusicNote(track.arp, chordToneMidi(track, chord, idx, oct), t, stepDur * 1.8, vol * duck, dest);
+  if (track.pad && step === 0 && ["waltz", "ambient", "hymn"].includes(track.style))
+    [0, 1, 2].forEach((i) => playMusicNote(track.pad, chordToneMidi(track, chord, i, 0), t, barDur * .98, .012 * duck, dest));
+  switch (track.style) {
+    case "waltz": // oom-pah-pah
+      if (step === 0) bass(bassRoot, stepDur * 2.4, .042);
+      if (step === 2 || step === 4) stab(.017);
+      if (step === 5 && Math.random() < .3) arpNote(3, .011); // ornament
+      break;
+    case "ambient":
+      if (step === 0) bass(bassRoot, barDur * .9, .036);
+      if ([0, 3, 6].includes(step) && Math.random() > .22)
+        arpNote((bar + step) % 4, .015);
+      if (step === 4 && bar % 2 === 1) bass(bassRoot + 7, stepDur * 3, .024);
+      break;
+    case "hymn":
+      if (step === 0) bass(bassRoot, stepDur * 4, .04);
+      if (step === 4) { bass(bassRoot + 7, stepDur * 4, .03); stab(.014); }
+      if (step === 6 && Math.random() < .4) arpNote(2, .011);
+      break;
+    case "ragtime": // stride: bas–akord–kwinta–akord
+      if (step === 0) bass(bassRoot, stepDur * 1.8, .044);
+      if (step === 4) bass(bassRoot + 7, stepDur * 1.8, .04);
+      if (step === 2 || step === 6) stab(.019);
+      if (step === 7 && Math.random() < .35) arpNote(4, .013);
+      break;
+    case "polka": case "march":
+      if (step % 2 === 0) bass(bassRoot + (step % 4 === 2 ? 7 : 0), stepDur * 1.7, .04);
+      if (step === 2 || step === 6) stab(.015);
+      if (step % 2 === 1 && Math.random() < .3) arpNote(step, .011);
+      break;
+    case "swing": // walking bass
+      if (step % 2 === 0) bass(chordToneMidi(track, chord, step / 2, -1), stepDur * 1.8, .038);
+      if (step === 3 || step === 7) stab(.013);
+      break;
+    case "bossa": case "funk":
+      if (step === 0) bass(bassRoot, stepDur * 2.6, .042);
+      if (step === 3) bass(bassRoot + 7, stepDur * 2.2, .034);
+      if (step === 6) bass(bassRoot + 12, stepDur * 1.8, .03);
+      if (step % 2 === 1 && Math.random() > .25) arpNote((bar * 3 + step) % 5, .0125);
+      if (track.style === "funk" && step === 7 && bar % 2 === 1) stab(.016);
+      break;
+    default: // folk
+      if (step === 0) bass(bassRoot, stepDur * 3, .042);
+      if (step === 4) bass(bassRoot + 7, stepDur * 3, .036);
+      if (step === 2 || step === 6) stab(.015);
+      if (step % 2 === 1 && Math.random() < .35) arpNote((bar + step) % 4, .011);
+  }
+  // Delikatna perkusja / faktura per strefa
+  const percVol = duck;
+  switch (track.perc) {
+    case "soft":
+      if (step === 0) drumHit(.026 * percVol, true, t, dest);
+      if (step % 2 === 1 && Math.random() > .3) playMusicNoise(t, .05, .006 * percVol, 6500, "highpass", dest);
+      break;
+    case "shaker":
+      if (step === 0) drumHit(.022 * percVol, true, t, dest);
+      if (step % 2 === 1) playMusicNoise(t, .06, .009 * percVol, 7000, "highpass", dest);
+      break;
+    case "brush":
+      if (step % 2 === 0) playMusicNoise(t, .09, .008 * percVol, 5200, "highpass", dest);
+      if (step === 0 || step === 4) drumHit(.024 * percVol, true, t, dest);
+      break;
+    case "sea": // fala + lekki shaker
+      if (step === 0) playMusicNoise(t, barDur, .007 * percVol, 650, "lowpass", dest);
+      if (step % 2 === 1 && Math.random() > .4) playMusicNoise(t, .05, .005 * percVol, 7000, "highpass", dest);
+      break;
+    case "chug": // pociąg: stukot kół
+      if (step % 2 === 0) playMusicNoise(t, .07, .013 * percVol, 900, "bandpass", dest);
+      if (step === 0 || step === 4) drumHit(.034 * percVol, true, t, dest);
+      if (step === 7) playMusicNoise(t, .04, .007 * percVol, 2400, "bandpass", dest);
+      break;
+    case "tribal":
+      if (step === 0 || step === 6) drumHit(.032 * percVol, true, t, dest);
+      if (step === 3) drumHit(.024 * percVol, false, t, dest);
+      if (bar % 4 === 3 && step === 7) drumHit(.028 * percVol, false, t, dest); // fill co 4 takty
+      if (step % 2 === 1) playMusicNoise(t, .05, .008 * percVol, 6800, "highpass", dest);
+      break;
+  }
+}
+
+function scheduleCombatStep(deck, t, stepDur, chord) {
+  const ci = combatIntensity, track = deck.track, { bar, step } = deck, dest = deck.gain;
+  const cbar = bar % COMBAT_MUSIC.bars, section = Math.floor(cbar / 8);
+  const density = [.45, .75, .65, 1][section];
+  const bassRoot = track.root - 12 + chord[0];
+  // bas ósemkowy (sekcja 0 oszczędna, 2 synkopowana)
+  const bassPattern = [0, 0, 12, 0, 7, 0, 10, 12];
+  const bassOn = section === 0 ? (step === 0 || step === 4)
+    : section === 2 ? step !== 2 : true;
+  if (bassOn && step < bassPattern.length)
+    playMusicNote("bass", bassRoot + bassPattern[step], t, stepDur * .92, .034 * ci, dest);
+  // bębny
+  if (step === 0 || (track.beats === 4 && step === 4)) drumHit(.095 * ci, true, t, dest);
+  if (step === (track.beats === 4 ? 2 : 4) || step === 6)
+    playMusicNoise(t, .11, .034 * ci, 1800, "bandpass", dest);
+  if (section >= 1 && step % 2 === 1) playMusicNoise(t, .04, .01 * ci, 7200, "highpass", dest);
+  if (cbar % 4 === 3 && step >= 6) drumHit(.05 * ci, false, t, dest); // tom fill
+  // napięte staccato smyczków z fraz motywu walki (harmonia strefy)
+  const phrase = COMBAT_MUSIC.form[Math.floor(cbar / 4) % COMBAT_MUSIC.form.length];
+  const events = musicPhraseEvents(COMBAT_MUSIC.phrases, phrase)[cbar % 4] || [];
+  for (const ev of events) {
+    if (ev.step !== step || ev.deg === null) continue;
+    if (Math.random() > .25 + .75 * ci * density) continue;
+    playMusicNote(COMBAT_MUSIC.instrument, degreeToMidi(track, ev.deg), t,
+      Math.min(ev.dur * stepDur, .24), .03 * ci, dest);
+  }
+  if (section >= 2 && step === 0) // akordowy „hit” na wejście sekcji
+    [0, 2].forEach((i) => playMusicNote(COMBAT_MUSIC.instrument,
+      chordToneMidi(track, chord, i, 1), t, stepDur * 3, .017 * ci, dest));
+}
+
+function scheduleMusicStep(deck, time) {
+  const track = deck.track, { bar, step } = deck;
+  const stepDur = 60 / track.bpm / 2;
+  const t = time + (step % 2 === 1 ? (track.swing || 0) * stepDur : 0);
+  const isActive = deck === musicDeck;
+  const duck = isActive ? 1 - combatIntensity * .55 : 1;
+  const group = Math.floor(bar / 4);
+  const dyn = .92 + .1 * Math.sin(group * 1.25 + deck.loop * .7); // łuk dynamiki sekcji
+  const chord = track.chords[bar % track.chords.length];
+  const phrase = track.form[group % track.form.length];
+  const events = trackPhraseEvents(track, phrase)[bar % 4] || [];
+  for (const ev of events) {
+    if (ev.step !== step) continue;
+    if (ev.deg === null) { // czasem błysk arppegia w pauzie (ornament)
+      if (step % 2 === 0 && Math.random() < .1 * track.density)
+        playMusicNote(track.arp, chordToneMidi(track, chord, (bar + step) % 4, 1), t, stepDur * 2, .012 * duck, deck.gain);
+      continue;
+    }
+    const dur = ev.dur * stepDur;
+    playMusicNote(track.instrument, degreeToMidi(track, ev.deg), t, dur, .052 * dyn * duck, deck.gain);
+    // kontramelodia w drugiej połowie utworu (co druga pętla odwrotnie)
+    if (group >= 4 && ev.dur >= 2 && (deck.loop + group) % 2 === 0)
+      playMusicNote(track.arp, degreeToMidi(track, ev.deg - 2), t, dur, .017 * dyn * duck, deck.gain);
+    // losowe ornamenty: przednutka/echo oktawy — pętla nie jest identyczna
+    if (ev.dur >= 3 && Math.random() < .22)
+      playMusicNote(track.instrument, degreeToMidi(track, ev.deg + (Math.random() < .5 ? 1 : -1)),
+        t + dur * .58, stepDur * 1.2, .016 * dyn * duck, deck.gain);
+    else if (ev.dur >= 2 && Math.random() < .1)
+      playMusicNote(track.arp, degreeToMidi(track, ev.deg + (MUSIC_SCALES[track.mode] || []).length),
+        t + dur * .5, stepDur * 1.5, .011 * dyn * duck, deck.gain);
+  }
+  scheduleAccompaniment(deck, t, stepDur, chord, duck * dyn);
+  if (isActive && combatIntensity > .03 && deck.id !== "map1" && deck.id !== "map2")
+    scheduleCombatStep(deck, t, stepDur, chord);
+}
+
+function createMusicDeck(id, now) {
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(.0001, now);
+  gain.gain.linearRampToValueAtTime(1, now + MUSIC_CROSSFADE); // crossfade wejścia
+  gain.connect(musicBus);
+  return { id, track: MUSIC_TRACKS[id], bar: 0, step: 0, loop: 0,
+    nextTime: now + .06, gain, fadeEnd: 0 };
+}
+function fadeOutDeck(deck, now) {
+  deck.gain.gain.cancelScheduledValues(now);
+  deck.gain.gain.setValueAtTime(Math.max(deck.gain.gain.value, .0001), now);
+  deck.gain.gain.linearRampToValueAtTime(.0001, now + MUSIC_CROSSFADE); // crossfade wyjścia
+  deck.fadeEnd = now + MUSIC_CROSSFADE + .1;
+  fadingDecks.push(deck);
+  for (const old of fadingDecks.slice(0, -2)) { // szybkie przełączanie: starsze znikają prędzej
+    old.gain.gain.cancelScheduledValues(now);
+    old.gain.gain.setTargetAtTime(.0001, now, .05);
+    old.fadeEnd = Math.min(old.fadeEnd, now + .25);
+  }
+}
+function desiredMusicTrackId() {
+  if (!settings.music || !state || state.mode === "title") return null;
+  if (mapMusicWanted || state.mode === "map") return state.act === 2 ? "map2" : "map1";
+  return MUSIC_TRACKS[state.zoneId] ? state.zoneId : "farm";
 }
 function musicTick() {
-  if (!settings.music || !state || state.mode === "title" || state.mode === "map") return;
+  if (!audioCtx) {
+    if (settings.music && state && state.mode !== "title") ensureAudio();
+    if (!audioCtx) return;
+  }
+  ensureMusicBus();
+  const now = audioCtx.currentTime;
+  const desired = desiredMusicTrackId();
+  if (desired !== (musicDeck && musicDeck.id)) {
+    if (musicDeck) fadeOutDeck(musicDeck, now);
+    musicDeck = desired ? createMusicDeck(desired, now) : null;
+  }
+  combatTarget = musicDeck && state && state.mode === "playing" &&
+    musicDeck.id !== "map1" && musicDeck.id !== "map2" ? combatThreat() : 0;
+  combatIntensity += (combatTarget - combatIntensity) * (combatTarget > combatIntensity ? .2 : .07);
+  if (combatTarget === 0 && combatIntensity < .02) combatIntensity = 0;
+  for (const deck of [musicDeck, ...fadingDecks]) {
+    if (!deck) continue;
+    if (deck.nextTime < now - .25) deck.nextTime = now + .05; // po zawieszeniu karty: bez zalewu nut
+    const stepDur = 60 / deck.track.bpm / 2;
+    let guard = 0;
+    while (deck.nextTime < now + MUSIC_LOOKAHEAD && guard++ < 24) {
+      scheduleMusicStep(deck, deck.nextTime);
+      deck.nextTime += stepDur;
+      if (++deck.step >= deck.track.beats * 2) {
+        deck.step = 0;
+        if (++deck.bar >= deck.track.bars) { deck.bar = 0; deck.loop++; }
+      }
+    }
+  }
+  fadingDecks = fadingDecks.filter((deck) => {
+    if (now <= deck.fadeEnd) return true;
+    try { deck.gain.disconnect(); } catch (_) {}
+    return false;
+  });
+}
+function startMusicEngine() {
   ensureAudio(); if (!audioCtx) return;
-  combatTarget = combatThreat();
-  combatIntensity += (combatTarget - combatIntensity) * (combatTarget > combatIntensity ? .34 : .12);
-  if (combatIntensity < .02) combatIntensity = combatTarget === 0 ? 0 : combatIntensity;
-  const scale = SCALES[state.zoneId] || SCALES.farm;
-  const step = musicStep++;
-  const wasSound = settings.sound; settings.sound = true;
-  // eksploracja: walc 3/4 celesty co drugi krok (krok = 230 ms), cichnie w walce
-  if (step % 2 === 0) {
-    const waltz = [0, 2, 1, 3, 2, 1, 2, 0, 3, 2, 1, 0][(step / 2) % 12];
-    const vol = .034 * (1 - combatIntensity * .75);
-    if (vol > .004) { mapTone(scale[waltz] * 2, 1.05, "sine", vol); mapTone(scale[waltz] * 4, .6, "sine", vol * .36); }
-    if ((step / 2) % 3 === 0) mapTone(scale[0] / 2, 1.3, "sine", .03 * (1 - combatIntensity * .5));
-  }
-  // walka: bębny na ćwierćnuty, bas ósemkowy, napięte staccato — głośność = intensywność
-  if (combatIntensity > .03) {
-    const ci = combatIntensity, root = scale[0] / 2;
-    if (step % 4 === 0) drumHit(.11 * ci, true);
-    if (step % 4 === 2) drumHit(.07 * ci, false);
-    if (step % 2 === 0) mapTone(root * [1, 1, 1.5, 1, 1, 1.189, 1.335, 1.5][(step / 2) % 8], .34, "triangle", .05 * ci);
-    if (step % 8 === 6) mapTone(scale[3] * 2, .22, "sawtooth", .016 * ci);
-  }
-  settings.sound = wasSound;
+  ensureMusicBus();
+  if (!musicTimer) musicTimer = setInterval(musicTick, MUSIC_TICK_MS);
+  musicTick();
+}
+function startMapMusic() {
+  if (mapMusicWanted && musicTimer) return; // wołane co klatkę animacji mapy
+  mapMusicWanted = true;
+  if (settings.music) startMusicEngine();
+}
+function stopMapMusic() {
+  mapMusicWanted = false;
+  if (musicTimer) musicTick(); // crossfade z powrotem do utworu strefy
 }
 
 /* ---------- Pętla gry: stały krok + adaptacyjna jakość ---------- */
@@ -6168,6 +6780,7 @@ function update(dt) {
     updateV5(worldDt);
     updateV6(worldDt);
     updateV8(worldDt);
+    updateAct2Levels(worldDt);
     updateMini(worldDt);
     state.interactTarget = nearestInteract();
     const prompt = $("#interactPrompt");
@@ -6241,7 +6854,7 @@ function startGame(continueSave) {
   applyAccessibility();
   updateHud(true);
   toast(save?.migrated ? "💾 Przeniesiono jajka i łyżki ze starego zapisu" : `✨ ${zone().name} · ${WEATHER_LABEL[state.weather.kind]}`);
-  if (!musicTimer) musicTimer = setInterval(musicTick, 230);
+  startMusicEngine();
 }
 function togglePause(force) {
   if (!state || state.mode === "title") return;
@@ -6260,6 +6873,7 @@ function syncSettingsUi() {
   document.querySelectorAll("#difficultySeg button").forEach((b) => b.classList.toggle("active", b.dataset.diff === settings.difficulty));
   document.querySelectorAll("#qualitySeg button").forEach((b) => b.classList.toggle("active", b.dataset.quality === settings.quality));
   $("#musicToggle").checked = settings.music;
+  document.querySelectorAll("#musicVolumeSeg button").forEach((b) => b.classList.toggle("active", b.dataset.musicvolume === (settings.musicVolume || "medium")));
   $("#soundToggle").checked = settings.sound;
   const vt = $("#voiceToggle"); if (vt) vt.checked = settings.voice !== false;
   $("#fpsToggle").checked = settings.fps;
@@ -6407,7 +7021,7 @@ $("#saveButton").onclick = () => saveGame(false);
 $("#quitButton").onclick = () => { saveGame(true); location.reload(); };
 $("#shopClose").onclick = closeShop;
 document.querySelectorAll("[data-buy]").forEach((b) => { b.onclick = () => buy(b.dataset.buy); });
-$("#musicButton").onclick = () => { settings.music = !settings.music; saveSettings(); syncSettingsUi(); };
+$("#musicButton").onclick = () => { settings.music = !settings.music; saveSettings(); syncSettingsUi(); startMusicEngine(); };
 $("#soundButton").onclick = () => { settings.sound = !settings.sound; if (!settings.sound) stopSetkaVoice(); saveSettings(); syncSettingsUi(); syncSetkaVoiceButton(); };
 $("#fullscreenButton").onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
@@ -6423,7 +7037,10 @@ document.querySelectorAll("#difficultySeg button").forEach((b) => {
 document.querySelectorAll("#qualitySeg button").forEach((b) => {
   b.onclick = () => { settings.quality = b.dataset.quality; saveSettings(); resize(); syncSettingsUi(); };
 });
-$("#musicToggle").onchange = (e) => { settings.music = e.target.checked; saveSettings(); syncSettingsUi(); };
+$("#musicToggle").onchange = (e) => { settings.music = e.target.checked; saveSettings(); syncSettingsUi(); startMusicEngine(); };
+document.querySelectorAll("#musicVolumeSeg button").forEach((b) => {
+  b.onclick = () => { settings.musicVolume = b.dataset.musicvolume; saveSettings(); syncSettingsUi(); applyMusicVolume(); if (settings.music) startMusicEngine(); };
+});
 $("#soundToggle").onchange = (e) => { settings.sound = e.target.checked; if (!settings.sound) stopSetkaVoice(); saveSettings(); syncSettingsUi(); syncSetkaVoiceButton(); };
 $("#voiceToggle").onchange = (e) => { settings.voice = e.target.checked; if (!settings.voice) stopSetkaVoice(); else speakSetka(setkaCurrentLine); saveSettings(); syncSettingsUi(); syncSetkaVoiceButton(); };
 $("#fpsToggle").onchange = (e) => { settings.fps = e.target.checked; saveSettings(); syncSettingsUi(); };
@@ -6472,7 +7089,7 @@ const ACT2_CHARS = {
 };
 function defaultAct2State() {
   return { questIdx: 0, chars: {}, seals: 0, book: false, ending: null, finished: false,
-    started: false, lastZone1: "basilica", lastZone2: "port" };
+    started: false, lastZone1: "basilica", lastZone2: "port", secretsFound: [], flags: {} };
 }
 function mergeAct2State(saved) {
   const base = defaultAct2State();
@@ -6480,6 +7097,8 @@ function mergeAct2State(saved) {
   Object.assign(base, saved);
   base.questIdx = clamp(base.questIdx || 0, 0, QUESTS2.length - 1);
   if (!base.chars || typeof base.chars !== "object") base.chars = {};
+  if (!Array.isArray(base.secretsFound)) base.secretsFound = [];
+  if (!base.flags || typeof base.flags !== "object") base.flags = {};
   return base;
 }
 function serializeAct2() { return state.act2; }
@@ -6703,6 +7322,7 @@ function talkLucyferAct2() {
   }
 }
 function act2InteractProp(prop) {
+  if (prop.act2Id || prop.flavor) return act2LevelInteract(prop);
   if (prop.label && prop.label.includes("Wielki Garnek")) {
     if (state.act2.questIdx >= 14 && !state.act2.finished) { act2Finale(); return true; }
     toast(`🍲 Wielki Garnek Świata czeka na Księgę i 6 Składników (${act2Seals()}/6${state.act2.book ? ", Księga jest" : ", Księgi brak"}).`);
@@ -6869,6 +7489,1176 @@ function drawAct2ZoneLife(time) {
     }
   }
 }
+/* ================================================================
+   POZIOMY AKTU II (rozbudowa stref): każda strefa Aktu II ma
+   sekretny zakątek, interaktywne obiekty, nowe zadanie poboczne
+   z własnym NPC, mechanikę strefową, nowego wroga, więcej
+   propsów/kolizji i wzmocnione żyjące tło.
+   UWAGA: burza piaskowa i prądy wodne NIGDY nie spychają drużyny
+   wbrew woli gracza (stary bug dryfu) — burza to tylko widoczność,
+   prąd daje wyłącznie bonus prędkości przy ruchu Z prądem.
+   Dane dopisywane są do ZONES/SIDE_QUESTS przy starcie, zapisy
+   Aktu I i II działają bez zmian (nowe pola mają defaulty).
+   ================================================================ */
+const ACT2_ZONE_IDS = ["port", "jungle", "desert", "toasttown", "pineapple", "deep", "ark", "kitchen"];
+const ACT2_ENEMY_DEFS = {
+  krab:     { emoji: "🦀", name: "Krab-szczypce", loot: 6, size: 96 },
+  malpa:    { emoji: "🐒", name: "Małpka-złodziejka", loot: 6, size: 100 },
+  skorpion: { emoji: "🦂", name: "Skorpion sandałowy", loot: 7, size: 100 },
+  kromka:   { emoji: "🍞", name: "Dzika kromka", loot: 6, size: 92 },
+  ognik:    { emoji: "🔥", name: "Ognik przypraw", loot: 7, size: 92 },
+  meduza:   { emoji: "🪼", name: "Meduza jagodowa", loot: 7, size: 104 },
+  pingwin:  { emoji: "🐧", name: "Pingwin-lodówkarz", loot: 7, size: 100 },
+  kluska:   { emoji: "🍝", name: "Kluska bojowa", loot: 7, size: 98 },
+};
+const ACT2_LEVEL_NPCS = {
+  mewaKapitan: { name: "Kapitan Mewa Salma", lines: [
+    "Kapitan Mewa Salma: „Port bez dzwonu to jak zupa bez soli — niby jest, ale nikt nie wie po co. Zadzwonisz trzy razy, a statki same znajdą smak.”",
+    "Marcin: „MEWA KAPITAN. Z CZAPKĄ. …Właściwie po Frigo to już normalne. Prawie!”"] },
+  papugaTlumacz: { name: "Papuga Tłumaczka", lines: [
+    "Papuga Tłumaczka: „Małpki mówią: banany nasze, słodycz nasza, dżungla nasza. Tłumaczę wiernie, choć dyplomatycznie dodałabym: proszę.”",
+    "Piotr: „Spokojnie. Negocjacje łyżką też są językiem. Ostatnim w kolejce.”"] },
+  fenekPrzewodnik: { name: "Fenek Przewodnik", lines: [
+    "Fenek Przewodnik: „Miraż to pustynia, która opowiada bajki. Ładnie opowiada, ale pić się z bajki nie da. Rozpędź dwa miraże, a pokażę ci prawdziwą wodę.”",
+    "Ogórczak: „Czyli jak z obietnicami przed śniadaniem. Rozumiem. Idziemy!”"] },
+  golabListonosz: { name: "Gołąb Listonosz", lines: [
+    "Gołąb Listonosz: „Dzikie kromki wyskakują z tosterów i blokują ulice. Listy nie dochodzą, śniadanie stoi. Miasto potrzebuje bohaterów z łyżką.”",
+    "Marcin: „KROMKI. BLOKUJĄ. MIASTO. …Dobra, to jest dokładnie nasz poziom absurdu.”"] },
+  zolwLawowy: { name: "Żółw Lawowy", lines: [
+    "Żółw Lawowy: „Kokosy spadają, gejzery prychają, lawa bulgocze. Ja idę powoli od stu lat i jeszcze żyję. Zbierz trzy kokosy, a nauczę cię cierpliwości.”",
+    "Lucyfer: „Żółw ma rację. Pośpiech to przyprawa, nie danie główne.”"] },
+  konikPocztowy: { name: "Konik Morski Pocztowy", lines: [
+    "Konik Morski Pocztowy: „W głębinach listy pisze się bąbelkami. Złap trzy leczące bąbelki, a dostarczę twoją wiadomość do samego dna. Adres: smak.”",
+    "Marcin: „POCZTA. POD WODĄ. BĄBELKAMI. …Nie pytam. Łapię bąbelki.”"] },
+  bosmanPingwin: { name: "Bosman Pingwin", lines: [
+    "Bosman Pingwin: „Pingwiny-lodówkarze zajęły spiżarnię Arki i ślizgają się jak po własnym pokładzie. Bo to ich pokład. Ale spiżarnia jest wspólna, do stu lodówek!”",
+    "Piotr: „Spokojnie, bosmanie. Lód, łyżka i porządek. W tej kolejności.”"] },
+  babciaChochla: { name: "Babcia Chochla", lines: [
+    "Babcia Chochla: „Taśmy w Kuchni Świata wożą składniki od stu lat. Przejedź się taśmą jak należy, kochanie, a dam ci przepis, którego nie ma nawet w Księdze.”",
+    "Ogórczak: „Babcia, taśma i przepis. To brzmi jak najlepszy plan w całym Akcie II!”"] },
+};
+const ACT2_SECRETS = {
+  port:      { id: "secret-port", x: 2280, y: 335, icon: "🪶", label: "Złote pióro za skrzyniami portu", eggs: 30, item: "featherItem" },
+  jungle:    { id: "secret-jungle", x: 170, y: 335, icon: "📜", label: "Przepis ukryty w korzeniach dżungli", eggs: 15, item: "recipePage", extra: ["banana", 2] },
+  desert:    { id: "secret-desert", x: 2280, y: 335, icon: "🥚", label: "Skarb karawany pod wydmą", eggs: 45, item: "potion" },
+  toasttown: { id: "secret-toasttown", x: 170, y: 335, icon: "📜", label: "Przepis za piekarnią", eggs: 15, item: "recipePage", extra: ["toast", 2] },
+  pineapple: { id: "secret-pineapple", x: 2280, y: 335, icon: "🪶", label: "Złote pióro pod wulkanem", eggs: 30, item: "featherItem", extra: ["coconut", 1] },
+  deep:      { id: "secret-deep", x: 170, y: 335, icon: "📜", label: "Przepis w zatopionej muszli", eggs: 20, item: "recipePage", extra: ["berry", 3] },
+  ark:       { id: "secret-ark", x: 2280, y: 335, icon: "🥚", label: "Zamrożony skarb kapitana", eggs: 50, item: "featherItem" },
+  kitchen:   { id: "secret-kitchen", x: 170, y: 335, icon: "📜", label: "Przepis Babci Chochli", eggs: 20, item: "recipePage", extra: ["snackPower", 1] },
+};
+/* Mechaniki strefowe: obszary i punkty (współrzędne świata 2400x1100) */
+const ACT2_MECH_DEFS = {
+  jungle: {
+    lianas: [{ x: 520, y: 750, w: 320, h: 200 }, { x: 1540, y: 540, w: 360, h: 210 }],
+    peels: [{ x: 900, y: 860 }, { x: 1400, y: 780 }, { x: 1850, y: 880 }],
+  },
+  desert: { oasis: { x: 1050, y: 620, r: 165 }, mirages: [{ x: 700, y: 860 }, { x: 1850, y: 640 }] },
+  toasttown: { lanes: [{ y: 620, dir: 1, speed: 185 }, { y: 865, dir: -1, speed: 155 }] },
+  pineapple: {
+    geysers: [{ x: 900, y: 860 }, { x: 1500, y: 760 }, { x: 1950, y: 860 }],
+    lava: [{ x: 1150, y: 930, rx: 175, ry: 56 }, { x: 1780, y: 575, rx: 150, ry: 50 }],
+  },
+  deep: {
+    currents: [{ y: 545, h: 165, dir: 1 }, { y: 795, h: 165, dir: -1 }],
+    bubbles: [{ x: 750, y: 880 }, { x: 1250, y: 640 }, { x: 1850, y: 880 }],
+  },
+  ark: { puddles: [{ x: 800, y: 865, rx: 155, ry: 52 }, { x: 1400, y: 905, rx: 165, ry: 54 }, { x: 1900, y: 865, rx: 150, ry: 50 }] },
+  kitchen: {
+    belts: [{ x: 300, y: 640, w: 1800, h: 92, dir: 1 }, { x: 300, y: 850, w: 1800, h: 92, dir: -1 }],
+    steamPots: [{ x: 1050, y: 792 }, { x: 1650, y: 792 }, { x: 2050, y: 792 }],
+  },
+};
+function act2Prop(emoji, x, y, r, label, act2Id, flavor) {
+  return { ...P("", x, y, 150, r, label), emoji, act2Id: act2Id || "", flavor: flavor || "" };
+}
+function installAct2Levels() {
+  ITEM_DEFS.recipePage = { name: "Strona przepisu", icon: "📜", desc: "Sekretny przepis spoza Księgi Smaków. Smakuje jak przygoda" };
+  Object.assign(SPECIES, {
+    krab: "🦀 Krab-szczypce", malpa: "🐒 Małpka-złodziejka", skorpion: "🦂 Skorpion sandałowy",
+    kromka: "🍞 Dzika kromka", ognik: "🔥 Ognik przypraw", meduza: "🪼 Meduza jagodowa",
+    pingwin: "🐧 Pingwin-lodówkarz", kluska: "🍝 Kluska bojowa",
+    mewaKapitan: "🕊️ Kapitan Mewa", papugaTlumacz: "🦜 Papuga Tłumaczka", fenekPrzewodnik: "🦊 Fenek Przewodnik",
+    golabListonosz: "🕊️ Gołąb Listonosz", zolwLawowy: "🐢 Żółw Lawowy", konikPocztowy: "🐠 Konik Morski Pocztowy",
+    bosmanPingwin: "🐧 Bosman Pingwin", babciaChochla: "🥄 Babcia Chochla",
+  });
+  const greet = {
+    mewaKapitan: "Kapitan Mewa Salma! Dzwon portowy czeka, drużyno — smak sam się nie ogłosi!",
+    papugaTlumacz: "Papuga Tłumaczka! Małpki znowu negocjują bananami. Pomóżcie, drużyno!",
+    fenekPrzewodnik: "Fenek Przewodnik. Miraże kłamią pięknie, woda mówi prawdę cicho.",
+    golabListonosz: "Gołąb Listonosz! Kromki blokują ulice, listy czekają. Pomocy, drużyno!",
+    zolwLawowy: "Żółw Lawowy. Powoli, drużyno. Kokosy same spadną, gejzery same prychną.",
+    konikPocztowy: "Konik Morski Pocztowy! Bąbelki leczą i niosą wiadomości. Łapcie je!",
+    bosmanPingwin: "Bosman Pingwin! Spiżarnia Arki w rękach pingwinów. Do roboty, drużyno!",
+    babciaChochla: "Babcia Chochla! Taśmy wożą, garnki parują, a przepis czeka na odważnych.",
+  };
+  for (const [id, def] of Object.entries(ACT2_LEVEL_NPCS)) {
+    NPC_GREET[id] = greet[id];
+    NPC_LINES[id] = [def.lines[0]];
+  }
+  const add = (zoneId, props, npcs, enemies, pickups) => {
+    const z = zoneById(zoneId);
+    if (!z) return;
+    z.props.push(...props); z.npcs.push(...npcs); z.enemies.push(...enemies); z.pickups.push(...pickups);
+  };
+  add("port",
+    [act2Prop("🏗️", 1350, 500, 52, "Dźwig portowy (E)", "portCrane"),
+     act2Prop("🔔", 480, 560, 38, "Dzwon portowy (E)", "portBell"),
+     act2Prop("📦", 1980, 650, 48, "Skrzynie smaków (E)", "portCrates"),
+     act2Prop("🛢️", 300, 640, 42, "Beczki portowe", "", "🛢️ Beczki pachną solą i przyprawami. Lucyfer: „Port pachnie jak obietnica obiadu.”"),
+     act2Prop("⛵", 1850, 470, 54, "Łódź smaków", "", "⛵ Łódź kołysze się na falach. Marcin: „NIE PŁYNIEMY. …Płyniemy? Powiedzcie, że nie.”"),
+     act2Prop("⚓", 1150, 890, 40, "Kotwica legendy", "", "⚓ Kotwica trzyma port w miejscu. Piotr: „Spokojnie. My też się trzymamy. Razem.”"),
+     act2Prop("🐟", 1500, 920, 40, "Targ rybny", "", "🐟 Ryby z targu patrzą na Lucyfera. Lucyfer patrzy na ryby. Remis ze wskazaniem na kota."),
+     act2Prop("🏮", 760, 470, 34, "Latarnia portowa", "", "🏮 Latarnia świeci nawet w dzień. W Porcie Smaków światło też ma smak.")],
+    [NPC("mewaKapitan", "Kapitan Mewa Salma", "", 950, 825, "🕊️")],
+    [EN("krab", 1250, 905), EN("krab", 1900, 825)],
+    [PK("fish", 1850, 925), PK("berry", 480, 925)]);
+  add("jungle",
+    [act2Prop("🌿", 670, 700, 44, "Liana — huśtawka (E)", "jungleLianaA"),
+     act2Prop("🌿", 1720, 520, 44, "Liana — huśtawka (E)", "jungleLianaB"),
+     act2Prop("🥁", 950, 560, 44, "Bęben dżungli (E)", "jungleDrum"),
+     act2Prop("🗿", 2050, 700, 48, "Totem słodyczy (E)", "jungleTotem"),
+     act2Prop("🌴", 350, 500, 46, "Palma bananowa", "", "🌴 Palma szumi bananami. Chimpanzini: „Słodycz zaczyna się od szumu liści!”"),
+     act2Prop("🌴", 1450, 470, 46, "Palma kokosowa", "", "🌴 Kokosy wiszą wysoko i oceniają drużynę. Jak Lucyfer, tylko okrąglej."),
+     act2Prop("🌺", 850, 925, 36, "Kwiaty dżungli", "", "🌺 Kwiaty pachną słodyczą, która jeszcze pamięta Księgę Smaków."),
+     act2Prop("🍄", 500, 905, 38, "Grzyby rytmu", "", "🍄 Grzyby rosną w rytmie dżungli: raz, dwa, banan, raz, dwa, banan.")],
+    [NPC("papugaTlumacz", "Papuga Tłumaczka", "", 1650, 765, "🦜")],
+    [EN("malpa", 1000, 925), EN("malpa", 1750, 905), EN("malpa", 1450, 925)],
+    [PK("herb", 2050, 925), PK("banana", 620, 620)]);
+  add("desert",
+    [act2Prop("🕳️", 650, 620, 44, "Studnia karawany (E)", "desertWell"),
+     act2Prop("🔔", 1450, 560, 38, "Dzwon karawany (E)", "desertBell"),
+     act2Prop("🌵", 420, 520, 44, "Kaktus strażniczy", "", "🌵 Kaktus stoi na warcie od stu lat. Lirili: „Mój kuzyn. Mało mówi, dużo rozumie.”"),
+     act2Prop("🌵", 1950, 560, 44, "Kaktus sandałowy", "", "🌵 Kaktus w sandałach. Pustynia Sandałów ma zasady i wszyscy ich przestrzegają."),
+     act2Prop("🦴", 850, 905, 38, "Kości dawnej karawany", "", "🦴 Dawna karawana też szukała smaku. Znalazła cień i przyjaźń. Podobno wystarczyło."),
+     act2Prop("⛺", 2050, 825, 52, "Namiot przewodnika", "", "⛺ Namiot Fenka pachnie herbatą z mięty. Pustynia umie być gościnna."),
+     act2Prop("🌴", 900, 475, 46, "Palma oazy — daktyle (E)", "desertPalm")],
+    [NPC("fenekPrzewodnik", "Fenek Przewodnik", "", 1750, 765, "🦊")],
+    [EN("skorpion", 950, 925), EN("skorpion", 1900, 905)],
+    [PK("herb", 2050, 925), PK("berry", 520, 925)]);
+  add("toasttown",
+    [act2Prop("🥐", 1150, 520, 50, "Piekarnia — gorące tosty (E)", "toastBakery"),
+     act2Prop("🍓", 1950, 665, 46, "Fontanna dżemu (E)", "toastJam"),
+     act2Prop("🔔", 450, 560, 38, "Dzwon ratuszowy (E)", "toastBell"),
+     act2Prop("🏠", 350, 475, 54, "Dom tostowy", "", "🏠 Dom pachnie śniadaniem. W Mieście Tostów to nie zapach, to adres."),
+     act2Prop("🏡", 2050, 475, 54, "Willa croissantów", "", "🏡 Willa croissantów. Marcin: „TU SIĘ MIESZKA W ŚNIADANIU?! …Zazdroszczę.”"),
+     act2Prop("💡", 1450, 925, 34, "Latarnia śniadaniowa", "", "💡 Latarnia świeci na złoto, jak dobrze przypieczona kromka."),
+     act2Prop("🪑", 750, 925, 36, "Ławka śniadaniowa", "", "🪑 Ławka do jedzenia śniadania na świeżym powietrzu. Konstytucja miasta, artykuł pierwszy.")],
+    [NPC("golabListonosz", "Gołąb Listonosz", "", 600, 765, "🕊️")],
+    [EN("kromka", 1050, 925), EN("kromka", 1850, 825), EN("kromka", 1450, 925)],
+    [PK("toast", 450, 925), PK("grain", 1250, 925)]);
+  add("pineapple",
+    [act2Prop("🥥", 600, 600, 46, "Fontanna kokosowa (E)", "pineappleFountain"),
+     act2Prop("🥁", 1600, 640, 44, "Bęben lawy (E)", "pineappleDrum"),
+     act2Prop("🌴", 400, 520, 46, "Palma ananasowa", "", "🌴 Palma z ananasami. Orangutini: „Wyspa rodzi smak, drużyna go niesie dalej.”"),
+     act2Prop("🌴", 2050, 625, 46, "Palma kokosowa", "", "🌴 Uwaga na spadające kokosy. Żółw Lawowy ostrzegał. Żółw zawsze ostrzega."),
+     act2Prop("🍍", 950, 500, 44, "Wielki ananas", "", "🍍 Ananas wielkości domu. Marcin: „TO JEST OWOC CZY BUDYNEK?! …Mieszkam tu.”"),
+     act2Prop("🌺", 1450, 925, 36, "Kwiaty wulkanu", "", "🌺 Kwiaty rosną na lawie i pachną cynamonem. Ogień też umie być czuły."),
+     act2Prop("🪨", 1850, 925, 44, "Skała przypraw (E)", "pineappleRock")],
+    [NPC("zolwLawowy", "Żółw Lawowy", "", 800, 785, "🐢")],
+    [EN("ognik", 1050, 905), EN("ognik", 1900, 785)],
+    [PK("coconut", 650, 925), PK("berry", 2050, 925)]);
+  add("deep",
+    [act2Prop("🔔", 550, 580, 38, "Dzwon głębin (E)", "deepBell"),
+     act2Prop("🦪", 2050, 705, 44, "Wielka muszla z perłą (E)", "deepPearl"),
+     act2Prop("🪸", 420, 705, 44, "Koral jagodowy", "", "🪸 Koral w kolorze jagód. Blueberrinni: „Głębiny pamiętają każdy smak. Nawet twój, Marcin.”"),
+     act2Prop("🐚", 850, 925, 38, "Muszla pocztowa", "", "🐚 Muszla szumi wiadomościami z powierzchni. Konik Morski zbiera je co rano."),
+     act2Prop("🌿", 1950, 905, 40, "Wodorosty smaku (E)", "deepSeaweed"),
+     act2Prop("⚓", 650, 470, 42, "Zatopiona kotwica", "", "⚓ Kotwica dawnego statku smaków. Port Smaków pozdrawia głębiny.")],
+    [NPC("konikPocztowy", "Konik Morski Pocztowy", "", 1750, 785, "🐠")],
+    [EN("meduza", 950, 905), EN("meduza", 1650, 865)],
+    [PK("berry", 450, 925), PK("fish", 2050, 925)]);
+  add("ark",
+    [act2Prop("🔥", 600, 600, 44, "Piecyk Arki (E)", "arkStove"),
+     act2Prop("🧊", 1850, 625, 44, "Dźwignia zamrażarki (E)", "arkLever"),
+     act2Prop("🔔", 450, 540, 38, "Dzwon okrętowy (E)", "arkBell"),
+     act2Prop("⛄", 350, 705, 44, "Bałwan bosmański", "", "⛄ Bałwan w czapce bosmana. Pingwiny salutują mu co rano. Tradycja to tradycja."),
+     act2Prop("🧊", 1250, 520, 48, "Bryła lodu smaków", "", "🧊 W lodzie widać zamrożone kolory smaków. Frigo konserwował je ze strachu, nie ze złości."),
+     act2Prop("🛢️", 2050, 765, 42, "Beczki spiżarni", "", "🛢️ Beczki spiżarni. Bosman Pingwin: „Zapasy wspólne, ślizgawka też wspólna!”"),
+     act2Prop("🏮", 1650, 925, 34, "Latarnia pokładowa", "", "🏮 Latarnia grzeje światłem. Na Arce nawet światło nosi szalik.")],
+    [NPC("bosmanPingwin", "Bosman Pingwin", "", 1050, 785, "🐧")],
+    [EN("pingwin", 1100, 925), EN("pingwin", 1900, 905), EN("pingwin", 650, 925)],
+    [PK("fish", 550, 925), PK("toast", 2050, 925)]);
+  add("kitchen",
+    [act2Prop("🍲", 650, 560, 48, "Garnek degustacyjny (E)", "kitchenPot"),
+     act2Prop("🕹️", 1950, 600, 42, "Dźwignia taśm (E)", "kitchenLever"),
+     act2Prop("🔔", 450, 560, 38, "Dzwon obiadowy (E)", "kitchenBell"),
+     act2Prop("🌿", 350, 705, 38, "Zioła Kuchni Świata", "", "🌿 Zioła pachną wszystkimi kuchniami świata naraz. Giraffa Celeste kiwa szyją z uznaniem."),
+     act2Prop("🧀", 2050, 765, 44, "Wielki ser", "", "🧀 Ser wielkości stołu. Marcin: „TO JEST SER CZY MEBEL?! …Jem mebel.”"),
+     act2Prop("🍞", 1150, 500, 44, "Bochenek legendy", "", "🍞 Bochenek legendy chrupie nawet w ciszy. Rhino Toasterino byłby dumny."),
+     act2Prop("🍳", 1750, 925, 40, "Patelnia świata", "", "🍳 Patelnia, na której smaży się poranek. Babcia Chochla pilnuje temperatury.")],
+    [NPC("babciaChochla", "Babcia Chochla", "", 620, 805, "🥄")],
+    [EN("kluska", 1100, 925), EN("kluska", 1850, 705), EN("kura", 700, 925)],
+    [PK("berry", 450, 925), PK("toast", 2050, 925), PK("banana", 1600, 925)]);
+  SIDE_QUESTS.push(
+    { id: "portBellQuest", title: "Dzwon portowy o świcie", giver: "mewaKapitan", zone: "port",
+      desc: "Zadzwoń 3 razy dzwonem portowym (E przy dzwonie), by statki znalazły smak.",
+      objective: { type: "act2", target: "portBell", count: 3 }, reward: { eggs: 35, xp: 70, item: "featherItem" },
+      dialog: ACT2_LEVEL_NPCS.mewaKapitan.lines },
+    { id: "jungleMonkeys", title: "Małpki kradną banany", giver: "papugaTlumacz", zone: "jungle",
+      desc: "Pokonaj 2 małpki-złodziejki (🐒) w Dżungli Bananowej (łyżka J).",
+      objective: { type: "defeat", target: "malpa", count: 2 }, reward: { eggs: 35, xp: 75, item: "banana" },
+      dialog: ACT2_LEVEL_NPCS.papugaTlumacz.lines },
+    { id: "desertMirages", title: "Bajki pustyni", giver: "fenekPrzewodnik", zone: "desert",
+      desc: "Rozpędź 2 miraże na Pustyni Sandałów (podejdź do migoczącej oazy).",
+      objective: { type: "act2", target: "mirage", count: 2 }, reward: { eggs: 40, xp: 80, item: "potion" },
+      dialog: ACT2_LEVEL_NPCS.fenekPrzewodnik.lines },
+    { id: "toastKromki", title: "Dzikie kromki na ulicach", giver: "golabListonosz", zone: "toasttown",
+      desc: "Pokonaj 3 dzikie kromki (🍞) w Mieście Tostów. Uważaj, wyskakują z tosterów!",
+      objective: { type: "defeat", target: "kromka", count: 3 }, reward: { eggs: 40, xp: 85, item: "toast" },
+      dialog: ACT2_LEVEL_NPCS.golabListonosz.lines },
+    { id: "pineappleCoconuts", title: "Kokosy Żółwia Lawowego", giver: "zolwLawowy", zone: "pineapple",
+      desc: "Zbierz 3 kokosy (🥥) na Wyspie Ananasowej. Spadające też się liczą — tylko nie na głowę.",
+      objective: { type: "collect", target: "coconut", count: 3 }, reward: { eggs: 40, xp: 85, item: "snackPower" },
+      dialog: ACT2_LEVEL_NPCS.zolwLawowy.lines },
+    { id: "deepBubbles", title: "Poczta bąbelkowa", giver: "konikPocztowy", zone: "deep",
+      desc: "Złap 3 leczące bąbelki powietrza (🫧) w Głębinach Jagodowych.",
+      objective: { type: "act2", target: "bubble", count: 3 }, reward: { eggs: 45, xp: 90, item: "potion" },
+      dialog: ACT2_LEVEL_NPCS.konikPocztowy.lines },
+    { id: "arkPenguins", title: "Spiżarnia pingwinów", giver: "bosmanPingwin", zone: "ark",
+      desc: "Pokonaj 2 pingwiny-lodówkarze (🐧) na Lodowej Arce. Ślizgają się jak szalone!",
+      objective: { type: "defeat", target: "pingwin", count: 2 }, reward: { eggs: 45, xp: 95, item: "featherItem" },
+      dialog: ACT2_LEVEL_NPCS.bosmanPingwin.lines },
+    { id: "kitchenBelt", title: "Przejażdżka taśmą Babci", giver: "babciaChochla", zone: "kitchen",
+      desc: "Przejedź ruchomymi taśmami Kuchni Świata (stań na taśmie i daj się ponieść).",
+      objective: { type: "act2", target: "beltRide", count: 3 }, reward: { eggs: 50, xp: 100, item: "recipePage" },
+      dialog: ACT2_LEVEL_NPCS.babciaChochla.lines },
+  );
+}
+installAct2Levels();
+
+/* ---------- Stan runtime mechanik (nie zapisywany) ---------- */
+let act2Mech = null;
+function freshAct2Mech(zoneId) {
+  const def = ACT2_MECH_DEFS[zoneId] || {};
+  return {
+    zoneId, t: 0, cd: {}, craneT: 0, toastBumpCd: 0, healT: 0, beltDir: 1, beltDist: 0,
+    storm: { phase: "calm", t: 16 + Math.random() * 8 },
+    mirages: (def.mirages || []).map((m) => ({ ...m, active: true, respawnT: 0 })),
+    peels: (def.peels || []).map((p) => ({ ...p, cd: 0 })),
+    toasters: (def.lanes || []).flatMap((lane, li) => [0, 1].map((i) => ({
+      x: 350 + i * 950 + li * 420, y: lane.y, dir: lane.dir, speed: lane.speed, lane: li,
+    }))),
+    geysers: (def.geysers || []).map((g, i) => ({ ...g, phase: "idle", t: 1.2 + i * 1.7 })),
+    coconuts: [], coconutT: 3.5,
+    bubbles: (def.bubbles || []).map((b, i) => ({ ...b, active: true, respawnT: 0, phase: i * 2.1 })),
+    steamPots: (def.steamPots || []).map((s, i) => ({ ...s, phase: "idle", t: 1.4 + i * 1.9 })),
+    freezeUntil: -1,
+  };
+}
+function ensureAct2Mech() {
+  if (!act2Mech || act2Mech.zoneId !== state.zoneId) act2Mech = freshAct2Mech(state.zoneId);
+  return act2Mech;
+}
+function act2LevelsOnEnter(zoneId) { act2Mech = freshAct2Mech(zoneId); }
+function act2Cd(id, seconds) {
+  const m = ensureAct2Mech();
+  if ((m.cd[id] || 0) > 0) return false;
+  m.cd[id] = seconds;
+  return true;
+}
+function act2Heal(n, msg) {
+  const before = state.hearts;
+  state.hearts = Math.min(state.maxHearts, state.hearts + n);
+  if (msg) toast(msg);
+  burst(state.player.x, state.player.y - 80, "#9fe870", 16);
+  updateHud(true);
+  return state.hearts > before;
+}
+function act2Bell(prop, label, progressTarget) {
+  if (!act2Cd(prop.act2Id, 3)) { toast("🔔 Dzwon jeszcze drży. Chwila ciszy, drużyno."); return true; }
+  bellSound();
+  gainOverdrive(12);
+  let stunned = 0;
+  for (const e of allEnemies()) {
+    if (e.alive && Math.hypot(e.x - prop.x, e.y - prop.y) < 460) { e.stunT = Math.max(e.stunT || 0, 2); stunned++; }
+  }
+  burst(prop.x, prop.y - 90, "#ffd23f", 22);
+  toast(`🔔 ${label}! Overdrive +12${stunned ? `, wrogowie ogłuszeni (${stunned})` : ""}. Marcin: „SŁYSZĘ SMAK!”`);
+  if (progressTarget) sideProgress("act2", progressTarget, 1);
+  return true;
+}
+function act2LevelInteract(prop) {
+  const m = ensureAct2Mech(), p = state.player;
+  const id = prop.act2Id;
+  if (id === "portCrane") {
+    if (!act2Cd(id, 18)) { toast("🏗️ Dźwig odpoczywa. Skrzynie smaków też mają przerwy."); return true; }
+    m.craneT = 2.4;
+    const eggs = 12 + Math.floor(Math.random() * 9);
+    state.eggs += eggs; state.eggsTotal += eggs;
+    if (Math.random() < .5) { state.fish++; toast(`🏗️ Dźwig opuszcza skrzynię: +${eggs}🥚 i ryba dla Lucyfera! Kapitan Mewa: „Tak się ładuje smak!”`); }
+    else toast(`🏗️ Dźwig opuszcza skrzynię smaków: +${eggs}🥚! Marcin: „SKRZYNIA Z NIEBA. NORMALNY PORT.”`);
+    burst(prop.x + 130, prop.y + 60, "#ffd23f", 20); fanfare(); updateHud(true);
+    return true;
+  }
+  if (id === "portBell") return act2Bell(prop, "Dzwon portowy ogłasza smak", "portBell");
+  if (id === "toastBell") return act2Bell(prop, "Dzwon ratuszowy budzi śniadanie");
+  if (id === "desertBell") return act2Bell(prop, "Dzwon karawany niesie się po wydmach");
+  if (id === "deepBell") return act2Bell(prop, "Dzwon głębin dzwoni pod wodą");
+  if (id === "arkBell") return act2Bell(prop, "Dzwon okrętowy Arki");
+  if (id === "kitchenBell") return act2Bell(prop, "Dzwon obiadowy Kuchni Świata");
+  if (id === "portCrates") {
+    if (state.act2.flags && state.act2.flags.portCrates) { toast("📦 Skrzynie puste. Port oddał już swoje skarby."); return true; }
+    state.act2.flags = state.act2.flags || {}; state.act2.flags.portCrates = true;
+    state.eggs += 25; state.eggsTotal += 25; addItem("berry", 2, true);
+    toast("📦 Skrzynie smaków: +25🥚 i jagody! Kapitan Mewa: „Ładunek dla bohaterów. Bez cła, bo smak.”");
+    fanfare(); updateHud(true); saveGame(true);
+    return true;
+  }
+  if (id === "jungleLianaA" || id === "jungleLianaB") {
+    if (!act2Cd("liana", 2)) return true;
+    const target = id === "jungleLianaA" ? { x: 1720, y: 640 } : { x: 670, y: 830 };
+    burst(p.x, p.y - 70, "#9fe870", 20);
+    p.x = target.x; p.y = target.y; p.slipX = 0; p.slipY = 0;
+    state.heading = { x: id === "jungleLianaA" ? 1 : -1, y: 0 };
+    burst(p.x, p.y - 70, "#ffe14d", 22);
+    partySay(2, "LIANA! LECIMY JAK BANANY NA WIETRZE!");
+    toast("🌿 Huśtawka na lianie przenosi drużynę przez dżunglę. Chimpanzini: „Tak się podróżuje ze smakiem!”");
+    beepSlide(420, 980, .3, "sine", .05);
+    return true;
+  }
+  if (id === "jungleDrum" || id === "pineappleDrum") {
+    if (!act2Cd(id, 15)) { toast("🥁 Bęben jeszcze wibruje. Rytm też oddycha."); return true; }
+    gainOverdrive(18);
+    for (const e of allEnemies()) if (e.alive && Math.hypot(e.x - prop.x, e.y - prop.y) < 480) e.stunT = Math.max(e.stunT || 0, 1.8);
+    [110, 110, 165, 110].forEach((f, i) => setTimeout(() => beep(f, .2, "sine", .07), i * 170));
+    burst(prop.x, prop.y - 80, "#ffe14d", 24);
+    toast(id === "jungleDrum" ? "🥁 Bęben dżungli gra rytm słodyczy! Overdrive +18, wrogowie tańczą zamiast walczyć."
+                              : "🥁 Bęben lawy dudni jak wulkan przypraw! Overdrive +18, wrogowie ogłuszeni.");
+    return true;
+  }
+  if (id === "jungleTotem") {
+    if (!act2Cd(id, 30)) { toast("🗿 Totem milczy. Słodycz lubi ciszę między posiłkami."); return true; }
+    state.eggs += 8; state.eggsTotal += 8; gainOverdrive(8);
+    toast("🗿 Totem słodyczy: +8🥚. Papuga tłumaczy: „Totem mówi: jedz powoli, smakuj długo.”");
+    burst(prop.x, prop.y - 90, "#ffe14d", 18); updateHud(true);
+    return true;
+  }
+  if (id === "desertWell") {
+    if (!act2Cd(id, 20)) { toast("🕳️ Studnia nabiera wody. Pustynia uczy cierpliwości."); return true; }
+    act2Heal(1, "💧 Woda ze studni karawany smakuje jak woda. Prawdziwa. +serce");
+    return true;
+  }
+  if (id === "toastBakery") {
+    if (!act2Cd(id, 20)) { toast("🥐 Piekarnia piecze następną partię. Chrupkość potrzebuje czasu."); return true; }
+    addItem("toast", 1, true);
+    state.v6.team.hunger = clamp(state.v6.team.hunger + 20, 0, 100);
+    act2Heal(1, "🥐 Piekarnia Miasta Tostów: gorący tost do plecaka i +serce. Piekarka Kwoka: „Śniadanie jest prawem!”");
+    sideProgress("act2", "bakery", 1);
+    return true;
+  }
+  if (id === "toastJam") {
+    if (!act2Cd(id, 25)) { toast("🍓 Fontanna dżemu bulgocze. Jeszcze chwila słodyczy."); return true; }
+    state.care.happy = clamp(state.care.happy + 10, 0, 100);
+    act2Heal(1, "🍓 Fontanna dżemu leczy i uszczęśliwia Lucyfera. +serce");
+    return true;
+  }
+  if (id === "pineappleFountain") {
+    if (!act2Cd(id, 20)) { toast("🥥 Fontanna kokosowa uzupełnia mleko. Wyspa oddycha."); return true; }
+    state.v6.team.energy = clamp(state.v6.team.energy + 24, 0, 100);
+    act2Heal(1, "🥥 Mleko kokosowe z fontanny: +serce i energia. Żółw Lawowy kiwa głową. Powoli.");
+    return true;
+  }
+  if (id === "deepPearl") {
+    if (state.act2.flags && state.act2.flags.deepPearl) { toast("🦪 Muszla pusta. Perła już świeci w plecaku drużyny."); return true; }
+    state.act2.flags = state.act2.flags || {}; state.act2.flags.deepPearl = true;
+    state.eggs += 35; state.eggsTotal += 35; addItem("berry", 2, true);
+    toast("🦪 Wielka muszla otwiera się: perła warta +35🥚 i jagody z głębin!");
+    fanfare(); burst(prop.x, prop.y - 80, "#b8ecff", 26); updateHud(true); saveGame(true);
+    return true;
+  }
+  if (id === "arkStove") {
+    if (!act2Cd(id, 20)) { toast("🔥 Piecyk grzeje następną porcję ciepła."); return true; }
+    act2Heal(1, "🔥 Piecyk Arki rozmraża drużynę: +serce. Bosman Pingwin: „Ciepło to też zapas!”");
+    return true;
+  }
+  if (id === "arkLever") {
+    if (!act2Cd(id, 20)) { toast("🧊 Zamrażarka pracuje. Lód nie lubi pośpiechu."); return true; }
+    m.freezeUntil = m.t + 12;
+    for (const e of allEnemies()) if (e.alive) e.slowT = Math.max(e.slowT || 0, 3);
+    burst(prop.x, prop.y - 80, "#b8ecff", 26); beepSlide(1400, 500, .45, "sine", .05);
+    toast("🧊 Dźwignia zamrażarki: kałuże zamarzają na 12 s, wrogowie zwalniają. Frigo: „Konserwacja w służbie drużyny!”");
+    return true;
+  }
+  if (id === "kitchenPot") {
+    if (!act2Cd(id, 18)) { toast("🍲 Garnek degustacyjny bulgocze. Babcia Chochla: „Jeszcze chwila, kochanie.”"); return true; }
+    state.v6.team.hunger = clamp(state.v6.team.hunger + 26, 0, 100);
+    act2Heal(1, "🍲 Degustacja z garnka Kuchni Świata: +serce. Smak wraca, łyżka po łyżce.");
+    sideProgress("act2", "pot", 1);
+    return true;
+  }
+  if (id === "kitchenLever") {
+    if (!act2Cd(id, 2)) return true;
+    m.beltDir *= -1;
+    beep(660, .12, "triangle", .05);
+    toast(`🕹️ Dźwignia taśm: taśmy jadą teraz ${m.beltDir > 0 ? "jak zwykle" : "w przeciwną stronę"}! Babcia Chochla: „Kuchnia lubi niespodzianki.”`);
+    return true;
+  }
+  if (id === "desertPalm") {
+    if (!act2Cd(id, 25)) { toast("🌴 Palma oazy rodzi następne daktyle. Cień jest za darmo, zawsze."); return true; }
+    state.v6.team.hunger = clamp(state.v6.team.hunger + 18, 0, 100);
+    act2Heal(1, "🌴 Daktyle spod palmy oazy: +serce. Fenek: „Cień, woda i daktyle. Pustynia umie gościć.”");
+    return true;
+  }
+  if (id === "pineappleRock") {
+    if (!act2Cd(id, 25)) { toast("🪨 Skała przypraw pachnie dalej. Ostra, ale cierpliwa."); return true; }
+    gainOverdrive(14); state.eggs += 6; state.eggsTotal += 6;
+    toast("🪨 Skała przypraw: +6🥚 i Overdrive +14. Piotr: „Spokojnie. To tylko skała. Ostra, ale skała.”");
+    burst(prop.x, prop.y - 80, "#ffb35c", 18); updateHud(true);
+    return true;
+  }
+  if (id === "deepSeaweed") {
+    if (!act2Cd(id, 25)) { toast("🌿 Wodorosty kołyszą się z prądem. Smak głębin rośnie powoli."); return true; }
+    addItem("berry", 1, true);
+    act2Heal(1, "🌿 Wodorosty smaku: jagoda z głębin i +serce. Prąd pomaga tym, którzy płyną z nim.");
+    return true;
+  }
+  if (prop.flavor) { toast(prop.flavor); return true; }
+  return false;
+}
+function act2LevelNpcTalk(npc) {
+  if (sideQuestTalk(npc)) return true;
+  const def = ACT2_LEVEL_NPCS[npc.id];
+  if (!def) return false;
+  startDialog([
+    ...def.lines.map((text) => ({ speaker: text.split(":")[0], img: npc.img || "kura", text })),
+    { speaker: npc.name, img: npc.img || "kura", text: `Cel: ${quest().title}. Zadania poboczne znajdziesz w dzienniku (Tab), a sekrety stref — tam, gdzie mapa się kończy, a smak zaczyna.`,
+      choices: [
+        { label: "💬 Pogadaj chwilę (+relacja)", effect: () => addRelation(npc.id, 2) },
+        { label: "🎁 Daj prezent (ryba / włóczka / 5🥚)", effect: () => giveGift(npc) },
+        { label: "👋 Do zobaczenia", effect: () => {} },
+      ] },
+  ]);
+  return true;
+}
+/* Mnożnik prędkości ruchu: liany, prądy (tylko bonus Z prądem),
+   ciekłe kałuże i lawa spowalniają. Zero spychania drużyny. */
+function act2MoveSpeedMul(dx, dy) {
+  if (!state || state.act !== 2) return 1;
+  let mul = 1;
+  if (act2CharState("chimpanzini").state === "ally") mul *= 1.05;
+  const p = state.player, def = ACT2_MECH_DEFS[state.zoneId] || {};
+  if (state.zoneId === "jungle" && def.lianas) {
+    for (const r of def.lianas) if (p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h) mul *= 1.45;
+  }
+  if (state.zoneId === "deep" && def.currents) {
+    for (const c of def.currents) {
+      if (p.y > c.y && p.y < c.y + c.h) {
+        const dot = dx * c.dir; // ruch zgodny z prądem = bonus, przeciw = bez kary i bez spychania
+        if (dot > 0) mul *= 1 + .5 * dot;
+      }
+    }
+  }
+  if (state.zoneId === "ark" && def.puddles) {
+    for (const pd of def.puddles) {
+      if (Math.hypot((p.x - pd.x) / pd.rx, (p.y - pd.y) / pd.ry) < 1 && !act2PuddleFrozen(pd)) mul *= .62;
+    }
+  }
+  if (state.zoneId === "pineapple" && def.lava) {
+    for (const lv of def.lava) if (Math.hypot((p.x - lv.x) / lv.rx, (p.y - lv.y) / lv.ry) < 1) mul *= .72;
+  }
+  return mul;
+}
+function act2PuddleFrozen(pd) {
+  const m = ensureAct2Mech();
+  if (m.t < m.freezeUntil) return true;
+  const cycle = (m.t + (pd.x % 7)) % 14; // 6 s ciekła, 2 s zamarza, 6 s zamrożona
+  return cycle >= 8;
+}
+function act2OnIce() {
+  if (!state || state.act !== 2 || state.zoneId !== "ark") return false;
+  return true; // cała Arka jest śliska; zamrożone kałuże jeszcze bardziej
+}
+function act2OnFrozenPuddle() {
+  if (!state || state.zoneId !== "ark") return false;
+  const def = ACT2_MECH_DEFS.ark, p = state.player;
+  return def.puddles.some((pd) => Math.hypot((p.x - pd.x) / pd.rx, (p.y - pd.y) / pd.ry) < 1 && act2PuddleFrozen(pd));
+}
+function act2CheckSecret() {
+  const s = ACT2_SECRETS[state.zoneId];
+  if (!s) return;
+  state.act2.secretsFound = state.act2.secretsFound || [];
+  if (state.act2.secretsFound.includes(s.id)) return;
+  const p = state.player;
+  if (Math.hypot(p.x - s.x, p.y - s.y) >= 68) return;
+  state.act2.secretsFound.push(s.id);
+  state.eggs += s.eggs; state.eggsTotal += s.eggs;
+  if (s.item) addItem(s.item, 1, true);
+  if (s.extra) addItem(s.extra[0], s.extra[1], true);
+  addScore(400, s.x, s.y - 70, `${s.icon} SEKRET +400`);
+  toast(`${s.icon} Sekret strefy: ${s.label}! +${s.eggs}🥚${s.item ? `, ${ITEM_DEFS[s.item].icon} ${ITEM_DEFS[s.item].name}` : ""} (${state.act2.secretsFound.length}/8 sekretów Aktu II)`);
+  partySay(1, "Spokojnie. Sekrety lubią tych, którzy zaglądają za mapę.");
+  fanfare(); gainOverdrive(15);
+  burst(s.x, s.y - 60, "#ffd23f", 30);
+  if (state.act2.secretsFound.length >= 4) unlockAchievement("act2Secrets4");
+  if (state.act2.secretsFound.length >= 8) unlockAchievement("act2SecretsAll");
+  updateHud(true); saveGame(true);
+}
+function updateAct2Levels(dt) {
+  if (!state || state.act !== 2 || !ACT2_ZONE_IDS.includes(state.zoneId)) return;
+  const m = ensureAct2Mech(), p = state.player, def = ACT2_MECH_DEFS[state.zoneId] || {};
+  m.t += dt;
+  for (const k of Object.keys(m.cd)) m.cd[k] = Math.max(0, m.cd[k] - dt);
+  m.craneT = Math.max(0, m.craneT - dt);
+  m.toastBumpCd = Math.max(0, m.toastBumpCd - dt);
+  act2CheckSecret();
+  if (state.zoneId === "jungle") {
+    for (const peel of m.peels) {
+      peel.cd = Math.max(0, peel.cd - dt);
+      const spd = Math.hypot(p.vx, p.vy);
+      if (peel.cd <= 0 && spd > 90 && Math.hypot(p.x - peel.x, p.y - peel.y) < 48) {
+        peel.cd = 6;
+        p.act2SlipT = .55;
+        p.slipX = p.vx / spd * 560; p.slipY = p.vy / spd * 460;
+        p.stunT = Math.max(p.stunT || 0, .3);
+        comicFloater(p.x, p.y - 150, "🍌 POŚLIZG!");
+        partySay(2, "SKÓRKA BANANA! KLASYKA DŻUNGLI, DRUŻYNO!");
+        burst(p.x, p.y - 30, "#ffe14d", 14); beepSlide(900, 300, .25, "sine", .045);
+      }
+    }
+  }
+  if (state.zoneId === "desert") {
+    // Burza piaskowa: TYLKO widoczność i wiatr wizualny. Drużyna NIE jest spychana.
+    const st = m.storm;
+    st.t -= dt;
+    if (st.t <= 0) {
+      if (st.phase === "calm") { st.phase = "warn"; st.t = 3; toast("🏜️ Fenek: „Burza piaskowa nadchodzi. Trzymajcie się razem — piasek zasłoni oczy, ale was nie ruszy.”"); partySay(1, "Spokojnie. Burza tylko zasłania widok. Idziemy dalej."); }
+      else if (st.phase === "warn") { st.phase = "storm"; st.t = 9; bigBanner("🏜️ BURZA PIASKOWA 🏜️", 1.6); }
+      else { st.phase = "calm"; st.t = 20 + Math.random() * 10; toast("🏜️ Burza minęła. Pustynia znów pokazuje drogę i sandały."); }
+    }
+    // Oaza leczy powoli, gdy drużyna stoi przy wodzie
+    const o = def.oasis;
+    if (o && Math.hypot(p.x - o.x, p.y - o.y) < o.r) {
+      m.healT += dt;
+      if (m.healT >= 5) {
+        m.healT = 0;
+        if (state.hearts < state.maxHearts) act2Heal(1, "💧 Oaza Lirili leczy drużynę. Woda smakuje jak woda. +serce");
+        else gainOverdrive(6);
+      }
+    } else m.healT = 0;
+    for (const mir of m.mirages) {
+      if (!mir.active) {
+        mir.respawnT -= dt;
+        if (mir.respawnT <= 0) { mir.active = true; mir.x = 350 + Math.random() * 1700; mir.y = 560 + Math.random() * 380; }
+        continue;
+      }
+      if (Math.hypot(p.x - mir.x, p.y - mir.y) < 135) {
+        mir.active = false; mir.respawnT = 18;
+        burst(mir.x, mir.y - 60, "#b8ecff", 24);
+        toast("🏜️ Miraż rozpływa się w powietrzu. Fenek: „Bajka pustyni. Ładna, ale pić się z niej nie da.”");
+        partySay(2, "TO BYŁA FAŁSZYWA OAZA?! Pustynia ma poczucie humoru!");
+        sideProgress("act2", "mirage", 1);
+      }
+    }
+  }
+  if (state.zoneId === "toasttown") {
+    for (const t of m.toasters) {
+      t.x += t.dir * t.speed * dt;
+      if (t.x > ZW + 140) t.x = -140;
+      if (t.x < -140) t.x = ZW + 140;
+      // Ruch uliczny tosterów: przeszkoda odpycha lekko na bok, bez obrażeń
+      if (Math.abs(p.x - t.x) < 92 && Math.abs(p.y - t.y) < 58) {
+        p.y = clamp(p.y + (p.y < t.y ? -1 : 1) * 130 * dt * 4, 300, ZH - 70);
+        p.x = clamp(p.x + t.dir * 60 * dt, 90, ZW - 90);
+        if (m.toastBumpCd <= 0) {
+          m.toastBumpCd = 3.5;
+          comicFloater(p.x, p.y - 150, "🍞 UWAGA, TOSTER!");
+          partySay(2, "RUCH ULICZNY TOSTERÓW! ŚNIADANIE MA PIERWSZEŃSTWO!");
+          beep(740, .12, "square", .04);
+        }
+      }
+    }
+  }
+  if (state.zoneId === "pineapple") {
+    for (const g of m.geysers) {
+      g.t -= dt;
+      if (g.t <= 0) {
+        if (g.phase === "idle") { g.phase = "warn"; g.t = 1; }
+        else if (g.phase === "warn") {
+          g.phase = "erupt"; g.t = .75;
+          burst(g.x, g.y - 60, "#ffb35c", 22); beepSlide(300, 900, .3, "sine", .04);
+          if (Math.hypot(p.x - g.x, (p.y - g.y) * 1.3) < 82) { hurtPlayer(g.x); knockPlayer(g.x, g.y, 130); comicFloater(p.x, p.y - 160, "🌋 GEJZER!"); }
+        } else { g.phase = "idle"; g.t = 3 + Math.random() * 2.4; }
+      }
+    }
+    for (const lv of def.lava || []) {
+      if (Math.hypot((p.x - lv.x) / lv.rx, (p.y - lv.y) / lv.ry) < 1 && p.invuln <= 0) {
+        hurtPlayer(lv.x); knockPlayer(lv.x, lv.y, 90);
+        comicFloater(p.x, p.y - 160, "🔥 LAWA PRZYPRAW!");
+        if (m.toastBumpCd <= 0) { m.toastBumpCd = 4; partySay(2, "LAWA! GORĄCA JAK PRZYPRAWY ORANGUTINIEGO!"); }
+      }
+    }
+    m.coconutT -= dt;
+    if (m.coconutT <= 0) {
+      m.coconutT = 3.2 + Math.random() * 2;
+      m.coconuts.push({ x: clamp(p.x + (Math.random() - .5) * 520, 160, ZW - 160),
+        y: clamp(p.y + (Math.random() - .5) * 320, 360, ZH - 90), phase: "warn", t: 1 });
+    }
+    for (const c of m.coconuts) {
+      c.t -= dt;
+      if (c.phase === "warn" && c.t <= 0) { c.phase = "fall"; c.t = .35; }
+      else if (c.phase === "fall" && c.t <= 0) {
+        c.phase = "done";
+        burst(c.x, c.y - 20, "#c9a86a", 12); beep(180, .12, "triangle", .05);
+        if (Math.hypot(p.x - c.x, p.y - c.y) < 72) { hurtPlayer(c.x); knockPlayer(c.x, c.y, 80); comicFloater(p.x, p.y - 160, "🥥 KOKOS NA GŁOWĘ!"); }
+        else if (Math.random() < .45 && zone().pickups.filter((pk) => pk.kind === "coconut" && !pk.taken).length < 6) {
+          zone().pickups.push(PK("coconut", c.x, c.y));
+        }
+      }
+    }
+    m.coconuts = m.coconuts.filter((c) => c.phase !== "done");
+  }
+  if (state.zoneId === "deep") {
+    for (const b of m.bubbles) {
+      if (!b.active) { b.respawnT -= dt; if (b.respawnT <= 0) b.active = true; continue; }
+      if (Math.hypot(p.x - b.x, p.y - b.y) < 78) {
+        b.active = false; b.respawnT = 4.5;
+        gainOverdrive(10);
+        if (state.hearts < state.maxHearts) act2Heal(1, "🫧 Bąbelek powietrza z głębin leczy drużynę. +serce");
+        else toast("🫧 Bąbelek powietrza: oddech głębin i Overdrive +10. Blueberrinni: „Oddychajcie spokojnie.”");
+        burst(b.x, b.y - 60, "#b8ecff", 18); beepSlide(600, 1100, .2, "sine", .04);
+        sideProgress("act2", "bubble", 1);
+      }
+    }
+  }
+  if (state.zoneId === "kitchen") {
+    for (const belt of def.belts || []) {
+      if (p.x > belt.x && p.x < belt.x + belt.w && p.y > belt.y && p.y < belt.y + belt.h) {
+        const vx = belt.dir * m.beltDir * 155;
+        // Taśma przenosi całą drużynę (lider + towarzysze + Lucyfer)
+        p.x = clamp(p.x + vx * dt, 90, ZW - 90);
+        for (const c of state.companions) c.x = clamp(c.x + vx * dt, 70, ZW - 70);
+        state.cat.x = clamp(state.cat.x + vx * dt, 70, ZW - 70);
+        m.beltDist += Math.abs(vx * dt);
+        if (m.beltDist >= 260) { m.beltDist = 0; sideProgress("act2", "beltRide", 1); }
+      }
+    }
+    for (const s of m.steamPots) {
+      s.t -= dt;
+      if (s.t <= 0) {
+        if (s.phase === "idle") { s.phase = "warn"; s.t = .85; }
+        else if (s.phase === "warn") {
+          s.phase = "jet"; s.t = .8;
+          burst(s.x, s.y - 90, "#ffffff", 20); beepSlide(900, 1400, .25, "sine", .035);
+          if (Math.hypot(p.x - s.x, (p.y - s.y) * 1.25) < 92) { hurtPlayer(s.x); knockPlayer(s.x, s.y, 125); comicFloater(p.x, p.y - 160, "🍲 PARA Z GARNKA!"); }
+        } else { s.phase = "idle"; s.t = 2.6 + Math.random() * 1.8; }
+      }
+    }
+  }
+}
+/* ---------- Nowi wrogowie Aktu II: zachowania ---------- */
+function act2EnemyTouch(e, r, extra) {
+  const p = state.player;
+  if (e.touchCd <= 0 && Math.hypot(p.x - e.x, (p.y - e.y) * 1.5) < (r || 62)) {
+    e.touchCd = 1;
+    hurtPlayer(e.x);
+    if (extra) extra();
+    return true;
+  }
+  return false;
+}
+function updateAct2Enemy(e, dt) {
+  if (!ACT2_ENEMY_DEFS[e.kind]) return false;
+  const p = state.player;
+  e.act2T = (e.act2T ?? (1 + Math.random() * 2)) - dt;
+  e.act2Fly = 0; e.act2Rot = 0;
+  if (state.overdrive.t > 0) { e.x += Math.sin(e.phase * 1.7) * 26 * dt; e.y += Math.cos(e.phase * 1.3) * 14 * dt; return true; }
+  if (p.freezeT > 0) return true;
+  const dp = Math.hypot(p.x - e.x, p.y - e.y) || 1;
+  const dx = (p.x - e.x) / dp, dy = (p.y - e.y) / dp;
+  const slowMul = e.slowT > 0 ? .5 : 1;
+  const home = () => {
+    const hx = e.homeX + Math.sin(e.phase * .35) * 130, hy = e.homeY + Math.cos(e.phase * .27) * 52;
+    const hd = Math.hypot(hx - e.x, hy - e.y) || 1;
+    e.x += (hx - e.x) / hd * 42 * dt; e.y += (hy - e.y) / hd * 32 * dt;
+    e.facing = hx >= e.x ? 1 : -1;
+  };
+  if (e.kind === "krab") {
+    // Krab chodzi bokiem i szczypie z doskoku
+    if (e.act2Dash > 0) {
+      e.act2Dash -= dt;
+      e.x += e.act2Dx * 400 * dt; e.y += e.act2Dy * 300 * dt;
+    } else if (dp < 440) {
+      const strafe = Math.sin(e.phase * 1.6) * 130;
+      e.x += (dx * 58 - dy * strafe) * slowMul * dt;
+      e.y += (dy * 44 + dx * strafe * .6) * slowMul * dt;
+      e.facing = dx >= 0 ? 1 : -1;
+      if (e.act2T <= 0 && dp < 310) {
+        e.act2T = 2.4 + Math.random() * 1.2; e.act2Dash = .3;
+        e.act2Dx = dx - dy * .7; e.act2Dy = dy + dx * .7;
+        comicFloater(e.x, e.y - 130, "🦀 SZCZYP!");
+      }
+    } else home();
+    act2EnemyTouch(e, 60);
+  } else if (e.kind === "malpa") {
+    // Małpka skacze łukami: pauza, skok, lądowanie
+    const hop = Math.sin(e.phase * 2.6);
+    e.act2Fly = -Math.abs(hop) * 46;
+    if (dp < 460) {
+      const sp = (hop > 0 ? 315 : 18) * slowMul;
+      e.x += dx * sp * dt; e.y += dy * sp * .72 * dt;
+      e.facing = dx >= 0 ? 1 : -1;
+    } else home();
+    act2EnemyTouch(e, 58);
+  } else if (e.kind === "skorpion") {
+    // Skorpion zakopuje się, wynurza przy drużynie i żądli
+    e.act2State = e.act2State || "walk";
+    if (e.act2T <= 0) {
+      if (e.act2State === "walk") { e.act2State = "burrow"; e.act2T = 2.1; burst(e.x, e.y - 20, "#d9b878", 12); }
+      else if (e.act2State === "burrow") {
+        e.act2State = "surface"; e.act2T = 1;
+        burst(e.x, e.y - 30, "#d9b878", 18); comicFloater(e.x, e.y - 130, "🦂 ŻĄDŁO!");
+        if (dp < 120) { p.slowT = Math.max(p.slowT || 0, 1.6); }
+      } else { e.act2State = "walk"; e.act2T = 1.5; }
+    }
+    if (e.act2State === "burrow") {
+      e.alpha = .32;
+      if (dp < 560) { e.x += dx * 155 * slowMul * dt; e.y += dy * 112 * slowMul * dt; e.facing = dx >= 0 ? 1 : -1; }
+    } else {
+      e.alpha = 1;
+      if (dp < 430) { const sp = (e.act2State === "surface" ? 105 : 72) * slowMul; e.x += dx * sp * dt; e.y += dy * sp * .72 * dt; e.facing = dx >= 0 ? 1 : -1; }
+      else home();
+      act2EnemyTouch(e, 60, () => { p.slowT = Math.max(p.slowT || 0, 1.4); });
+    }
+  } else if (e.kind === "kromka") {
+    // Dzika kromka podskakuje i wyskakuje z tostera z hukiem
+    e.act2State = e.act2State || "hop";
+    if (e.act2State === "hop") {
+      e.act2Fly = -Math.abs(Math.sin(e.phase * 3.2)) * 30;
+      if (dp < 450) { e.x += dx * 108 * slowMul * dt; e.y += dy * 80 * slowMul * dt; e.facing = dx >= 0 ? 1 : -1; }
+      else home();
+      if (e.act2T <= 0 && dp < 340) { e.act2State = "warn"; e.act2T = .5; }
+      act2EnemyTouch(e, 56);
+    } else if (e.act2State === "warn") {
+      e.act2Rot = Math.sin(e.phase * 14) * .12;
+      if (e.act2T <= 0) { e.act2State = "pop"; e.act2T = .45; comicFloater(e.x, e.y - 140, "🍞 CHRUP!"); beep(520, .1, "square", .035); }
+    } else if (e.act2State === "pop") {
+      e.act2Fly = -Math.sin((1 - Math.max(0, e.act2T) / .45) * Math.PI) * 125;
+      e.act2Rot = (1 - Math.max(0, e.act2T) / .45) * TAU * (e.facing || 1);
+      if (e.act2T <= 0) {
+        e.act2State = "hop"; e.act2T = 2.6 + Math.random() * 1.4;
+        burst(e.x, e.y - 25, "#ffb347", 16); addShake(2.5);
+        if (Math.hypot(p.x - e.x, (p.y - e.y) * 1.4) < 98) { hurtPlayer(e.x); knockPlayer(e.x, e.y, 95); }
+      }
+    }
+  } else if (e.kind === "ognik") {
+    // Ognik przypraw trzyma dystans i rzuca gorące przyprawy
+    e.act2Fly = -34 + Math.sin(e.phase * 2.2) * 14;
+    if (dp < 470) {
+      const want = dp < 235 ? -1 : dp > 330 ? 1 : 0;
+      const orbit = Math.sin(e.phase * .9) * 70;
+      e.x += (dx * want * 105 - dy * orbit) * slowMul * dt;
+      e.y += (dy * want * 78 + dx * orbit * .6) * slowMul * dt;
+      e.facing = dx >= 0 ? 1 : -1;
+      if (e.act2T <= 0) {
+        e.act2T = 3.1 + Math.random() * 1.2;
+        addHazard({ kind: "bomb", source: "ognik", x: p.x, y: p.y, r: 96, delay: .95, dur: .35, color: "#ff8a5c" });
+        comicFloater(e.x, e.y - 150, "🔥 PRZYPRAWY!");
+      }
+    } else home();
+    act2EnemyTouch(e, 54);
+  } else if (e.kind === "meduza") {
+    // Meduza dryfuje, pulsuje i spowalnia dotykiem
+    e.act2Fly = -22 + Math.sin(e.phase * 1.8) * 16;
+    const drift = Math.sin(e.phase * 1.3) * 62;
+    if (dp < 470) {
+      e.x += (dx * 52 - dy * drift) * slowMul * dt;
+      e.y += (dy * 40 + dx * drift * .55) * slowMul * dt;
+      e.facing = dx >= 0 ? 1 : -1;
+      if (e.act2T <= 0) {
+        e.act2T = 3.6;
+        burst(e.x, e.y - 60, "#7a6cff", 18);
+        if (dp < 195) { p.slowT = Math.max(p.slowT || 0, 1.7); knockPlayer(e.x, e.y, 55); comicFloater(p.x, p.y - 150, "🪼 PULS MEDUZY!"); }
+      }
+    } else home();
+    act2EnemyTouch(e, 62, () => { p.slowT = Math.max(p.slowT || 0, 2); });
+  } else if (e.kind === "pingwin") {
+    // Pingwin ślizga się z bezwładnością po lodzie Arki
+    e.vx = e.vx || 0; e.vy = e.vy || 0;
+    if (dp < 500) { e.vx += dx * 300 * slowMul * dt; e.vy += dy * 220 * slowMul * dt; }
+    else { e.vx += (e.homeX - e.x) * .35 * dt; e.vy += (e.homeY - e.y) * .35 * dt; }
+    const fr = Math.pow(.42, dt); // mały opór: długi ślizg
+    e.vx *= fr; e.vy *= fr;
+    const sp = Math.hypot(e.vx, e.vy), max = 315;
+    if (sp > max) { e.vx *= max / sp; e.vy *= max / sp; }
+    e.x += e.vx * dt; e.y += e.vy * dt;
+    if (e.x < 110 || e.x > ZW - 110) e.vx *= -.72;
+    if (e.y < 340 || e.y > ZH - 80) e.vy *= -.72;
+    e.facing = e.vx >= 0 ? 1 : -1;
+    e.act2Rot = clamp(e.vx / 900, -.3, .3);
+    act2EnemyTouch(e, 60);
+  } else if (e.kind === "kluska") {
+    // Kluska bojowa wiruje i prycha parą z garnka
+    e.act2Rot = e.phase * 2.4;
+    if (dp < 460) {
+      e.x += dx * 82 * slowMul * dt; e.y += dy * 62 * slowMul * dt;
+      e.facing = dx >= 0 ? 1 : -1;
+      if (e.act2T <= 0 && dp > 120 && dp < 400) {
+        e.act2T = 3.3 + Math.random();
+        addHazard({ kind: "cone", source: "kluska", x: e.x, y: e.y - 55, angle: Math.atan2(dy, dx), r: 300, delay: .55, dur: .32, color: "#ffffff", effect: "gust" });
+        comicFloater(e.x, e.y - 150, "🍝 PARA!");
+      }
+    } else home();
+    act2EnemyTouch(e, 58);
+  }
+  e.x = clamp(e.x, 90, ZW - 90);
+  e.y = clamp(e.y, 320, ZH - 70);
+  return true;
+}
+/* ---------- Rysowanie poziomów Aktu II ---------- */
+function drawAct2LevelGround(time, visible) {
+  if (!state || state.act !== 2 || !ACT2_ZONE_IDS.includes(state.zoneId)) return;
+  const m = ensureAct2Mech(), def = ACT2_MECH_DEFS[state.zoneId] || {}, t = time / 1000;
+  const R = (seed) => { const v = Math.sin(seed * 127.1) * 43758.5453; return v - Math.floor(v); };
+  // Pulsujące pierścienie pod interaktywnymi obiektami
+  for (const prop of zone().props) {
+    if (!prop.act2Id || !visible(prop.x, prop.y)) continue;
+    const pulse = 1 + Math.sin(t * 3 + prop.x) * .1;
+    ctx.strokeStyle = "rgba(255,210,63,.65)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(prop.x, prop.y + 10, 52 * pulse, 17 * pulse, 0, 0, TAU); ctx.stroke();
+  }
+  if (state.zoneId === "port") {
+    // Pomost z desek + woda przy brzegu + kołyszące się łodzie
+    ctx.fillStyle = "rgba(70,130,170,.35)"; ctx.fillRect(0, 950, ZW, 150);
+    ctx.fillStyle = "#8a6a48";
+    for (let i = 0; i < 9; i++) ctx.fillRect(520 + i * 34, 545 + Math.sin(t * 2 + i) * 2, 30, 130);
+    ctx.strokeStyle = "rgba(190,235,255,.6)"; ctx.lineWidth = 2.4;
+    for (let i = 0; i < 26; i++) {
+      const wx = R(i + 901) * ZW, wy = 965 + R(i + 911) * 110;
+      if (!visible(wx, wy)) continue;
+      ctx.globalAlpha = .3 + .5 * Math.abs(Math.sin(t * 2 + i));
+      ctx.beginPath(); ctx.moveTo(wx - 26, wy); ctx.lineTo(wx + 26, wy); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.font = "54px serif"; ctx.textAlign = "center";
+    for (let i = 0; i < 3; i++) {
+      const bx = 420 + i * 760, by = 1015 + Math.sin(t * 1.6 + i * 2) * 7;
+      if (visible(bx, by)) ctx.fillText("⛵", bx, by);
+    }
+    // Dźwig: ramię i skrzynia na linie
+    const crane = zone().props.find((pr) => pr.act2Id === "portCrane");
+    if (crane && visible(crane.x, crane.y)) {
+      const lift = m.craneT > 0 ? Math.sin((2.4 - m.craneT) / 2.4 * Math.PI) : 0;
+      ctx.strokeStyle = "#5c4630"; ctx.lineWidth = 9; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(crane.x, crane.y - 40); ctx.lineTo(crane.x, crane.y - 230); ctx.lineTo(crane.x + 190, crane.y - 230); ctx.stroke();
+      ctx.lineWidth = 3; ctx.strokeStyle = "rgba(40,30,20,.8)";
+      const crateY = crane.y - 120 + lift * 105;
+      ctx.beginPath(); ctx.moveTo(crane.x + 175, crane.y - 230); ctx.lineTo(crane.x + 175, crateY - 34); ctx.stroke();
+      ctx.font = "58px serif"; ctx.textAlign = "center"; ctx.fillText("📦", crane.x + 175, crateY);
+    }
+  }
+  if (state.zoneId === "jungle") {
+    for (const r of def.lianas || []) {
+      ctx.fillStyle = "rgba(90,180,90,.13)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = "rgba(120,220,120,.5)"; ctx.lineWidth = 4;
+      for (let i = 0; i < 6; i++) {
+        const lx = r.x + 30 + i * (r.w - 60) / 5;
+        ctx.beginPath(); ctx.moveTo(lx, r.y - 130);
+        ctx.quadraticCurveTo(lx + Math.sin(t * 1.8 + i) * 26, r.y + 40, lx + Math.sin(t * 1.8 + i + 1) * 34, r.y + 120);
+        ctx.stroke();
+      }
+      ctx.font = "30px serif"; ctx.textAlign = "center";
+      ctx.fillText("🌿 liany: szybciej!", r.x + r.w / 2, r.y + 26);
+    }
+    for (const peel of m.peels) {
+      if (!visible(peel.x, peel.y)) continue;
+      ctx.globalAlpha = peel.cd > 0 ? .35 : 1;
+      ctx.font = "40px serif"; ctx.textAlign = "center";
+      ctx.fillText("🍌", peel.x, peel.y + Math.sin(t * 4 + peel.x) * 2);
+      ctx.globalAlpha = 1;
+    }
+    // Motyle dżungli
+    ctx.font = "24px serif"; ctx.textAlign = "center";
+    for (let i = 0; i < 8; i++) {
+      const bx = (R(i + 1001) * ZW + Math.sin(t * .9 + i * 2.4) * 90) % ZW;
+      const by = 480 + R(i + 1011) * 420 + Math.cos(t * 1.7 + i) * 26;
+      if (visible(bx, by)) ctx.fillText("🦋", bx, by);
+    }
+  }
+  if (state.zoneId === "desert") {
+    const o = def.oasis;
+    if (o) {
+      ctx.fillStyle = "rgba(90,190,230,.30)";
+      ctx.beginPath(); ctx.ellipse(o.x, o.y + 55, o.r, o.r * .4, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "rgba(190,240,255,.7)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(o.x, o.y + 55, o.r * (.82 + Math.sin(t * 2.4) * .05), o.r * .34, 0, 0, TAU); ctx.stroke();
+      ctx.font = "28px serif"; ctx.textAlign = "center"; ctx.fillText("💧 oaza leczy", o.x, o.y + 128);
+    }
+    for (const mir of m.mirages) {
+      if (!mir.active || !visible(mir.x, mir.y)) continue;
+      const shimmer = .35 + .25 * Math.sin(t * 6 + mir.x);
+      ctx.globalAlpha = shimmer;
+      ctx.fillStyle = "rgba(120,210,245,.55)";
+      ctx.beginPath(); ctx.ellipse(mir.x, mir.y + 26, 120, 34, 0, 0, TAU); ctx.fill();
+      ctx.font = "62px serif"; ctx.textAlign = "center";
+      ctx.fillText("🌴", mir.x - 55, mir.y + 18);
+      ctx.fillText("⛲", mir.x + 45, mir.y + 22);
+      ctx.globalAlpha = 1;
+    }
+    // Fale gorąca nad piaskiem
+    ctx.strokeStyle = "rgba(255,240,210,.35)"; ctx.lineWidth = 2;
+    for (let i = 0; i < 18; i++) {
+      const hx = R(i + 1101) * ZW, hy = 620 + R(i + 1111) * 380;
+      if (!visible(hx, hy)) continue;
+      ctx.beginPath();
+      ctx.moveTo(hx - 34, hy);
+      ctx.quadraticCurveTo(hx, hy - 12 - Math.sin(t * 5 + i) * 6, hx + 34, hy);
+      ctx.stroke();
+    }
+  }
+  if (state.zoneId === "toasttown") {
+    for (const lane of def.lanes || []) {
+      ctx.fillStyle = "rgba(60,48,38,.55)"; ctx.fillRect(0, lane.y - 46, ZW, 92);
+      ctx.fillStyle = "rgba(255,240,200,.75)";
+      for (let x = 30; x < ZW; x += 130) ctx.fillRect(x, lane.y - 4, 62, 8);
+    }
+    // Światła okien domów
+    for (let i = 0; i < 22; i++) {
+      const wx = 140 + i * 104, wy = 300 + (i % 3) * 46;
+      if (!visible(wx, wy)) continue;
+      ctx.fillStyle = `rgba(255,214,120,${.35 + .35 * Math.abs(Math.sin(t * 1.8 + i * 2.2))})`;
+      ctx.fillRect(wx, wy, 20, 26);
+    }
+  }
+  if (state.zoneId === "pineapple") {
+    for (const lv of def.lava || []) {
+      const glow = .55 + .2 * Math.sin(t * 3.4 + lv.x);
+      ctx.fillStyle = `rgba(255,110,50,${glow})`;
+      ctx.beginPath(); ctx.ellipse(lv.x, lv.y, lv.rx, lv.ry, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = "rgba(255,210,90,.8)";
+      for (let i = 0; i < 7; i++) {
+        const bx = lv.x + Math.sin(i * 2.7 + t) * lv.rx * .66;
+        const by = lv.y + Math.cos(i * 3.1 + t * 1.4) * lv.ry * .55;
+        ctx.beginPath(); ctx.arc(bx, by, 7 + Math.sin(t * 5 + i) * 3, 0, TAU); ctx.fill();
+      }
+      ctx.font = "28px serif"; ctx.textAlign = "center"; ctx.fillText("🔥 lawa przypraw", lv.x, lv.y - lv.ry - 12);
+    }
+    for (const g of m.geysers) {
+      if (!visible(g.x, g.y)) continue;
+      ctx.fillStyle = "rgba(120,90,70,.8)";
+      ctx.beginPath(); ctx.ellipse(g.x, g.y + 8, 58, 20, 0, 0, TAU); ctx.fill();
+      if (g.phase === "warn") {
+        ctx.strokeStyle = "rgba(255,93,143,.95)"; ctx.lineWidth = 4;
+        const pulse = 1 + Math.sin(t * 14) * .12;
+        ctx.beginPath(); ctx.ellipse(g.x, g.y + 6, 82 * pulse, 30 * pulse, 0, 0, TAU); ctx.stroke();
+        ctx.font = "34px serif"; ctx.textAlign = "center"; ctx.fillText("⚠️", g.x, g.y - 44);
+      }
+    }
+    // Iskry wulkanu
+    ctx.fillStyle = "rgba(255,170,90,.85)";
+    for (let i = 0; i < 24; i++) {
+      const ex = 1750 + Math.sin(i * 3.3 + t * .7) * 190;
+      const ey = 470 - ((R(i + 1201) * 340 + t * (26 + R(i) * 30)) % 360);
+      if (visible(ex, ey)) { ctx.beginPath(); ctx.arc(ex, ey, 2.6, 0, TAU); ctx.fill(); }
+    }
+  }
+  if (state.zoneId === "deep") {
+    for (const c of def.currents || []) {
+      ctx.fillStyle = c.dir > 0 ? "rgba(90,200,255,.12)" : "rgba(140,120,255,.12)";
+      ctx.fillRect(0, c.y, ZW, c.h);
+      ctx.strokeStyle = "rgba(190,240,255,.65)"; ctx.lineWidth = 4; ctx.lineCap = "round";
+      for (let i = 0; i < 16; i++) {
+        const ax = ((i * 173 + t * 190 * c.dir) % (ZW + 160) + ZW + 160) % (ZW + 160) - 80;
+        const ay = c.y + 30 + (i % 4) * (c.h - 55) / 3;
+        if (!visible(ax, ay)) continue;
+        ctx.beginPath();
+        ctx.moveTo(ax - c.dir * 34, ay); ctx.lineTo(ax + c.dir * 34, ay);
+        ctx.lineTo(ax + c.dir * 16, ay - 11); ctx.moveTo(ax + c.dir * 34, ay); ctx.lineTo(ax + c.dir * 16, ay + 11);
+        ctx.stroke();
+      }
+      ctx.font = "27px serif"; ctx.textAlign = "center";
+      ctx.fillText(c.dir > 0 ? "🌊 prąd → bonus prędkości" : "🌊 ← prąd: bonus prędkości", 1200, c.y + 30);
+    }
+    for (const b of m.bubbles) {
+      if (!visible(b.x, b.y)) continue;
+      ctx.strokeStyle = "rgba(190,240,255,.4)"; ctx.lineWidth = 2;
+      for (let i = 0; i < 5; i++) {
+        const by = b.y - ((t * 55 + i * 37 + b.phase * 30) % 170);
+        ctx.beginPath(); ctx.arc(b.x + Math.sin(t * 3 + i) * 14, by, 5 + i * 1.6, 0, TAU); ctx.stroke();
+      }
+      if (b.active) {
+        const bob = Math.sin(t * 3.2 + b.phase) * 8;
+        const g = ctx.createRadialGradient(b.x, b.y - 52 + bob, 4, b.x, b.y - 52 + bob, 62);
+        g.addColorStop(0, "rgba(160,230,255,.55)"); g.addColorStop(1, "rgba(160,230,255,0)");
+        ctx.fillStyle = g; ctx.fillRect(b.x - 62, b.y - 114 + bob, 124, 124);
+        ctx.font = "52px serif"; ctx.textAlign = "center"; ctx.fillText("🫧", b.x, b.y - 30 + bob);
+      }
+    }
+    // Plankton i sylwetki meduz w tle
+    ctx.fillStyle = "rgba(170,230,255,.7)";
+    for (let i = 0; i < 34; i++) {
+      const px2 = R(i + 1301) * ZW + Math.sin(t + i) * 22;
+      const py2 = 400 + R(i + 1311) * 600 + Math.cos(t * .8 + i) * 18;
+      if (visible(px2, py2)) { ctx.globalAlpha = .25 + .55 * Math.abs(Math.sin(t * 2 + i * 2.6)); ctx.beginPath(); ctx.arc(px2, py2, 2.4, 0, TAU); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+    ctx.font = "46px serif"; ctx.textAlign = "center";
+    for (let i = 0; i < 5; i++) {
+      const jx = (R(i + 1401) * ZW + Math.sin(t * .5 + i * 2) * 70) % ZW;
+      const jy = 420 + R(i + 1411) * 260 + Math.sin(t * 1.6 + i * 1.8) * 20;
+      if (visible(jx, jy)) { ctx.globalAlpha = .4; ctx.fillText("🪼", jx, jy); ctx.globalAlpha = 1; }
+    }
+  }
+  if (state.zoneId === "ark") {
+    // Lodowa tafla z rysami
+    ctx.strokeStyle = "rgba(220,245,255,.4)"; ctx.lineWidth = 2;
+    for (let i = 0; i < 26; i++) {
+      const ix = R(i + 1501) * ZW, iy = 560 + R(i + 1511) * 470;
+      if (!visible(ix, iy)) continue;
+      ctx.beginPath(); ctx.moveTo(ix - 60, iy);
+      ctx.lineTo(ix - 18, iy + Math.sin(i) * 12); ctx.lineTo(ix + 26, iy - 8); ctx.lineTo(ix + 66, iy + 10);
+      ctx.stroke();
+    }
+    for (const pd of def.puddles || []) {
+      const frozen = act2PuddleFrozen(pd);
+      ctx.fillStyle = frozen ? "rgba(200,240,255,.75)" : "rgba(80,150,210,.6)";
+      ctx.beginPath(); ctx.ellipse(pd.x, pd.y, pd.rx, pd.ry, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = frozen ? "rgba(255,255,255,.9)" : "rgba(170,225,255,.8)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(pd.x, pd.y, pd.rx * .86, pd.ry * .8, 0, 0, TAU); ctx.stroke();
+      if (frozen) {
+        ctx.strokeStyle = "rgba(120,190,235,.9)"; ctx.lineWidth = 2;
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath(); ctx.moveTo(pd.x + i * 42 - 26, pd.y + 8);
+          ctx.lineTo(pd.x + i * 42, pd.y - 12); ctx.lineTo(pd.x + i * 42 + 28, pd.y + 6); ctx.stroke();
+        }
+      }
+      ctx.font = "26px serif"; ctx.textAlign = "center";
+      ctx.fillText(frozen ? "🧊 zamrożona kałuża: ślisko!" : "💧 kałuża: wolniej…", pd.x, pd.y - pd.ry - 10);
+    }
+    // Zorza nad Arką
+    for (let band = 0; band < 3; band++) {
+      ctx.strokeStyle = `hsla(${150 + band * 45},90%,70%,.28)`; ctx.lineWidth = 20 - band * 5;
+      ctx.beginPath();
+      for (let x = 0; x <= ZW; x += 90) {
+        const y = 110 + band * 42 + Math.sin(x / 340 + t * .8 + band) * 34;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+  if (state.zoneId === "kitchen") {
+    for (const belt of def.belts || []) {
+      ctx.fillStyle = "rgba(70,58,48,.85)"; ctx.fillRect(belt.x, belt.y, belt.w, belt.h);
+      ctx.fillStyle = "rgba(255,200,110,.9)";
+      const dir = belt.dir * m.beltDir;
+      for (let i = 0; i < 24; i++) {
+        const cx = belt.x + ((i * 82 + t * 155 * dir) % belt.w + belt.w) % belt.w;
+        const cy = belt.y + belt.h / 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + dir * 20, cy); ctx.lineTo(cx - dir * 12, cy - 17); ctx.lineTo(cx - dir * 12, cy + 17);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.font = "27px serif"; ctx.textAlign = "center";
+      ctx.fillText(dir > 0 ? "🍲 taśma →" : "← taśma 🍲", belt.x + belt.w / 2, belt.y - 12);
+    }
+    // Wiszące garnki i chochle
+    ctx.font = "42px serif"; ctx.textAlign = "center";
+    for (let i = 0; i < 9; i++) {
+      const hx = 260 + i * 240, hy = 330 + Math.sin(t * 1.7 + i * 1.9) * 9;
+      if (!visible(hx, hy)) continue;
+      ctx.strokeStyle = "rgba(60,44,30,.7)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(hx, 240); ctx.lineTo(hx, hy - 34); ctx.stroke();
+      ctx.fillText(["🍲", "🥄", "🍳", "🫖"][i % 4], hx, hy);
+    }
+  }
+}
+function drawAct2LevelFx(time, visible) {
+  if (!state || state.act !== 2 || !ACT2_ZONE_IDS.includes(state.zoneId)) return;
+  const m = ensureAct2Mech(), t = time / 1000, p = state.player;
+  // Sekret: delikatny błysk, mocniejszy z bliska
+  const s = ACT2_SECRETS[state.zoneId];
+  if (s && !(state.act2.secretsFound || []).includes(s.id) && visible(s.x, s.y)) {
+    const d = Math.hypot(p.x - s.x, p.y - s.y);
+    const alpha = d < 300 ? .95 : .38 + .2 * Math.sin(t * 3);
+    ctx.globalAlpha = alpha;
+    const g = ctx.createRadialGradient(s.x, s.y - 36, 4, s.x, s.y - 36, 76);
+    g.addColorStop(0, "rgba(255,210,63,.55)"); g.addColorStop(1, "rgba(255,210,63,0)");
+    ctx.fillStyle = g; ctx.fillRect(s.x - 76, s.y - 112, 152, 152);
+    ctx.font = "46px serif"; ctx.textAlign = "center";
+    ctx.fillText(s.icon, s.x, s.y + Math.sin(t * 3.4) * 6);
+    if (d < 300) label(s.x, s.y - 86, "✨ sekret strefy");
+    ctx.globalAlpha = 1;
+  }
+  if (state.zoneId === "toasttown") {
+    for (const tr of m.toasters) {
+      if (!visible(tr.x, tr.y)) continue;
+      const bob = Math.abs(Math.sin(t * 9 + tr.x / 60)) * 5;
+      drawShadow(tr.x, tr.y + 34, 62);
+      ctx.font = "74px serif"; ctx.textAlign = "center";
+      ctx.save(); ctx.translate(tr.x, tr.y - bob); if (tr.dir < 0) ctx.scale(-1, 1);
+      ctx.fillText("🚗", 0, 26);
+      ctx.font = "44px serif"; ctx.fillText("🍞", -6, -34 - Math.abs(Math.sin(t * 6 + tr.x / 80)) * 12);
+      ctx.restore();
+      label(tr.x, tr.y - 86, "tosterowy ruch");
+    }
+  }
+  if (state.zoneId === "pineapple") {
+    for (const g of m.geysers) {
+      if (g.phase !== "erupt" || !visible(g.x, g.y)) continue;
+      const hgt = 190 + Math.sin(t * 22 + g.x) * 26;
+      const grad = ctx.createLinearGradient(g.x, g.y, g.x, g.y - hgt);
+      grad.addColorStop(0, "rgba(255,140,60,.85)"); grad.addColorStop(1, "rgba(255,220,150,.15)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(g.x - 34, g.y + 6);
+      ctx.quadraticCurveTo(g.x - 12, g.y - hgt * .6, g.x, g.y - hgt);
+      ctx.quadraticCurveTo(g.x + 12, g.y - hgt * .6, g.x + 34, g.y + 6);
+      ctx.closePath(); ctx.fill();
+      ctx.font = "40px serif"; ctx.textAlign = "center"; ctx.fillText("🌋", g.x, g.y - hgt - 8);
+    }
+    for (const c of m.coconuts) {
+      if (!visible(c.x, c.y)) continue;
+      ctx.fillStyle = "rgba(0,0,0,.4)";
+      ctx.beginPath(); ctx.ellipse(c.x, c.y + 8, c.phase === "warn" ? 30 + Math.sin(t * 12) * 6 : 40, 13, 0, 0, TAU); ctx.fill();
+      if (c.phase === "warn") {
+        ctx.strokeStyle = "rgba(255,93,143,.9)"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(c.x, c.y + 8, 52, 19, 0, 0, TAU); ctx.stroke();
+        ctx.font = "30px serif"; ctx.textAlign = "center"; ctx.fillText("⚠️🥥", c.x, c.y - 120);
+      } else if (c.phase === "fall") {
+        const k = 1 - Math.max(0, c.t) / .35;
+        ctx.font = "48px serif"; ctx.textAlign = "center";
+        ctx.fillText("🥥", c.x, c.y - 190 * (1 - k) - 10);
+      }
+    }
+  }
+  if (state.zoneId === "kitchen") {
+    for (const sp of m.steamPots) {
+      if (!visible(sp.x, sp.y)) continue;
+      ctx.font = "72px serif"; ctx.textAlign = "center";
+      ctx.fillText("🍲", sp.x, sp.y + 18);
+      if (sp.phase === "warn") {
+        ctx.strokeStyle = "rgba(255,93,143,.9)"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(sp.x, sp.y + 14, 92, 32, 0, 0, TAU); ctx.stroke();
+        ctx.font = "32px serif"; ctx.fillText("⚠️ para!", sp.x, sp.y - 74);
+      } else if (sp.phase === "jet") {
+        for (let i = 0; i < 6; i++) {
+          const u = (t * 1.8 + i / 6) % 1;
+          ctx.fillStyle = `rgba(250,250,255,${.5 * (1 - u)})`;
+          ctx.beginPath(); ctx.arc(sp.x + Math.sin(u * 9 + i) * 26, sp.y - 60 - u * 170, 18 + u * 42, 0, TAU); ctx.fill();
+        }
+      } else {
+        const u = (t * .5 + sp.x / 500) % 1;
+        ctx.fillStyle = `rgba(250,250,255,${.22 * (1 - u)})`;
+        ctx.beginPath(); ctx.arc(sp.x, sp.y - 66 - u * 80, 14 + u * 30, 0, TAU); ctx.fill();
+      }
+    }
+  }
+  if (state.zoneId === "desert" && m.storm.phase !== "calm") {
+    // Burza piaskowa: nakładka widoczności + smugi piasku (bez wpływu na ruch drużyny)
+    const k = m.storm.phase === "warn" ? .18 : .46;
+    ctx.fillStyle = `rgba(216,178,110,${k})`;
+    ctx.fillRect(cam.x - 40, cam.y - 40, view.w + 80, view.h + 80);
+    ctx.strokeStyle = `rgba(255,230,180,${k + .25})`; ctx.lineWidth = 3; ctx.lineCap = "round";
+    const speed = m.storm.phase === "warn" ? 260 : 720;
+    for (let i = 0; i < 42; i++) {
+      const sx = cam.x + ((i * 197 + t * speed * (1 + (i % 5) * .16)) % (view.w + 320)) - 160;
+      const sy = cam.y + ((i * 89) % Math.max(200, view.h)) + Math.sin(t * 7 + i) * 14;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 74 + (i % 4) * 22, sy - 9); ctx.stroke();
+    }
+    if (m.storm.phase === "storm") label(p.x, p.y - 190, "🏜️ burza piaskowa — trzymajcie się razem");
+  }
+}
+
 /* --- Animacja przejścia Akt I -> Akt II: mapa blaknie, atrament
        przepisów zalewa ją i układa w archipelag w pełnych kolorach --- */
 let actTransition = null;
@@ -6878,7 +8668,7 @@ function startAct2Transition() {
   state.mode = "actTransition";
   stopMapAnim(); $("#worldMap").hidden = true;
   $("#titleScreen").hidden = true; $("#pauseMenu").hidden = true; $("#hud").hidden = false;
-  if (!musicTimer) musicTimer = setInterval(musicTick, 230);
+  startMusicEngine();
   fanfare();
 }
 function skipActTransition() {
@@ -6974,7 +8764,7 @@ function enterAct2() {
   if (state.act === 2 && state.act2.started) { // kontynuacja Aktu II bez animacji
     state.mode = "playing";
     $("#titleScreen").hidden = true; $("#hud").hidden = false; $("#pauseMenu").hidden = true;
-    if (!musicTimer) musicTimer = setInterval(musicTick, 230);
+    startMusicEngine();
     travelTo(zoneById(state.zoneId) && zoneById(state.zoneId).act === 2 ? state.zoneId : "port", false, { instant: true });
     return true;
   }
@@ -7056,11 +8846,16 @@ window.__game = {
   // wersja 8.0
   CHARACTER_PROFILES, TRIAL_DEFS, defaultV8State, mergeV8State, serializeV8, ensureV8,
   useAllyPower, nextAllyPowerId, startBrainrotTrial, finishBrainrotTrial, triggerSahur, updateV8,
-  addHazard, damageEnemy, enemySpecialId, combatThreat, musicTick, codexStatus, speakSetka, stopSetkaVoice, renderSetka,
+  addHazard, damageEnemy, enemySpecialId, combatThreat, musicTick, MUSIC_TRACKS, COMBAT_MUSIC, MUSIC_INSTRUMENTS, startMusicEngine, applyMusicVolume, startMapMusic, stopMapMusic, codexStatus, speakSetka, stopSetkaVoice, renderSetka,
   SIGNATURE_VOICES, playSignatureVoice, applyHudSettings, toggleHud, settings, stopSignatureVoice, preloadSignatureVoices, collectPickup, updateNpcs, updateEnemies, movePlayer,
   // wersja 9.0 Akt II
   QUESTS2, ACT2_CHARS, act2CharState, act2Seals, act2Allies, act2Ally, act2Fight, act2Talk, act2Finale, winAct2,
   enterAct2, switchAct, act2Unlocked, defaultAct2State, mergeAct2State, serializeAct2, drawMapAnim, drawMapAnim2,
   MAP2_SHIP_ROUTE, startAct2Transition, finishActTransition, applySave, serializeState,
   get actTransition() { return actTransition; },
+  // poziomy Aktu II: sekrety, mechaniki, nowi wrogowie i zadania poboczne
+  ACT2_ZONE_IDS, ACT2_ENEMY_DEFS, ACT2_SECRETS, ACT2_MECH_DEFS, ACT2_LEVEL_NPCS,
+  updateAct2Levels, drawAct2LevelGround, drawAct2LevelFx, act2LevelInteract, act2LevelNpcTalk,
+  act2MoveSpeedMul, act2OnIce, act2OnFrozenPuddle, act2PuddleFrozen, updateAct2Enemy, act2CheckSecret,
+  get act2Mech() { return act2Mech; },
 };

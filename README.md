@@ -13,6 +13,12 @@ Raz na sto lat, dokładnie o północy pasterki, Matka Kura wybiera nowych **Str
 > Marcin: „To nie jest skrót”.  
 > Kaczka-GPS: „Przeliczam trasę… Watykan. To zupełny przypadek”.
 
+## Wersja 9.1 — rozbudowany Akt II i długa muzyka
+
+Muzyka w tle: każda z 20 stref ma własny długi utwór proceduralny (40–48 taktów, ok. 1,5–3 minuty pętli, progresja 8 akordów, frazy A/A′/B z losowymi ornamentami — pętla nigdy nie brzmi identycznie), własną instrumentację (port: akordeon+mandolina, dżungla: marimba, pustynia: flet, Miasto Tostów: pianino ragtime, wyspa: ukulele, głębiny: pad+dzwonki, arka: zimne smyczki, kuchnia: pozytywka; Akt I też zróżnicowany), crossfade między strefami, wydłużony motyw walki (32 takty) i muzyka map, głośność muzyki w pauzie.
+
+Poziomy Aktu II: każda strefa ma sekretny zakątek z nagrodą (8 sekretów, osiągnięcia), interaktywne obiekty, nowe zadanie poboczne z NPC, nowego wroga i mechanikę strefową — dźwig i dzwon w porcie, liany i skórki bananów w dżungli, burza piaskowa/oazy/miraże na pustyni, ruch uliczny tosterów i piekarnia w mieście, gejzery/lawa/kokosy na wyspie, prądy wodne i bąbelki w głębinach, śliski lód i zamrażane kałuże na arce, ruchome taśmy i garnki-parowe w kuchni.
+
 ## Wersja 9.0 — AKT II: Wielka Księga Smaków
 
 Po finale Aktu I świat zaczyna tracić **smak i kolor**: zupa smakuje jak woda, pierogi jak papier, a mapy blakną. **Frigo Camelo**, wielbłąd-lodówka i kapitan Arki, zamroził **Wielką Księgę Smaków**, bo wierzy, że tylko zamrożone smaki przetrwają Wielkie Zepsucie. Drużyna zbiera **6 Składników Legend** od nowych Strażników Smaku, odzyskuje Księgę i gotuje rzeczywistość od nowa w Kuchni Świata — z decyzją w finale (przywrócić smaki w pełni / oddać Frigo jedną stronę na wspomnienia).
