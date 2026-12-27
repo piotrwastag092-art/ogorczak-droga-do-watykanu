@@ -4497,12 +4497,67 @@ function draw(time, dt) {
       if (o.brainrotId === "tungtung") rot += Math.round(Math.sin(o.phase * 2.4)) * .05;
       if (o.brainrotId === "bombardiro") rot += Math.sin(time / 520 + o.phase) * .08;
       if (o.powerT > 0) rot += Math.sin(time / 70) * .045;
-      const stretchY = telegraph ? 1.14 : 1 - peck * .12;
+      let stretchY = telegraph ? 1.14 : 1 - peck * .12;
+      /* 8.3: charakterystyczne ruchy walki Rady (telegraph -> ruch) + machanie skrzydłami drobiu.
+         powerT = zapowiedź mocy, powerDashT = wypad; animacja tylko wizualna, balans bez zmian. */
+      const pDist = Math.hypot(state.player.x - o.x, state.player.y - o.y);
+      const aggressive = !dancing && o.stunT <= 0 && (o.powerT > 0 || o.powerDashT > 0 || charging || telegraph || pDist < 430);
+      let wingFlap = 0;
+      if (o.brainrotId && aggressive) {
+        const wind = o.powerT > 0 ? 1 - clamp(o.powerT / .85, 0, 1) : 0; // 0->1 w trakcie zapowiedzi
+        if (o.brainrotId === "tungtung") { // zamach kijem: odchył, potem stuknięcie w ziemię
+          rot += (o.facing || 1) * (wind < .7 ? -wind * .38 : .34 - (wind - .7) * 1.1);
+          wob += wind > .7 ? Math.sin((wind - .7) / .3 * Math.PI) * 10 : -wind * 8;
+          scaleX *= 1 + wind * .08;
+        } else if (o.brainrotId === "tralalero") { // podskoki w trampkach + wypad z gryzieniem
+          wob -= Math.abs(Math.sin(o.phase * 3.4)) * (o.powerDashT > 0 ? 34 : 20);
+          rot += (o.facing || 1) * (o.powerDashT > 0 ? .3 : Math.sin(o.phase * 3.4) * .1);
+          scaleX *= o.powerDashT > 0 ? 1.18 : 1;
+        } else if (o.brainrotId === "ballerina") { // pirouette: pełny obrót, tutu/espresso wiruje
+          const spin = o.powerT > 0 ? o.phase * 9 : o.phase * 4.2;
+          scaleX = .25 + Math.abs(Math.cos(spin)) * .95;
+          rot += Math.sin(spin) * .22; wob -= Math.abs(Math.sin(spin)) * 14;
+          if (Math.random() < .3) burst(o.x + Math.cos(spin) * 52 * s, o.y - 70 * s, "#f6c177", 1);
+        } else if (o.brainrotId === "cappuccino") { // dash/teleport: pochylenie, smuga, cięcie katan
+          rot += (o.facing || 1) * (o.powerT > 0 ? -.3 * wind : .42);
+          scaleX *= 1.22; stretchY *= .88;
+          if (Math.random() < .45) burst(o.x - (o.facing || 1) * 46 * s, o.y - 80 * s, "#e8dcc8", 1);
+        } else if (o.brainrotId === "patapim") { // drżenie, korzenie, zimna mgła
+          rot += Math.sin(time / 46) * .035 * (1 + wind * 2);
+          scaleX *= 1 + Math.sin(time / 300) * .05 + wind * .1; stretchY *= 1 + wind * .12;
+          if (Math.random() < .3) burst(o.x + (Math.random() - .5) * 130 * s, o.y - 26 * s, "#cfe8ff", 1);
+        } else if (o.brainrotId === "bombardiro") { // nurkowanie i zrzut jaj-bomb
+          const dive = o.powerT > 0 ? Math.sin(wind * Math.PI) : 0;
+          flyY += dive * 74; rot += (o.facing || 1) * dive * .34;
+          scaleX *= 1 + dive * .14;
+          if (wind > .55 && Math.random() < .4) burst(o.x, o.y + flyY - 60 * s, "#ff8a5c", 1);
+        }
+      } else if (!o.brainrotId && ["kura", "kaczka", "ges", "indyk"].includes(o.kind) && aggressive) {
+        // drób bije skrzydłami: szybkie trzepotanie, podskoki, pióra; silniej przy szarży/mocy
+        const power = charging || o.powerT > 0 || telegraph ? 1 : .62;
+        wingFlap = Math.sin(time / (charging ? 34 : 52) + o.phase * 3) * power;
+        scaleX *= 1 + Math.abs(wingFlap) * .34;          // skrzydła rozpostarte na boki
+        stretchY *= 1 - Math.abs(wingFlap) * .1;
+        wob -= Math.abs(wingFlap) * (o.kind === "indyk" ? 20 : 15); // podskok przy machnięciu
+        rot += wingFlap * .16;
+        if (Math.random() < .16 * power) featherBurst(o.x + (Math.random() < .5 ? -1 : 1) * 44 * s, o.y - 62 * s, 1);
+      }
       const brainImg = o.brainrotId ? images[BRAINROT[o.brainrotId].img] : null;
       const enemyAlpha = (o.alpha ?? 1) * (o.hurt > 0 ? .55 : 1) * (o.bossId === "tramGhost" ? .72 + Math.sin(time / 180) * .18 : 1);
       if ((o.kind === "indyk" && zone().boss === o) || o.bossId === "queenGoose") {
         ctx.strokeStyle = o.bossId ? "rgba(207,227,255,.7)" : "rgba(255,179,92,.75)"; ctx.lineWidth = 4 * s;
         for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(o.x, o.y - 70 * s); ctx.lineTo(o.x + i * 30 * s, o.y - (178 - Math.abs(i) * 14) * s); ctx.stroke(); }
+      }
+      if (wingFlap !== 0) { // łuki skrzydeł za sprite'em drobiu
+        ctx.save(); ctx.strokeStyle = "rgba(255,250,238,.85)"; ctx.lineWidth = 7 * s; ctx.lineCap = "round";
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          ctx.arc(o.x + side * 34 * s, o.y + wob - 58 * s, (52 + Math.abs(wingFlap) * 30) * s,
+            side > 0 ? -1.9 + wingFlap * .8 : Math.PI + 1.9 - wingFlap * .8,
+            side > 0 ? -.4 + wingFlap * .8 : Math.PI + .4 - wingFlap * .8, side < 0);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
       if (brainImg && imgReady(brainImg)) drawSpriteEx(brainImg, o.x, o.y + wob + flyY, 240 * s, o.facing || 1, enemyAlpha, rot, scaleX, stretchY);
       else if (o.brainrotId) { ctx.globalAlpha = enemyAlpha; ctx.font = `${110 * s}px serif`; ctx.textAlign = "center"; ctx.fillText(BRAINROT[o.brainrotId].emoji, o.x, o.y - 50 + wob + flyY); ctx.globalAlpha = 1; }
@@ -5117,14 +5172,59 @@ const SCALES = {
   square: [262, 349, 440, 523], basilica: [262, 330, 440, 659],
   village: [262, 330, 392, 494], lake: [220, 294, 370, 440], depot: [247, 294, 370, 440], gardens: [262, 349, 392, 587],
 };
+/* 8.3: dynamiczna muzyka — magiczny walc celesty w eksploracji (jak mapa, lżejszy,
+   tonacja strefy) + motyw walki (bębny/bas/szybkie ósemki), który płynnie wchodzi,
+   gdy wróg jest agresywny/blisko albo trwa walka z bossem/Radą, i schodzi po walce. */
+let combatIntensity = 0, combatTarget = 0;
+function combatThreat() {
+  if (!state || state.mode !== "playing" || state.overdrive.t > 0) return 0;
+  const p = state.player; let threat = 0;
+  for (const e of allEnemies()) {
+    if (!e.alive || e.stunT > 0) continue;
+    const dp = Math.hypot(p.x - e.x, p.y - e.y);
+    const bossy = e.brainrotId || e.bossId || (e.kind === "indyk" && zone().boss === e);
+    if (e.powerT > 0 || e.powerDashT > 0 || e.chargeT > 0 || e.telegraphT > 0) threat = Math.max(threat, 1);
+    else if (bossy && dp < 720) threat = Math.max(threat, .95);
+    else if (dp < 330) threat = Math.max(threat, .85);
+    else if (dp < 520) threat = Math.max(threat, .45);
+  }
+  return threat;
+}
+function drumHit(vol, low) { // miękki bęben bez trzasków: opadający sinus + krótki szumowy akcent przez filtr
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime;
+  const o = audioCtx.createOscillator(), gn = audioCtx.createGain();
+  o.type = "sine"; o.frequency.setValueAtTime(low ? 118 : 210, t0);
+  o.frequency.exponentialRampToValueAtTime(low ? 52 : 120, t0 + .16);
+  gn.gain.setValueAtTime(.0001, t0);
+  gn.gain.exponentialRampToValueAtTime(Math.max(vol, .0002), t0 + .012);
+  gn.gain.exponentialRampToValueAtTime(.0001, t0 + .2);
+  o.connect(gn).connect(audioCtx.destination); o.start(t0); o.stop(t0 + .22);
+}
 function musicTick() {
-  if (!settings.music || !state || state.mode === "title") return;
+  if (!settings.music || !state || state.mode === "title" || state.mode === "map") return;
+  ensureAudio(); if (!audioCtx) return;
+  combatTarget = combatThreat();
+  combatIntensity += (combatTarget - combatIntensity) * (combatTarget > combatIntensity ? .34 : .12);
+  if (combatIntensity < .02) combatIntensity = combatTarget === 0 ? 0 : combatIntensity;
   const scale = SCALES[state.zoneId] || SCALES.farm;
-  const note = scale[[0, 2, 1, 3, 2, 1, 2, 0][musicStep % 8]];
-  musicStep++;
+  const step = musicStep++;
   const wasSound = settings.sound; settings.sound = true;
-  beep(note, .55, "triangle", .018);
-  if (musicStep % 4 === 0) beep(note / 2, .9, "sine", .022);
+  // eksploracja: walc 3/4 celesty co drugi krok (krok = 230 ms), cichnie w walce
+  if (step % 2 === 0) {
+    const waltz = [0, 2, 1, 3, 2, 1, 2, 0, 3, 2, 1, 0][(step / 2) % 12];
+    const vol = .034 * (1 - combatIntensity * .75);
+    if (vol > .004) { mapTone(scale[waltz] * 2, 1.05, "sine", vol); mapTone(scale[waltz] * 4, .6, "sine", vol * .36); }
+    if ((step / 2) % 3 === 0) mapTone(scale[0] / 2, 1.3, "sine", .03 * (1 - combatIntensity * .5));
+  }
+  // walka: bębny na ćwierćnuty, bas ósemkowy, napięte staccato — głośność = intensywność
+  if (combatIntensity > .03) {
+    const ci = combatIntensity, root = scale[0] / 2;
+    if (step % 4 === 0) drumHit(.11 * ci, true);
+    if (step % 4 === 2) drumHit(.07 * ci, false);
+    if (step % 2 === 0) mapTone(root * [1, 1, 1.5, 1, 1, 1.189, 1.335, 1.5][(step / 2) % 8], .34, "triangle", .05 * ci);
+    if (step % 8 === 6) mapTone(scale[3] * 2, .22, "sawtooth", .016 * ci);
+  }
   settings.sound = wasSound;
 }
 
@@ -5221,7 +5321,7 @@ function startGame(continueSave) {
   applyAccessibility();
   updateHud(true);
   toast(save?.migrated ? "💾 Przeniesiono jajka i łyżki ze starego zapisu" : `✨ ${zone().name} · ${WEATHER_LABEL[state.weather.kind]}`);
-  if (!musicTimer) musicTimer = setInterval(musicTick, 460);
+  if (!musicTimer) musicTimer = setInterval(musicTick, 230);
 }
 function togglePause(force) {
   if (!state || state.mode === "title") return;
@@ -5463,6 +5563,6 @@ window.__game = {
   // wersja 8.0
   CHARACTER_PROFILES, TRIAL_DEFS, defaultV8State, mergeV8State, serializeV8, ensureV8,
   useAllyPower, nextAllyPowerId, startBrainrotTrial, finishBrainrotTrial, triggerSahur, updateV8,
-  addHazard, damageEnemy, enemySpecialId, codexStatus, speakSetka, stopSetkaVoice, renderSetka,
+  addHazard, damageEnemy, enemySpecialId, combatThreat, musicTick, codexStatus, speakSetka, stopSetkaVoice, renderSetka,
   SIGNATURE_VOICES, playSignatureVoice, stopSignatureVoice, preloadSignatureVoices, collectPickup, updateNpcs, updateEnemies, movePlayer,
 };
