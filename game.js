@@ -16,6 +16,7 @@ const heroEl = document.querySelector("#heroName");
 const spoonsEl = document.querySelector("#spoons");
 const eggsEl = document.querySelector("#eggs");
 const livesEl = document.querySelector("#lives");
+const questEl = document.querySelector("#quest");
 const progressBar = document.querySelector("#progressBar");
 const captionEl = document.querySelector("#caption");
 const overlay = document.querySelector("#overlay");
@@ -30,8 +31,13 @@ const SAVE_KEY = "ogorczak-droga-do-watykanu-save-v1";
 
 const images = {
   ogorczak: loadImage("assets/ogorczak.png"),
-  piotr: loadImage("assets/piotr.jpg"),
-  marcin: loadImage("assets/marcin.jpg"),
+  piotr: loadImage("assets/piotr-sprite.png"),
+  marcin: loadImage("assets/marcin-sprite.png"),
+  lucyfer: loadImage("assets/lucyfer.png"),
+  farm: loadImage("assets/bg-kurnik.jpg"),
+  market: loadImage("assets/bg-supermarket.jpg"),
+  moon: loadImage("assets/bg-ksiezyc.jpg"),
+  vatican: loadImage("assets/bg-watykan.jpg"),
 };
 
 function loadImage(src) {
@@ -84,7 +90,8 @@ const CHAPTERS = [
     width: 3500,
     gravity: 1750,
     introTitle: "Rozdział 1: Kurnik o świcie",
-    intro: "Ogórczak budzi się w kurniku z biletem tramwajowym w dziobie. Piotr twierdzi, że zna skrót do Watykanu. Marcin twierdzi, że to zdanie nigdy nie kończy się dobrze. Znajdź pierwszą Łyżkę Legendy i dotrzyj do lodówkowego tramwaju.",
+    intro: "PROLOG. Raz na sto lat, dokładnie o północy pasterki, Matka Kura wybiera nowych Strażników Skrótów — tych, którzy pilnują dróg między miejscami, które nie powinny się łączyć. Dziś w nocy ktoś ukradł Ziarno Północy, a bez niego północ nigdy nie nadejdzie. Kot Lucyfer, najstarszy Strażnik, wysyła Ogórczakowi bilet i trzy zadania. Piotr twierdzi, że zna skrót, bo Lucyfer pokazał mu go we śnie. Marcin twierdzi, że to zdanie nigdy nie kończy się dobrze. Znajdź pierwszą Łyżkę Legendy — klucz do Drzwi Północy — i dotrzyj do lodówkowego tramwaju, zanim kury z kurnika doniosą o was boss-indykowi.",
+    objective: "Cel: znajdź 1. Łyżkę Legendy i dotrzyj do lodówkowego tramwaju. Lucyfer czeka przy kurniku.",
     goalLabel: "Lodówkowy tramwaj",
     goalX: 3260,
     platforms: [
@@ -105,9 +112,10 @@ const CHAPTERS = [
     pickups: [
       C(410, 325, "egg"), C(690, 245, "egg"), C(1025, 313, "egg"),
       C(1325, 235, "pierogi"), C(1690, 309, "egg"), C(1990, 223, "egg"),
-      C(2565, 205, "spoon"), C(2870, 301, "egg"), C(3115, 225, "heart"),
+      C(2565, 205, "spoon"), C(2870, 301, "egg"), C(3115, 225, "heart"), C(1690, 430, "note"),
     ],
     npcs: [
+      { x: 300, y: 470, emoji: "🐈‍⬛", kind: "lucyfer", name: "Lucyfer", lines: ["Lucyfer: „Jestem Lucyfer. Strażnik Skrótów. Tak, kot. Nie, nie tłumaczę się”.", "Lucyfer: „Ukradziono Ziarno Północy. Bez niego pasterka nigdy się nie zacznie, a świat utknie w wieczorze”.", "Lucyfer: „Trzy Łyżki Legendy otwierają Drzwi Północy. Pierwsza jest w tym kurniku. Idźcie. Ja będę waszym cieniem”.", "Marcin: „Kot mówi”. Piotr: „Wiedziałem”. Lucyfer: „Nie wiedziałeś, Piotrku”."] },
       { x: 520, y: 470, emoji: "🦆", name: "Kaczka-GPS", text: "Kaczka-GPS: „Przeliczam trasę… kurnik, supermarket, Księżyc, Watykan. To zupełny przypadek”." },
       { x: 2050, y: 470, emoji: "🐓", name: "Kogut", text: "Kogut: „Łyżka Legendy leży wysoko. Ogórczak skacze podwójnie, gdyby ktoś pytał”." },
     ],
@@ -120,7 +128,8 @@ const CHAPTERS = [
     width: 3900,
     gravity: 1750,
     introTitle: "Rozdział 2: Supermarket",
-    intro: "Lodówkowy tramwaj zatrzymuje się w supermarkecie. Gęś-kontrolerka żąda biletu, którego Marcin oczywiście zgubił. Znajdź bilet, pokaż go gęsi i zdobądź drugą Łyżkę Legendy z najwyższej półki.",
+    intro: "Lodówkowy tramwaj nie jedzie ulicami — jedzie skrótami, a każdy skrót ma swoją strażniczkę. W supermarkecie rządzi Gęś-kontrolerka: bez biletu nikt nie przejdzie dalej, nawet ratownicy północy. Marcin oczywiście zgubił bilet. Lucyfer twierdzi, że gęś nie jest zła — ona po prostu pilnuje reguł, bo raz, dawno temu, przepuściła kogoś bez biletu. Tym kimś był boss-indyk. Znajdź bilet, okaż gęsi szacunek i zdobądź drugą Łyżkę Legendy z najwyższej półki.",
+    objective: "Cel: odzyskaj bilet Marcina, pokaż go Gęsi-kontrolerce i zdobądź 2. Łyżkę Legendy.",
     goalLabel: "Portal w lodówce",
     goalX: 3660,
     platforms: [
@@ -146,9 +155,10 @@ const CHAPTERS = [
     pickups: [
       C(390, 320, "egg"), C(735, 235, "egg"), C(1115, 308, "ticket"),
       C(1485, 219, "egg"), C(1875, 302, "pierogi"), C(2240, 215, "egg"),
-      C(2645, 300, "egg"), C(3005, 205, "spoon"), C(3385, 296, "heart"),
+      C(2645, 300, "egg"), C(3005, 205, "spoon"), C(3385, 296, "heart"), C(1875, 430, "note"),
     ],
     npcs: [
+      { x: 300, y: 470, emoji: "🐈‍⬛", kind: "lucyfer", name: "Lucyfer", lines: ["Lucyfer: „Gęś-kontrolerka kiedyś przepuściła boss-indyka bez biletu. Od stu lat próbuje to naprawić”.", "Lucyfer: „Nie walczcie z nią. Pokażcie bilet i okażcie szacunek. Strażnicy reguł też mają serca”."] },
       { x: 470, y: 470, emoji: "🦆", name: "Kaczka-GPS", text: "Kaczka-GPS: „Bilet jest na półce z jajkami. Marcin, nie patrz tak na mnie”." },
       { x: 2320, y: 470, emoji: "🪿", name: "Gęś-kontrolerka", text: "Gęś-kontrolerka: „Bileciki do kontroli. Łyżka jest ważna do północy”." },
     ],
@@ -162,7 +172,8 @@ const CHAPTERS = [
     width: 3800,
     gravity: 1280,
     introTitle: "Rozdział 3: Pierogowy Księżyc",
-    intro: "Portal w lodówce wyrzuca drużynę na Księżyc zrobiony z pierogów. Boss-indyk ukradł trzecią Łyżkę Legendy i żąda ziarna. Piotr nie ma ziarna. Marcin ma panikę. Ogórczak ma plan: skakać bossowi na głowę.",
+    intro: "Portal w lodówce wyrzuca drużynę na Pierogowy Księżyc — miejsce, gdzie skróty się kończą, a zaczyna cisza. Tu ukrył się boss-indyk z Ziarnem Północy i trzecią Łyżką Legendy. Nie chce władzy. Chce, żeby północ nigdy nie nadeszła, bo o północy Matka Kura wybierze nowych Strażników, a on — po stu latach służby — boi się, że zostanie zapomniany. Lucyfer zna ten strach. Sam stracił kiedyś swoje miejsce. Ale strach nie usprawiedliwia kradzieży czasu. Odbierz trzecią Łyżkę. Skacz bossowi na głowę — czasem rozmowa potrzebuje akcentu.",
+    objective: "Cel: pokonaj boss-indyka (3 trafienia) i odbierz 3. Łyżkę Legendy oraz Ziarno Północy.",
     goalLabel: "Rakieta z lodówki",
     goalX: 3560,
     platforms: [
@@ -188,9 +199,11 @@ const CHAPTERS = [
     pickups: [
       C(395, 312, "egg"), C(710, 210, "egg"), C(1065, 296, "pierogi"),
       C(1415, 192, "egg"), C(1770, 290, "egg"), C(2115, 190, "heart"),
-      C(2485, 284, "egg"), C(2810, 196, "egg"),
+      C(2485, 284, "egg"), C(2810, 196, "egg"), C(1770, 430, "note"),
     ],
     npcs: [
+      { x: 300, y: 470, emoji: "🐈‍⬛", kind: "lucyfer", name: "Lucyfer", lines: ["Lucyfer: „Boss-indyk nie jest potworem. Jest starym strażnikiem, który boi się zapomnienia”.", "Lucyfer: „Rozumiem go lepiej, niż chciałbym. Ale północ należy do wszystkich. Odbierzcie Łyżkę”."] },
+      { x: 300, y: 470, emoji: "🐈‍⬛", kind: "lucyfer", name: "Lucyfer", lines: ["Lucyfer: „Trzy Łyżki macie. Zostaje serce Strażnika”.", "Lucyfer: „Moja zawieszka to czwarta łyżeczka. Nosiłem ją sto lat. Dziś oddam ją Drzwiom Północy”.", "Marcin: „Lucyfer…”. Lucyfer: „Nie płacz, Marcin. Koty nie lubią mokrych pożegnań. Idziemy”."] },
       { x: 560, y: 470, emoji: "🦆", name: "Kaczka-GPS", text: "Kaczka-GPS: „Grawitacja jest tu mniejsza. Panika Marcina niestety nie”." },
       { x: 2920, y: 470, emoji: "🦃", name: "Boss-indyk", text: "Boss-indyk: „Oddajcie ziarno!”. Piotr: „Nie mamy ziarna. Mamy łyżkę”." },
     ],
@@ -203,7 +216,8 @@ const CHAPTERS = [
     width: 3300,
     gravity: 1750,
     introTitle: "Rozdział 4: Watykan",
-    intro: "Drużyna ląduje na Placu Świętego Piotra tuż przed pasterką. Z trzema Łyżkami Legendy mogą otworzyć drzwi bazyliki. Zostaje tylko jedno pytanie: dlaczego papież gdacze?",
+    intro: "Plac Świętego Piotra, tuż przed pasterką. Drzwi Północy są ukryte w bazylice, a otworzą je tylko trzy Łyżki Legendy włożone jednocześnie — i serce Strażnika, który odda coś własnego. Lucyfer milczy. Na jego obroży od stu lat wisi mała złota łyżeczka. Piotr wreszcie rozumie swój sen. Marcin po raz pierwszy nie panikuje. Ogórczak poprawia dziób. Z bazyliki dobiega uroczyste gdakanie: Matka Kura już czeka. Czas oddać północ światu.",
+    objective: "Cel: dotrzyj do bazyliki z trzema Łyżkami. Lucyfer ma ostatnie zadanie.",
     goalLabel: "Bazylika św. Piotra",
     goalX: 3020,
     platforms: [
@@ -226,7 +240,7 @@ const CHAPTERS = [
     pickups: [
       C(435, 316, "egg"), C(800, 228, "egg"), C(1195, 304, "pierogi"),
       C(1565, 214, "egg"), C(1955, 300, "egg"), C(2325, 210, "heart"),
-      C(2685, 300, "egg"),
+      C(2685, 300, "egg"), C(1955, 430, "note"),
     ],
     npcs: [
       { x: 560, y: 470, emoji: "🦆", name: "Kaczka-GPS", text: "Kaczka-GPS: „Przystanek Watykan. Nadal zupełny przypadek”." },
@@ -394,7 +408,7 @@ function winGame() {
   overlay.hidden = false;
   overlay.querySelector(".overlay-kicker").textContent = "PASTERKA · BAZYLIKA ŚW. PIOTRA";
   overlayTitle.textContent = "Papież był kurą 🐔";
-  overlayText.textContent = `Ogórczak, Piotr i Marcin dotarli na pasterkę. Zebrane jajka: ${state.eggs}. Piotr: „Wiedziałem”. Marcin: „NIE WIEDZIAŁEŚ!”. Ogórczak gdacze razem z chórem drobiu.`;
+  overlayText.textContent = `Trzy Łyżki Legendy obróciły się w Drzwiach Północy, a Lucyfer oddał swoją złotą zawieszkę — serce Strażnika. Ziarno Północy wróciło na miejsce i zegar wreszcie wybił północ. W bazylice, wśród świateł pasterki, Matka Kura — papież-kura — wybrała nowych Strażników Skrótów: Ogórczaka, Piotra i Marcina. Boss-indyk dostał przebaczenie i ciepły kurnik. Gęś-kontrolerka dostała kwiaty. A Lucyfer? Lucyfer został. Bo dom to nie miejsce. Dom to drużyna. Zebrane jajka: ${state.eggs}. Piotr: „Wiedziałem”. Marcin: „NIE WIEDZIAŁEŚ!”. Lucyfer: „Wiedział. Tylko trochę”.`;
   startButton.textContent = "↻ Zagraj od nowa";
   newGameButton.hidden = true;
   burst(state.player.x + 30, state.player.y, ["🪶", "✨", "🐔", "🥄"], 52);
@@ -492,7 +506,7 @@ function nextDialogue() {
   const text = state.dialogueQueue.shift();
   if (!text) return;
   setCaption(text);
-  state.dialogueTimer = 3.2;
+  state.dialogueTimer = Math.max(3.2, Math.min(6.5, text.length / 28));
 }
 
 function setCaption(text) {
@@ -691,6 +705,15 @@ function updatePickups() {
       state.hasTicket = true;
       queueDialogue("🎟️ Znalazłeś bilet Marcina! Pokaż go gęsi-kontrolerce.");
       fanfare();
+    } else if (pickup.kind === "note") {
+      const lore = [
+        "🪶 Notatka Lucyfera: „Skrót to nie oszustwo. To obietnica, że istnieje krótsza droga do domu”.",
+        "🪶 Notatka Lucyfera: „Gęś liczy bilety, bo boi się liczyć lata. Bądźcie dla niej mili”.",
+        "🪶 Notatka Lucyfera: „Boss-indyk co noc patrzy na Ziemię. Tęskni za kurnikiem, z którego go wygnano”.",
+        "🪶 Notatka Lucyfera: „Jeśli to czytasz, znaczy, że doszliśmy razem dalej, niż ktokolwiek wierzył. Dziękuję”.",
+      ][state.chapterIndex];
+      queueDialogue(lore);
+      beep(740, 0.14, "sine");
     } else if (pickup.kind === "spoon") {
       state.spoons = Math.min(3, state.spoons + 1);
       queueDialogue(`🥄 Łyżka Legendy ${state.spoons}/3 zdobyta!`);
@@ -702,7 +725,7 @@ function updatePickups() {
 }
 
 function pickupEmoji(kind) {
-  return { egg: "🥚", pierogi: "🥟", heart: "❤️", ticket: "🎟️", spoon: "🥄" }[kind] || "✨";
+  return { egg: "🥚", pierogi: "🥟", heart: "❤️", ticket: "🎟️", spoon: "🥄", note: "🪶" }[kind] || "✨";
 }
 
 function updateNpcs() {
@@ -710,7 +733,8 @@ function updateNpcs() {
     if (state.seenNpcs.has(npc.name)) continue;
     if (Math.abs(state.player.x - npc.x) < 120) {
       state.seenNpcs.add(npc.name);
-      queueDialogue(npc.text);
+      if (npc.lines) npc.lines.forEach((line) => queueDialogue(line));
+      else queueDialogue(npc.text);
     }
   }
 }
@@ -784,6 +808,7 @@ function updateHud() {
   spoonsEl.textContent = `🥄 ${state.spoons}/3`;
   eggsEl.textContent = `🥚 ${state.eggs}`;
   livesEl.textContent = "❤️".repeat(Math.max(0, state.lives)) || "💀";
+  if (questEl) questEl.textContent = state.chapter.objective || "";
   progressBar.style.width = `${Math.min(100, (state.player.x / state.chapter.goalX) * 100)}%`;
 }
 
@@ -849,6 +874,32 @@ function themeColors() {
 }
 
 function drawBackground(time) {
+  const image = images[state.chapter.theme];
+  if (image && image.complete && image.naturalWidth) {
+    const scale = H / image.naturalHeight;
+    const w = image.naturalWidth * scale;
+    let offset = -(state.cameraX * 0.25) % w;
+    if (offset > 0) offset -= w;
+    for (let x = offset; x < W; x += w) ctx.drawImage(image, x, 0, w, H);
+    const shade = ctx.createLinearGradient(0, 0, 0, H);
+    shade.addColorStop(0, "rgba(5,8,20,0.18)");
+    shade.addColorStop(0.55, "rgba(5,8,20,0.05)");
+    shade.addColorStop(1, "rgba(5,8,20,0.42)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, W, H);
+    // mgła / światło
+    ctx.save();
+    ctx.globalAlpha = 0.10;
+    ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < 5; i += 1) {
+      const fx = ((i * 260 - state.cameraX * 0.12 - time / 90) % (W + 320) + W + 320) % (W + 320) - 160;
+      ctx.beginPath();
+      ctx.ellipse(fx, 430 + (i % 3) * 26, 190, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
   const colors = themeColors();
   const gradient = ctx.createLinearGradient(0, 0, 0, H);
   gradient.addColorStop(0, colors[0]);
@@ -856,23 +907,6 @@ function drawBackground(time) {
   gradient.addColorStop(1, colors[2]);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
-
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = "58px serif";
-  ctx.fillText(state.chapter.theme === "farm" ? "☀️" : "🌕", 858, 72);
-
-  if (state.chapter.theme !== "farm") {
-    ctx.fillStyle = "rgba(255,255,255,0.85)";
-    for (let i = 0; i < 70; i += 1) {
-      const x = (i * 137 - state.cameraX * 0.08) % W;
-      const y = 24 + ((i * 61) % 210);
-      ctx.globalAlpha = 0.35 + ((i * 17) % 60) / 100;
-      ctx.fillRect((x + W) % W, y, 2.5, 2.5);
-    }
-    ctx.globalAlpha = 1;
-  }
-
   drawParallaxLayer(0.18, 300, colors[3], 0.38, time);
   drawParallaxLayer(0.42, 365, colors[3], 0.62, time);
 }
@@ -946,8 +980,13 @@ function drawPlatforms() {
       marble: ["#f4f1de", "#6d597a"],
       moving: ["#52e6ff", "#355070"],
     }[platform.type] || ["#7fb069", "#5b3a29"];
-    roundRect(platform.x, platform.y, platform.w, platform.h, 10, colors[1], "rgba(0,0,0,0.28)", 2);
-    roundRect(platform.x, platform.y, platform.w, Math.min(16, platform.h), 8, colors[0], null, 0);
+    const grad = ctx.createLinearGradient(0, platform.y, 0, platform.y + platform.h);
+    grad.addColorStop(0, colors[0]);
+    grad.addColorStop(0.25, colors[1]);
+    grad.addColorStop(1, "rgba(10,10,18,0.92)");
+    roundRect(platform.x, platform.y, platform.w, platform.h, 10, grad, "rgba(0,0,0,0.45)", 2);
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.fillRect(platform.x + 6, platform.y + 2, platform.w - 12, 3);
     ctx.fillStyle = "rgba(255,255,255,0.2)";
     for (let x = platform.x + 18; x < platform.x + platform.w - 10; x += 54) {
       ctx.fillRect(x, platform.y + 24, 24, 4);
@@ -999,8 +1038,19 @@ function drawNpcs(time) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const npc of state.chapter.npcs || []) {
-    ctx.font = "58px serif";
-    ctx.fillText(npc.emoji, npc.x, npc.y - 34 + Math.sin(time / 320 + npc.x) * 3);
+    if (npc.kind === "lucyfer" && images.lucyfer.complete && images.lucyfer.naturalWidth) {
+      const hgt = 96;
+      const wid = hgt * (images.lucyfer.naturalWidth / images.lucyfer.naturalHeight);
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath(); ctx.ellipse(npc.x, npc.y + 2, 34, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.shadowColor = "rgba(255,180,60,0.55)"; ctx.shadowBlur = 18;
+      ctx.drawImage(images.lucyfer, npc.x - wid / 2, npc.y - hgt + Math.sin(time / 420) * 2, wid, hgt);
+      ctx.restore();
+    } else {
+      ctx.font = "58px serif";
+      ctx.fillText(npc.emoji, npc.x, npc.y - 34 + Math.sin(time / 320 + npc.x) * 3);
+    }
     ctx.font = "800 13px system-ui, sans-serif";
     ctx.fillStyle = "rgba(10,10,25,0.72)";
     const width = ctx.measureText(npc.name).width + 18;
@@ -1052,7 +1102,7 @@ function drawEnemies(time) {
     ctx.translate(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2 + Math.sin(enemy.phase) * 3);
     ctx.scale(enemy.dir, 1);
     if (enemy.hurtTimer > 0) ctx.globalAlpha = 0.55;
-    ctx.font = `${enemy.kind === "turkey" ? 96 : 58}px serif`;
+    ctx.font = `${enemy.kind === "turkey" ? 108 : 66}px serif`;
     ctx.shadowColor = "rgba(0,0,0,0.3)";
     ctx.shadowBlur = 8;
     ctx.shadowOffsetY = 5;
@@ -1084,51 +1134,56 @@ function drawTeam(time) {
     if (snapshot) drawHero(heroIndex, snapshot.x, snapshot.y, snapshot.facing, time, 0.82);
   });
   drawHero(state.heroIndex, state.player.x, state.player.y, state.player.facing, time, 1);
+  // Lucyfer podąża za drużyną jako cień Strażnika
+  const catSnap = state.trail[Math.min(state.trail.length - 1, 58)];
+  if (catSnap && images.lucyfer.complete && images.lucyfer.naturalWidth) {
+    const hgt = 62;
+    const wid = hgt * (images.lucyfer.naturalWidth / images.lucyfer.naturalHeight);
+    ctx.save();
+    ctx.translate(catSnap.x + 23, catSnap.y + 84);
+    ctx.scale(catSnap.facing, 1);
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath(); ctx.ellipse(0, 3, 26, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowColor = "rgba(255,180,60,0.5)"; ctx.shadowBlur = 14;
+    ctx.drawImage(images.lucyfer, -wid / 2, -hgt + Math.abs(Math.sin(time / 160)) * -3, wid, hgt);
+    ctx.restore();
+  }
 }
 
 function drawHero(heroIndex, x, y, facing, time, scale) {
   const current = HEROES[heroIndex];
+  const isLeader = heroIndex === state.heroIndex;
+  const speed = isLeader ? Math.abs(state.player.vx) : 160;
+  const moving = speed > 30;
+  const bob = moving ? Math.abs(Math.sin(time / 95 + heroIndex * 2)) * -6 : Math.sin(time / 420 + heroIndex) * 2;
+  const tilt = moving ? Math.min(0.10, speed / 5200) : 0;
   ctx.save();
   ctx.translate(x + 23, y + 84);
   ctx.scale(facing * scale, scale);
-  if (state.player.invulnerable > 0 && heroIndex === state.heroIndex && Math.floor(time / 90) % 2 === 0) ctx.globalAlpha = 0.45;
-
-  ctx.fillStyle = "rgba(0,0,0,0.24)";
+  ctx.rotate(tilt);
+  if (state.player.invulnerable > 0 && isLeader && Math.floor(time / 90) % 2 === 0) ctx.globalAlpha = 0.45;
+  ctx.fillStyle = "rgba(0,0,0,0.38)";
   ctx.beginPath();
-  ctx.ellipse(0, 3, 34, 9, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 4, 36, 9, 0, 0, Math.PI * 2);
   ctx.fill();
-
-  if (current.id === "ogorczak") {
-    const image = images.ogorczak;
-    if (image.complete && image.naturalWidth) {
-      const height = 112;
-      const width = height * (image.naturalWidth / image.naturalHeight);
-      ctx.drawImage(image, -width / 2, -height, width, height);
-    } else {
-      ctx.font = "82px serif"; ctx.textAlign = "center"; ctx.fillText("🥒", 0, -42);
-    }
-  } else {
-    const image = images[current.id];
-    ctx.fillStyle = current.id === "piotr" ? "#666" : "#2878ff";
-    roundRect(-25, -48, 50, 50, 17, ctx.fillStyle, "#25213f", 3);
+  const image = images[current.id];
+  if (image && image.complete && image.naturalWidth) {
+    const height = current.id === "ogorczak" ? 118 : 126;
+    const width = height * (image.naturalWidth / image.naturalHeight);
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(0, -66, 27, 0, Math.PI * 2);
-    ctx.clip();
-    if (image.complete && image.naturalWidth) ctx.drawImage(image, -27, -93, 54, 54);
-    else { ctx.fillStyle = "#f2c29b"; ctx.fillRect(-27, -93, 54, 54); }
+    ctx.shadowColor = "rgba(0,0,0,0.45)";
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 5;
+    ctx.drawImage(image, -width / 2, -height + bob, width, height);
     ctx.restore();
-    ctx.beginPath();
-    ctx.arc(0, -66, 27, 0, Math.PI * 2);
-    ctx.strokeStyle = current.color;
-    ctx.lineWidth = 4;
-    ctx.stroke();
+  } else {
+    ctx.font = "82px serif"; ctx.textAlign = "center"; ctx.fillText("🥒", 0, -42);
   }
-
-  if (heroIndex === state.heroIndex) {
-    ctx.font = "22px serif";
+  if (isLeader) {
+    ctx.font = "20px serif";
     ctx.textAlign = "center";
-    ctx.fillText("▼", 0, -122 + Math.sin(time / 220) * 4);
+    ctx.fillStyle = "#ffd23f";
+    ctx.fillText("▼", 0, -140 + Math.sin(time / 220) * 4);
   }
   ctx.restore();
 }
@@ -1219,6 +1274,11 @@ window.addEventListener("keydown", (event) => {
   }
   if (!event.repeat && (key === "shift" || key === "x")) useAbility();
   if (!event.repeat && (key === "p" || key === "escape")) togglePause();
+  if (!event.repeat && key === "l" && state.mode === "playing") {
+    queueDialogue(`Lucyfer: „${state.chapter.objective.replace("Cel: ", "")}”`);
+    burst(state.player.x + 23, state.player.y, ["🐈‍⬛", "✨"], 12);
+    beep(520, 0.12, "sine");
+  }
   if (!event.repeat && key === "enter" && state.mode !== "playing") startGame();
   keys.add(key);
 });

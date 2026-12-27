@@ -19,9 +19,9 @@ body {
   min-height: 100vh;
   color: var(--text);
   background:
-    radial-gradient(circle at 15% 10%, rgba(127, 176, 105, 0.34), transparent 34rem),
-    radial-gradient(circle at 85% 0%, rgba(244, 201, 93, 0.24), transparent 30rem),
-    linear-gradient(160deg, #1d3325, var(--bg) 55%, #08110c);
+    linear-gradient(180deg, rgba(6,8,18,0.55), rgba(6,8,18,0.88)),
+    url("assets/bg-watykan.jpg") center top / cover fixed no-repeat,
+    #08110c;
 }
 
 .shell {
@@ -321,3 +321,15 @@ footer {
   .overlay { padding: 18px; }
   .overlay p { display: none; }
 }
+
+.quest {
+  padding: 12px 18px;
+  color: #ffe9a8;
+  background: linear-gradient(90deg, rgba(20,16,40,0.95), rgba(60,30,20,0.9));
+  border-top: 1px solid var(--border);
+  font-weight: 800;
+  line-height: 1.45;
+}
+.cards img { object-fit: contain; background: radial-gradient(circle at 50% 30%, rgba(255,210,63,0.22), rgba(10,10,25,0.65)); }
+.stage-wrap { background: #0a0e1e; }
+.caption { background: rgba(12,10,30,0.88); color: #fff3c4; border: 1px solid rgba(255,210,63,0.55); backdrop-filter: blur(6px); }

@@ -1,8 +1,8 @@
 # Ogórczak: Droga do Watykanu
 
-Przygodowa gra platformowa o **Ogórczaku**, **Piotrze** i **Marcinie**, którzy wyruszają przez kurnik, supermarket i pierogowy Księżyc, żeby zdążyć na pasterkę w Bazylice św. Piotra w Watykanie.
+Realistyczna przygodowa gra platformowa o **Ogórczaku**, **Piotrze**, **Marcinie** i kocie **Lucyferze**.
 
-Po drodze drużyna musi odnaleźć trzy **Łyżki Legendy**, zgubiony bilet Marcina i pokonać boss-indyka, który żąda ziarna.
+Raz na sto lat, dokładnie o północy pasterki, Matka Kura wybiera nowych **Strażników Skrótów** — tych, którzy pilnują dróg między miejscami, które nie powinny się łączyć. Ktoś ukradł **Ziarno Północy**, a bez niego północ nigdy nie nadejdzie. Lucyfer, najstarszy Strażnik, prowadzi drużynę przez kurnik, supermarket i Pierogowy Księżyc do Bazyliki św. Piotra. Trzy **Łyżki Legendy** otwierają Drzwi Północy — ale potrzebne jest też serce Strażnika. Brainrot zostaje, tylko teraz ma sens, spójność i kota.
 
 > Piotr: „Znam skrót”.  
 > Marcin: „To nie jest skrót”.  
@@ -13,15 +13,18 @@ Po drodze drużyna musi odnaleźć trzy **Łyżki Legendy**, zgubiony bilet Marc
 - **Ogórczak** — główny bohater. Zielony, kanciasty i nieustraszony. Umiejętność: podwójny skok.
 - **Piotr** — szara bluza, potargane brązowe włosy i kamienna twarz. Umiejętność: aura spokoju zatrzymująca drób.
 - **Marcin** — niebieska bluza i czysta panika. Umiejętność: błyskawiczny sprint.
+- **Lucyfer** 🐈‍⬛ — czarny kot, najstarszy Strażnik Skrótów i kluczowa postać fabuły. Prowadzi drużynę, zostawia notatki z historią świata i nosi na obroży czwartą, złotą łyżeczkę. Klawisz `L` — Lucyfer podpowiada cel.
 
 Wizerunki Piotra i Marcina przygotowano na podstawie zdjęć przekazanych przez Piotra. Ogórczak pochodzi z grafiki przekazanej przez Piotra.
 
 ## Rozdziały
 
-1. **Kurnik o świcie** — pierwsza Łyżka Legendy i lodówkowy tramwaj.
-2. **Supermarket** — zgubiony bilet, gęś-kontrolerka i portal w lodówce.
-3. **Pierogowy Księżyc** — niska grawitacja i walka z boss-indykiem.
-4. **Watykan** — Plac Świętego Piotra, pasterka i papież, który okazuje się kurą.
+1. **Kurnik o świcie** — prolog: Lucyfer, skradzione Ziarno Północy, pierwsza Łyżka Legendy i lodówkowy tramwaj.
+2. **Supermarket** — Gęś-kontrolerka, strażniczka reguł, która sto lat temu przepuściła boss-indyka bez biletu.
+3. **Pierogowy Księżyc** — boss-indyk, były Strażnik, który ukradł północ ze strachu przed zapomnieniem.
+4. **Watykan** — Drzwi Północy, pasterka, Matka Kura i poświęcenie Lucyfera.
+
+Każdy rozdział ma cel fabularny, dialogi Lucyfera i ukrytą notatkę z historią świata (🪶). Grafika: realistyczne tła fotograficzne z paralaksą i mgłą, pełnopostaciowe sprite'y Piotra i Marcina na podstawie ich zdjęć oraz Lucyfer podążający za drużyną.
 
 Gra zapisuje postęp w przeglądarce, więc można wrócić do rozpoczętego rozdziału.
 
